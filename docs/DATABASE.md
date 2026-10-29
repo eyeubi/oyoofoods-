@@ -1,0 +1,99 @@
+# Oyoo Foods — Database
+
+PostgreSQL 17 on Supabase. All schema changes are migrations in `supabase/migrations`, applied in filename order.
+
+## Migrations
+
+| File                 | Contents                                                                                                                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `…01_foundation.sql` | Extensions (`pgcrypto`, `pg_trgm`), `private` schema, enums, `apply_bps`, `haversine_meters`                                                                                                                             |
+| `…02_identity.sql`   | `profiles`, `user_roles`, `rider_profiles`, `customer_addresses`, `audit_logs`, auth helpers, sign-up trigger, admin RPCs                                                                                                |
+| `…03_catalog.sql`    | `service_areas`, `store_categories`, `stores`, `store_commission_overrides`, `store_category_links`, `store_members`, `store_hours`, menus, `verification_documents`, `is_store_open`, `register_store`                  |
+| `…04_orders.sql`     | `platform_settings`, `promo_codes`, `orders`, `order_items`, `order_item_addons`, `order_status_transitions`, `order_status_history`, `order_delivery_codes`, `delivery_assignments`, `rider_locations`, transition RPCs |
+| `…05_finance.sql`    | `payments`, `payment_events`, `refunds`, `commission_records`, `financial_ledger_entries`, `merchant_payouts`, `rider_payouts`, `post_ledger_transaction`                                                                |
+| `…06_engagement.sql` | `promo_redemptions`, `reviews` (+ rating aggregate trigger), `notifications`, `device_tokens`, `support_tickets`, `support_ticket_messages`                                                                              |
+| `…07_rls.sql`        | Privilege lockdown, RLS enablement and policies for every table, config audit triggers, `register_device_token`                                                                                                          |
+| `…08_storage.sql`    | Buckets `public-media`, `avatars`, `documents` with size/MIME limits and object policies                                                                                                                                 |
+
+## Conventions
+
+- **Primary keys:** `uuid` (`gen_random_uuid()`), except append-only logs, which use `bigint identity`.
+- **Money:** `bigint` minor units with `check (>= 0)`. `orders` has a check that keeps `total` equal to its components.
+  `order_items` checks `line_total`, and payouts check that `net_amount` equals its components.
+- **Rates:** integer basis points (`1500` = 15%).
+- **Timestamps:** `timestamptz`. `updated_at` is maintained by the `private.set_updated_at()` trigger.
+- **Snapshots:** orders copy item names, prices, add-ons, address, tax rate and commission rate at checkout.
+- **Soft delete:** products use `is_archived`. Order history uses `on delete set null` or `restrict`, so it is never lost.
+- **Append-only:** `audit_logs` and `financial_ledger_entries` reject UPDATE and DELETE through a trigger.
+- **Functions:** every `SECURITY DEFINER` function sets `search_path = ''` and fully qualifies names (a test enforces this).
+
+## Spec-to-schema mapping (deviations from the requested list)
+
+| Requested                                                                                                                                                                         | Implemented as                                   | Why                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `inventory`                                                                                                                                                                       | `products.stock_quantity` (nullable = untracked) | Restaurants rarely track stock; a separate table is premature                                |
+| `product_addons`                                                                                                                                                                  | `product_addon_groups` + `product_addons`        | Needed for min/max selection rules ("choose 1 spice level")                                  |
+| `commission_records`                                                                                                                                                              | as named, plus `store_commission_overrides`      | Commercial terms kept off the publicly readable `stores` table                               |
+| (new) `rider_profiles`, `store_hours`, `store_category_links`, `verification_documents`, `order_delivery_codes`, `payment_events`, `platform_settings`, `support_ticket_messages` |                                                  | Approval workflow, opening hours, KYC, proof-of-delivery, webhook idempotency, configuration |
+
+## Financial ledger
+
+`financial_ledger_entries` is double-entry. Lines that share a `transaction_id` must sum to zero. They can only be written
+through `private.post_ledger_transaction`, which client roles cannot execute. Sign convention: a positive amount is a credit
+to the account (money owed to it). A cash order delivered for 1000, with 15% commission, posts:
+
+| account             | amount |
+| ------------------- | ------ |
+| cash_clearing       | −1000  |
+| merchant (store id) | +850   |
+| platform            | +150   |
+
+The balance per account is `sum(amount)`. Payouts post an offsetting transaction when marked paid.
+
+## Indexes worth knowing
+
+- `orders (customer_id, created_at desc)`, `orders (store_id, created_at desc)`, partial `orders (status)` for active orders
+- `delivery_assignments`: partial unique index on `order_id` for live statuses (two riders can never hold one delivery),
+  and on `rider_id` for active statuses (one delivery per rider)
+- GIN trigram on `stores.name` and `products.name` for search
+
+## Local verification without Docker
+
+`pnpm db:test` boots PGlite (PostgreSQL 17 in WASM), loads `supabase/tests/supabase-shim.sql`, then applies every
+migration and the seed. The shim provides roles, `auth.uid()`, `auth.users` and `storage.*`, and Supabase's permissive
+default grants. Queries run as `authenticated` or `anon` with JWT claims set, exactly as PostgREST runs them.
+
+**Limitation:** this proves the SQL is correct, but it is not a full Supabase stack. GoTrue, PostgREST, Storage and Realtime
+are not exercised. Run `supabase db reset` against a local stack (needs Docker) or a staging project before release.
+
+## Commands
+
+```bash
+pnpm db:test                                  # migrations + RLS + lifecycle tests (no Docker needed)
+npx supabase start                            # local stack (needs Docker)
+npx supabase db reset                         # re-apply migrations + seed locally
+npx supabase link --project-ref <ref>         # link a hosted project
+npx supabase db push                          # apply pending migrations to the linked project
+npx supabase gen types typescript --linked > packages/types/src/database.gen.ts
+```
+
+## Rollback procedure
+
+Migrations are forward-only. To roll back:
+
+1. **Before deploying:** take a backup. On Pro plans and above, Supabase PITR covers this. Otherwise run `npx supabase db dump -f backup.sql --linked`.
+2. **Schema-only mistakes:** write a new migration that reverts the change (for example `drop policy …; create policy …`) and `db push` it.
+   Never edit a migration that has already been applied anywhere.
+3. **Data-affecting mistakes:** restore with PITR to a timestamp before the deploy, or restore from the dump into a new project and repoint the apps.
+4. Record the incident and the reverting migration in `docs/IMPLEMENTATION_PLAN.md`.
+
+## Retention
+
+| Data                              | Retention                                                                                               |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Orders, payments, ledger, payouts | Keep (financial records; check local statutory periods, often 5–10 years)                               |
+| Rider location                    | Latest row only; delete the row when the rider goes offline (Phase 4)                                   |
+| Audit logs                        | Keep at least 2 years                                                                                   |
+| Verification documents            | Delete files 90 days after account closure unless legally required                                      |
+| Notifications                     | Purge read notifications older than 90 days (scheduled job, Phase 7)                                    |
+| Account deletion                  | Set `profiles.status = 'deleted'`, scrub PII (name, phone, addresses), keep financial rows linked by id |

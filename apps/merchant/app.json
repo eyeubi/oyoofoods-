@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "Oyoo Merchant",
+    "slug": "oyoo-foods-merchant",
+    "scheme": "oyoo-merchant",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.oyoofoods.merchant",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.oyoofoods.merchant",
+      "adaptiveIcon": {
+        "backgroundColor": "#FF322E",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "backgroundColor": "#FF322E"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

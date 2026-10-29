@@ -1,0 +1,16 @@
+{
+  "name": "@oyoo/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint tests",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.13",
+    "@oyoo/domain": "workspace:*",
+    "@oyoo/types": "workspace:*"
+  }
+}

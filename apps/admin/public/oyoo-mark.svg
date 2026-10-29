@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Oyoo Foods">
+  <!-- Oyoo Foods mark: a steaming bowl whose rim forms a smile. Original artwork. Brand red #FF322E. -->
+  <rect width="512" height="512" rx="112" fill="#FF322E"/>
+  <path d="M206 108c-22 26 22 44 0 70M256 96c-22 30 22 50 0 82M306 108c-22 26 22 44 0 70" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" fill="none"/>
+  <path d="M104 236h304c0 92-68 164-152 164S104 328 104 236z" fill="#FFFFFF"/>
+  <path d="M178 288c22 30 50 44 78 44s56-14 78-44" stroke="#FF322E" stroke-width="20" stroke-linecap="round" fill="none"/>
+  <rect x="196" y="404" width="120" height="22" rx="11" fill="#FFFFFF"/>
+</svg>

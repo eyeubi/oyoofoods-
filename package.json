@@ -1,0 +1,36 @@
+{
+  "name": "oyoo-foods",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev:customer": "pnpm --filter @oyoo/customer start",
+    "dev:rider": "pnpm --filter @oyoo/rider start",
+    "dev:merchant": "pnpm --filter @oyoo/merchant start",
+    "dev:admin": "pnpm --filter @oyoo/admin dev",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "build": "turbo run build",
+    "check": "turbo run typecheck lint test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "brand:assets": "node scripts/generate-brand-assets.mjs",
+    "db:test": "pnpm --filter @oyoo/db test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.13.0",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.13.0",
+    "prettier": "^3.9.10",
+    "turbo": "^2.11.10",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.72.1",
+    "vitest": "^5.0.5",
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}
