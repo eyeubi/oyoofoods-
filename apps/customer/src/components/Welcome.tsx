@@ -23,7 +23,8 @@ const SLIDES = [
   },
 ];
 
-export default function Welcome() {
+/** First-launch onboarding. Rendered by the root layout before the navigator, not as a route. */
+export function Welcome() {
   const { completeOnboarding } = useAppState();
   const [index, setIndex] = useState(0);
   const slide = SLIDES[index]!;

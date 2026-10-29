@@ -5,7 +5,7 @@ import {
   UPLOAD_LIMITS,
   type StoreProfileInput,
 } from '@oyoo/validation';
-import { toErrorMessage, type OyooClient, type Result } from './index';
+import { toErrorMessage, type OyooClient, type Result } from './core';
 
 type Row = Record<string, unknown>;
 

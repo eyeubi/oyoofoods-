@@ -94,7 +94,7 @@ export default function Orders() {
               title="No orders yet"
               message="When you place an order it will show up here."
             />
-            <Button title="Find food" onPress={() => router.navigate('/')} />
+            <Button title="Find food" onPress={() => router.navigate('/(tabs)')} />
           </View>
         }
         ListFooterComponent={loadingMore ? <LoadingState label="Loading more…" /> : undefined}

@@ -70,7 +70,7 @@ export default function Checkout() {
       <EmptyState
         title="Your cart is empty"
         actionLabel="Browse restaurants"
-        onAction={() => router.navigate('/')}
+        onAction={() => router.navigate('/(tabs)')}
       />
     );
   }

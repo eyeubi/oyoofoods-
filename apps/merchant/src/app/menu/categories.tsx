@@ -105,8 +105,11 @@ export default function Categories() {
               </AppText>
               <Switch
                 value={item.is_active}
-                onValueChange={(v) => void run(updateMenuCategory(client, item.id, { is_active: v }))}
+                onValueChange={(v) =>
+                  void run(updateMenuCategory(client, item.id, { is_active: v }))
+                }
                 trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
+                thumbColor={theme.colors.surface}
                 accessibilityLabel={`${item.name} visible`}
               />
             </View>

@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import {
   createOyooClient,
   fetchMyAccess,
@@ -42,7 +42,8 @@ export function AuthProvider({ env, children }: { env: PublicEnv; children: Reac
       createOyooClient({
         url: env.supabaseUrl,
         anonKey: env.supabaseAnonKey,
-        storage: secureSessionStorage,
+        // SecureStore (Keychain/Keystore) on devices; browsers (web previews) use supabase-js's default localStorage.
+        storage: Platform.OS === 'web' ? undefined : secureSessionStorage,
       }),
     [env.supabaseUrl, env.supabaseAnonKey],
   );

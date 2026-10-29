@@ -18,7 +18,7 @@ export default function CartScreen() {
           title="Your cart is empty"
           message="Add dishes from a restaurant to get started."
           actionLabel="Browse restaurants"
-          onAction={() => router.navigate('/')}
+          onAction={() => router.navigate('/(tabs)')}
         />
       </View>
     );

@@ -9,14 +9,6 @@ import { MerchantProvider, useMerchant } from '@/state/merchant';
 
 void SplashScreen.preventAutoHideAsync();
 
-const screenOptions = {
-  headerTintColor: theme.colors.primaryPressed,
-  headerTitleStyle: { color: theme.colors.text },
-  headerStyle: { backgroundColor: theme.colors.surface },
-  contentStyle: { backgroundColor: theme.colors.background },
-  headerBackButtonDisplayMode: 'minimal' as const,
-};
-
 export default function RootLayout() {
   if (!publicEnv.ok) {
     void SplashScreen.hideAsync();
@@ -24,50 +16,45 @@ export default function RootLayout() {
   }
   return (
     <AuthProvider env={publicEnv.env}>
-      <StatusBar style="dark" />
-      <RootNavigator />
+      <MerchantProvider>
+        <StatusBar style="dark" />
+        <RootNavigator />
+      </MerchantProvider>
     </AuthProvider>
   );
 }
 
 function RootNavigator() {
   const { status } = useAuth();
-
-  useEffect(() => {
-    if (status === 'signedOut') void SplashScreen.hideAsync();
-  }, [status]);
-
-  if (status === 'loading') return null;
-  if (status === 'signedOut') {
-    return (
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(auth)" />
-      </Stack>
-    );
-  }
-  return (
-    <AccessGate role="merchant">
-      <MerchantProvider>
-        <MerchantNavigator />
-      </MerchantProvider>
-    </AccessGate>
-  );
-}
-
-function MerchantNavigator() {
   const { loading, error, stores, refresh } = useMerchant();
+  const busy = status === 'loading' || (status === 'signedIn' && loading);
 
   useEffect(() => {
-    if (!loading) void SplashScreen.hideAsync();
-  }, [loading]);
+    if (!busy) void SplashScreen.hideAsync();
+  }, [busy]);
 
-  if (loading) return null;
-  if (error && !stores.length) return <ErrorState message={error} onRetry={refresh} />;
+  if (busy) return null; // Splash screen stays visible.
+
+  const signedIn = status === 'signedIn';
   const hasStore = stores.length > 0;
 
-  return (
-    <Stack screenOptions={screenOptions}>
-      <Stack.Protected guard={hasStore}>
+  // Every route is declared here and gated with Stack.Protected: Expo Router renders undeclared
+  // route files too, so leaving screens out is not enough to keep them unreachable. Explicit
+  // redirectTo targets avoid falling back to the bare "/(auth)" group URL, which has no index route.
+  const stack = (
+    <Stack
+      screenOptions={{
+        headerTintColor: theme.colors.primaryPressed,
+        headerTitleStyle: { color: theme.colors.text },
+        headerStyle: { backgroundColor: theme.colors.surface },
+        contentStyle: { backgroundColor: theme.colors.background },
+        headerBackButtonDisplayMode: 'minimal',
+      }}
+    >
+      <Stack.Protected
+        guard={signedIn && hasStore}
+        redirectTo={signedIn ? '/register-store' : '/sign-in'}
+      >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />
         <Stack.Screen name="menu/product" options={{ title: 'Menu item', presentation: 'modal' }} />
@@ -75,10 +62,19 @@ function MerchantNavigator() {
         <Stack.Screen name="store/hours" options={{ title: 'Opening hours' }} />
         <Stack.Screen name="store/documents" options={{ title: 'Business documents' }} />
       </Stack.Protected>
-      <Stack.Screen
-        name="register-store"
-        options={{ title: 'Register your store', headerShown: hasStore }}
-      />
+      <Stack.Protected guard={signedIn} redirectTo="/sign-in">
+        <Stack.Screen
+          name="register-store"
+          options={{ title: 'Register your store', headerShown: hasStore }}
+        />
+      </Stack.Protected>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+      </Stack.Protected>
     </Stack>
   );
+
+  if (!signedIn) return stack;
+  if (error && !hasStore) return <ErrorState message={error} onRetry={refresh} />;
+  return <AccessGate role="merchant">{stack}</AccessGate>;
 }

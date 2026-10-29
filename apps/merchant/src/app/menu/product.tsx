@@ -257,6 +257,7 @@ export default function ProductEditor() {
             value={available}
             onValueChange={setAvailable}
             trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
+            thumbColor={theme.colors.surface}
           />
         </View>
         <AppText variant="caption">Category</AppText>

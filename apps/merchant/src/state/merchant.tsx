@@ -36,7 +36,12 @@ export function MerchantProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    if (!userId) return;
+    if (!userId) {
+      // Signed out: no stores, nothing to load.
+      setStores([]);
+      setLoading(false);
+      return;
+    }
     const r = await listMyStores(client, userId);
     if (r.ok) {
       setStores(r.data);
@@ -50,8 +55,13 @@ export function MerchantProvider({ children }: { children: ReactNode }) {
       .then(setSelectedId)
       .catch(() => undefined);
     void getPublicSettings(client).then((r) => r.ok && setCurrency(r.data.currency));
+  }, [client]);
+
+  // Reload whenever the signed-in user changes (sign-in, sign-out, account switch).
+  useEffect(() => {
+    setLoading(true);
     void refresh();
-  }, [client, refresh]);
+  }, [refresh]);
 
   const selectStore = useCallback((id: string) => {
     setSelectedId(id);

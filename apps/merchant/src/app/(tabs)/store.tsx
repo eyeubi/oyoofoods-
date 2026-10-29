@@ -136,6 +136,7 @@ export default function StoreTab() {
             disabled={!canEditMenu}
             onValueChange={(v) => void patch({ is_open: v, temporarily_closed_until: null })}
             trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
+            thumbColor={theme.colors.surface}
             accessibilityLabel="Store open"
           />
         </View>

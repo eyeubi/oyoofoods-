@@ -80,6 +80,7 @@ export default function Hours() {
               disabled={!canEditMenu}
               onValueChange={(v) => setDays(days.map((x, i) => (i === d ? { ...x, open: v } : x)))}
               trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
+              thumbColor={theme.colors.surface}
               accessibilityLabel={`${DAYS[d]} open`}
             />
           </View>

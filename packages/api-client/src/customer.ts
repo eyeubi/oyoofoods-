@@ -1,6 +1,6 @@
 import type { CustomerAddress, MinorUnits, OrderStatus } from '@oyoo/types';
 import { addressSchema, firstError, type AddressInput, type CartItemInput } from '@oyoo/validation';
-import { toErrorMessage, type OyooClient, type Result } from './index';
+import { toErrorMessage, type OyooClient, type Result } from './core';
 
 // ---------------------------------------------------------------------------
 // Platform settings

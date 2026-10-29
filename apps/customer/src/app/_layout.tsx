@@ -8,6 +8,7 @@ import { AccessGate, AuthProvider, ConfigErrorScreen, useAuth } from '@oyoo/ui';
 import { publicEnv } from '@/lib/env';
 import { AppStateProvider, useAppState } from '@/state/app';
 import { CartProvider } from '@/state/cart';
+import { Welcome } from '@/components/Welcome';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -38,6 +39,7 @@ function RootNavigator() {
   }, [loading]);
 
   if (loading) return null; // Splash screen stays visible.
+  if (!onboarded) return <Welcome />;
 
   const signedIn = status === 'signedIn';
   const stack = (
@@ -50,30 +52,24 @@ function RootNavigator() {
         headerBackButtonDisplayMode: 'minimal',
       }}
     >
-      <Stack.Protected guard={!onboarded}>
-        <Stack.Screen name="welcome" options={{ headerShown: false }} />
-      </Stack.Protected>
-
       {/* Browsing is open to guests. */}
-      <Stack.Protected guard={onboarded}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="store/[id]" options={{ title: '' }} />
-        <Stack.Screen
-          name="product/[id]"
-          options={{ presentation: 'modal', title: 'Add to order' }}
-        />
-        <Stack.Screen name="cart" options={{ title: 'Your cart' }} />
-      </Stack.Protected>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="store/[id]" options={{ title: '' }} />
+      <Stack.Screen
+        name="product/[id]"
+        options={{ presentation: 'modal', title: 'Add to order' }}
+      />
+      <Stack.Screen name="cart" options={{ title: 'Your cart' }} />
 
       {/* Ordering and personal data require an account. */}
-      <Stack.Protected guard={onboarded && signedIn} redirectTo="/sign-in">
+      <Stack.Protected guard={signedIn} redirectTo="/sign-in">
         <Stack.Screen name="checkout" options={{ title: 'Checkout' }} />
         <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />
         <Stack.Screen name="addresses/index" options={{ title: 'Delivery addresses' }} />
         <Stack.Screen name="addresses/new" options={{ title: 'New address' }} />
       </Stack.Protected>
 
-      <Stack.Protected guard={onboarded && !signedIn}>
+      <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       </Stack.Protected>
     </Stack>
