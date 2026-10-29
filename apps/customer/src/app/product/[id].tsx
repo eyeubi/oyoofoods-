@@ -1,0 +1,279 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Alert as NativeAlert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Image } from 'expo-image';
+import { Ionicons } from '@expo/vector-icons';
+import { getStoreMenu, type MenuProduct, type StoreDetail } from '@oyoo/api-client';
+import { estimateUnitPrice, formatMoney, selectionProblems, toggleAddon } from '@oyoo/domain';
+import { theme } from '@oyoo/theme';
+import {
+  Alert,
+  AppText,
+  Button,
+  Divider,
+  ErrorState,
+  LoadingState,
+  QuantityStepper,
+  TextField,
+  useAuth,
+} from '@oyoo/ui';
+import { useAppState } from '@/state/app';
+import { useCart } from '@/state/cart';
+import { menuCache } from '@/state/menuCache';
+
+export default function ProductSheet() {
+  const { id, storeId } = useLocalSearchParams<{ id: string; storeId: string }>();
+  const { client } = useAuth();
+  const { currency } = useAppState();
+  const cart = useCart();
+  const [store, setStore] = useState<StoreDetail | null>(menuCache.get(storeId) ?? null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (store) return;
+    void getStoreMenu(client, storeId).then((r) => {
+      if (r.ok) {
+        menuCache.set(r.data);
+        setStore(r.data);
+      } else setError(r.error);
+    });
+  }, [client, storeId, store]);
+
+  const product = useMemo<MenuProduct | undefined>(
+    () => store?.sections.flatMap((s) => s.products).find((p) => p.id === id),
+    [store, id],
+  );
+
+  if (error) return <ErrorState message={error} />;
+  if (!store) return <LoadingState />;
+  if (!product) return <ErrorState message="This item is no longer on the menu." />;
+  return <ProductForm store={store} product={product} currency={currency} cart={cart} />;
+}
+
+function ProductForm({
+  store,
+  product,
+  currency,
+  cart,
+}: {
+  store: StoreDetail;
+  product: MenuProduct;
+  currency: string;
+  cart: ReturnType<typeof useCart>;
+}) {
+  const available = product.variants.filter((v) => v.is_available);
+  const [variantId, setVariantId] = useState<string | null>(
+    available.length === 1 ? available[0]!.id : null,
+  );
+  const [addonIds, setAddonIds] = useState<string[]>([]);
+  const [quantity, setQuantity] = useState(1);
+  const [notes, setNotes] = useState('');
+  const [showProblems, setShowProblems] = useState(false);
+
+  const selection = { variantId, addonIds };
+  const problems = selectionProblems(product, selection);
+  if (!store.is_open) problems.unshift('This restaurant is closed right now.');
+  const unit = estimateUnitPrice(product, selection);
+  const maxQty = product.stock_quantity ?? 50;
+
+  function add() {
+    if (problems.length) {
+      setShowProblems(true);
+      return;
+    }
+    const line = {
+      productId: product.id,
+      productName: product.name,
+      variantId,
+      variantName: product.variants.find((v) => v.id === variantId)?.name ?? null,
+      addonIds,
+      addonNames: product.addon_groups
+        .flatMap((g) => g.addons)
+        .filter((a) => addonIds.includes(a.id))
+        .map((a) => a.name),
+      unitPrice: unit,
+      quantity,
+      notes: notes.trim() || null,
+    };
+    const target = { id: store.id, name: store.name };
+    if (cart.add(target, line) === 'different_store') {
+      NativeAlert.alert(
+        'Start a new cart?',
+        `Your cart has items from ${cart.store?.name}. You can order from one restaurant at a time. Clear it and add this item from ${store.name}?`,
+        [
+          { text: 'Keep current cart', style: 'cancel' },
+          {
+            text: 'Start new cart',
+            style: 'destructive',
+            onPress: () => {
+              cart.replace(target, line);
+              router.back();
+            },
+          },
+        ],
+      );
+      return;
+    }
+    router.back();
+  }
+
+  return (
+    <View style={styles.fill}>
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        {product.image_url ? (
+          <Image source={product.image_url} style={styles.image} contentFit="cover" />
+        ) : null}
+        <AppText variant="h1">{product.name}</AppText>
+        {product.description ? <AppText muted>{product.description}</AppText> : null}
+
+        {product.variants.length ? (
+          <OptionGroup title="Choose an option" subtitle="Required">
+            {product.variants.map((v) => (
+              <OptionRow
+                key={v.id}
+                kind="radio"
+                label={v.name}
+                price={formatMoney(v.price, currency)}
+                selected={variantId === v.id}
+                disabled={!v.is_available}
+                onPress={() => setVariantId(v.id)}
+              />
+            ))}
+          </OptionGroup>
+        ) : null}
+
+        {product.addon_groups.map((g) => (
+          <OptionGroup
+            key={g.id}
+            title={g.name}
+            subtitle={
+              g.min_select > 0
+                ? g.min_select === g.max_select
+                  ? `Required · choose ${g.min_select}`
+                  : `Required · choose ${g.min_select}–${g.max_select}`
+                : `Optional · up to ${g.max_select}`
+            }
+          >
+            {g.addons.map((a) => (
+              <OptionRow
+                key={a.id}
+                kind={g.max_select === 1 ? 'radio' : 'check'}
+                label={a.name}
+                price={a.price ? `+${formatMoney(a.price, currency)}` : ''}
+                selected={addonIds.includes(a.id)}
+                disabled={!a.is_available}
+                onPress={() => setAddonIds(toggleAddon(product, addonIds, g.id, a.id))}
+              />
+            ))}
+          </OptionGroup>
+        ))}
+
+        <TextField
+          label="Special instructions (optional)"
+          value={notes}
+          onChangeText={setNotes}
+          maxLength={300}
+          placeholder="e.g. no onions"
+          multiline
+        />
+        <QuantityStepper
+          value={quantity}
+          onChange={setQuantity}
+          max={Math.max(1, Math.min(50, maxQty))}
+        />
+        {showProblems && problems.length ? <Alert message={problems.join(' ')} /> : null}
+      </ScrollView>
+      <View style={styles.footer}>
+        <Button
+          title={`Add ${quantity} to cart · ${formatMoney(unit * quantity, currency)}`}
+          onPress={add}
+          disabled={!product.is_available || !store.is_open}
+          accessibilityHint="Prices are confirmed at checkout"
+        />
+      </View>
+    </View>
+  );
+}
+
+function OptionGroup({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <View style={styles.group} accessibilityRole="radiogroup" accessibilityLabel={title}>
+      <Divider />
+      <AppText variant="h3">{title}</AppText>
+      <AppText variant="small" muted>
+        {subtitle}
+      </AppText>
+      {children}
+    </View>
+  );
+}
+
+function OptionRow({
+  kind,
+  label,
+  price,
+  selected,
+  disabled,
+  onPress,
+}: {
+  kind: 'radio' | 'check';
+  label: string;
+  price: string;
+  selected: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const icon =
+    kind === 'radio'
+      ? selected
+        ? 'radio-button-on'
+        : 'radio-button-off'
+      : selected
+        ? 'checkbox'
+        : 'square-outline';
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole={kind === 'radio' ? 'radio' : 'checkbox'}
+      accessibilityState={{ checked: selected, disabled }}
+      accessibilityLabel={`${label}${price ? `, ${price}` : ''}${disabled ? ', unavailable' : ''}`}
+      style={[styles.option, disabled && { opacity: 0.45 }]}
+    >
+      <Ionicons
+        name={icon}
+        size={22}
+        color={selected ? theme.colors.primary : theme.colors.textMuted}
+      />
+      <AppText style={{ flex: 1 }}>{label}</AppText>
+      <AppText muted>{disabled ? 'Unavailable' : price}</AppText>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1, backgroundColor: theme.colors.background },
+  body: { padding: theme.spacing.lg, gap: theme.spacing.md },
+  image: { height: 200, borderRadius: theme.radii.lg },
+  group: { gap: theme.spacing.xs },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    minHeight: theme.minTouchTarget,
+  },
+  footer: {
+    padding: theme.spacing.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
+  },
+});

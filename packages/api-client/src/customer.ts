@@ -1,0 +1,595 @@
+import type { CustomerAddress, MinorUnits, OrderStatus } from '@oyoo/types';
+import { addressSchema, firstError, type AddressInput, type CartItemInput } from '@oyoo/validation';
+import { toErrorMessage, type OyooClient, type Result } from './index';
+
+// ---------------------------------------------------------------------------
+// Platform settings
+// ---------------------------------------------------------------------------
+
+export interface PublicSettings {
+  currency: string;
+  tax_bps: number;
+  service_fee: MinorUnits;
+  cod_enabled: boolean;
+  online_payments_enabled: boolean;
+  customer_cancel_window_seconds: number;
+}
+
+export async function getPublicSettings(client: OyooClient): Promise<Result<PublicSettings>> {
+  const { data, error } = await client
+    .from('platform_settings')
+    .select(
+      'currency, tax_bps, service_fee, cod_enabled, online_payments_enabled, customer_cancel_window_seconds',
+    )
+    .single();
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: normalizeMoney(data, ['service_fee']) as PublicSettings };
+}
+
+// ---------------------------------------------------------------------------
+// Discovery
+// ---------------------------------------------------------------------------
+
+export interface StoreCategory {
+  id: string;
+  name: string;
+  slug: string;
+  icon: string | null;
+}
+
+export async function listCategories(client: OyooClient): Promise<Result<StoreCategory[]>> {
+  const { data, error } = await client
+    .from('store_categories')
+    .select('id, name, slug, icon')
+    .order('sort_order');
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: data ?? [] };
+}
+
+export interface StoreSummary {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  logo_url: string | null;
+  cover_url: string | null;
+  city: string;
+  rating_avg: number;
+  rating_count: number;
+  prep_time_minutes: number;
+  min_order_amount: MinorUnits;
+  is_open: boolean;
+  distance_meters: number | null;
+  delivery_fee: MinorUnits | null;
+  eta_minutes: number;
+  categories: string[];
+}
+
+export type StoreSort = 'recommended' | 'distance' | 'rating' | 'delivery_time';
+
+export interface ListStoresParams {
+  lat?: number | null;
+  lng?: number | null;
+  category?: string | null;
+  query?: string | null;
+  sort?: StoreSort;
+  limit?: number;
+  offset?: number;
+}
+
+export async function listStores(
+  client: OyooClient,
+  params: ListStoresParams = {},
+): Promise<Result<StoreSummary[]>> {
+  const { data, error } = await client.rpc('list_stores', {
+    p_lat: params.lat ?? null,
+    p_lng: params.lng ?? null,
+    p_category: params.category ?? null,
+    p_query: params.query?.trim() || null,
+    p_sort: params.sort ?? 'recommended',
+    p_limit: params.limit ?? 30,
+    p_offset: params.offset ?? 0,
+  });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return {
+    ok: true,
+    data: ((data ?? []) as StoreSummary[]).map((s) => ({
+      ...s,
+      rating_avg: Number(s.rating_avg),
+      min_order_amount: Number(s.min_order_amount),
+      delivery_fee: s.delivery_fee === null ? null : Number(s.delivery_fee),
+    })),
+  };
+}
+
+export interface MenuAddon {
+  id: string;
+  name: string;
+  price: MinorUnits;
+  is_available: boolean;
+}
+export interface MenuAddonGroup {
+  id: string;
+  name: string;
+  min_select: number;
+  max_select: number;
+  addons: MenuAddon[];
+}
+export interface MenuVariant {
+  id: string;
+  name: string;
+  price: MinorUnits;
+  is_available: boolean;
+}
+export interface MenuProduct {
+  id: string;
+  category_id: string | null;
+  name: string;
+  description: string | null;
+  image_url: string | null;
+  price: MinorUnits;
+  is_available: boolean;
+  stock_quantity: number | null;
+  variants: MenuVariant[];
+  addon_groups: MenuAddonGroup[];
+}
+export interface MenuSection {
+  id: string | null;
+  name: string;
+  products: MenuProduct[];
+}
+export interface StoreDetail {
+  id: string;
+  name: string;
+  description: string | null;
+  logo_url: string | null;
+  cover_url: string | null;
+  address_line: string;
+  city: string;
+  phone: string | null;
+  rating_avg: number;
+  rating_count: number;
+  prep_time_minutes: number;
+  min_order_amount: MinorUnits;
+  is_open: boolean;
+  hours: Array<{ day_of_week: number; opens_at: string; closes_at: string }>;
+  sections: MenuSection[];
+}
+
+type Row = Record<string, unknown>;
+
+export async function getStoreMenu(
+  client: OyooClient,
+  storeId: string,
+): Promise<Result<StoreDetail>> {
+  const [storeRes, openRes, categoriesRes, productsRes] = await Promise.all([
+    client
+      .from('stores')
+      .select(
+        'id, name, description, logo_url, cover_url, address_line, city, phone, rating_avg, rating_count, prep_time_minutes, min_order_amount, store_hours(day_of_week, opens_at, closes_at)',
+      )
+      .eq('id', storeId)
+      .maybeSingle(),
+    client.rpc('is_store_open', { p_store_id: storeId }),
+    client
+      .from('product_categories')
+      .select('id, name')
+      .eq('store_id', storeId)
+      .eq('is_active', true)
+      .order('sort_order'),
+    client
+      .from('products')
+      .select(
+        'id, category_id, name, description, image_url, price, is_available, stock_quantity, sort_order, product_variants(id, name, price, is_available, sort_order), product_addon_groups(id, name, min_select, max_select, sort_order, product_addons(id, name, price, is_available, sort_order))',
+      )
+      .eq('store_id', storeId)
+      .eq('is_archived', false)
+      .order('sort_order'),
+  ]);
+  const error = storeRes.error ?? openRes.error ?? categoriesRes.error ?? productsRes.error;
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  if (!storeRes.data) return { ok: false, error: 'This restaurant is not available.' };
+
+  const bySort = (a: Row, b: Row) => Number(a.sort_order) - Number(b.sort_order);
+  const products: MenuProduct[] = ((productsRes.data ?? []) as Row[]).map((p) => ({
+    id: p.id as string,
+    category_id: (p.category_id as string | null) ?? null,
+    name: p.name as string,
+    description: (p.description as string | null) ?? null,
+    image_url: (p.image_url as string | null) ?? null,
+    price: Number(p.price),
+    is_available: Boolean(p.is_available),
+    stock_quantity: p.stock_quantity === null ? null : Number(p.stock_quantity),
+    variants: ((p.product_variants as Row[]) ?? []).sort(bySort).map((v) => ({
+      id: v.id as string,
+      name: v.name as string,
+      price: Number(v.price),
+      is_available: Boolean(v.is_available),
+    })),
+    addon_groups: ((p.product_addon_groups as Row[]) ?? []).sort(bySort).map((g) => ({
+      id: g.id as string,
+      name: g.name as string,
+      min_select: Number(g.min_select),
+      max_select: Number(g.max_select),
+      addons: ((g.product_addons as Row[]) ?? []).sort(bySort).map((a) => ({
+        id: a.id as string,
+        name: a.name as string,
+        price: Number(a.price),
+        is_available: Boolean(a.is_available),
+      })),
+    })),
+  }));
+
+  const categories = (categoriesRes.data ?? []) as Array<{ id: string; name: string }>;
+  const sections: MenuSection[] = categories
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      products: products.filter((p) => p.category_id === c.id),
+    }))
+    .filter((s) => s.products.length > 0);
+  const known = new Set(categories.map((c) => c.id));
+  const other = products.filter((p) => !p.category_id || !known.has(p.category_id));
+  if (other.length)
+    sections.push({ id: null, name: sections.length ? 'More' : 'Menu', products: other });
+
+  const s = storeRes.data as Row;
+  return {
+    ok: true,
+    data: {
+      id: s.id as string,
+      name: s.name as string,
+      description: (s.description as string | null) ?? null,
+      logo_url: (s.logo_url as string | null) ?? null,
+      cover_url: (s.cover_url as string | null) ?? null,
+      address_line: s.address_line as string,
+      city: s.city as string,
+      phone: (s.phone as string | null) ?? null,
+      rating_avg: Number(s.rating_avg),
+      rating_count: Number(s.rating_count),
+      prep_time_minutes: Number(s.prep_time_minutes),
+      min_order_amount: Number(s.min_order_amount),
+      is_open: Boolean(openRes.data),
+      hours: (s.store_hours as StoreDetail['hours']) ?? [],
+      sections,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Addresses
+// ---------------------------------------------------------------------------
+
+const ADDRESS_COLUMNS =
+  'id, user_id, label, line1, line2, city, latitude, longitude, instructions, is_default';
+
+export async function listAddresses(client: OyooClient): Promise<Result<CustomerAddress[]>> {
+  const { data, error } = await client
+    .from('customer_addresses')
+    .select(ADDRESS_COLUMNS)
+    .order('is_default', { ascending: false })
+    .order('created_at', { ascending: false });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: (data ?? []) as CustomerAddress[] };
+}
+
+export async function addAddress(
+  client: OyooClient,
+  userId: string,
+  input: AddressInput,
+): Promise<Result<CustomerAddress>> {
+  const parsed = addressSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
+  const a = parsed.data;
+  if (a.isDefault) {
+    const cleared = await client
+      .from('customer_addresses')
+      .update({ is_default: false })
+      .eq('user_id', userId)
+      .eq('is_default', true);
+    if (cleared.error) return { ok: false, error: toErrorMessage(cleared.error) };
+  }
+  const { data, error } = await client
+    .from('customer_addresses')
+    .insert({
+      user_id: userId,
+      label: a.label,
+      line1: a.line1,
+      line2: a.line2 ?? null,
+      city: a.city,
+      latitude: a.latitude,
+      longitude: a.longitude,
+      instructions: a.instructions ?? null,
+      is_default: a.isDefault,
+    })
+    .select(ADDRESS_COLUMNS)
+    .single();
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: data as CustomerAddress };
+}
+
+export async function setDefaultAddress(
+  client: OyooClient,
+  userId: string,
+  addressId: string,
+): Promise<Result<null>> {
+  const cleared = await client
+    .from('customer_addresses')
+    .update({ is_default: false })
+    .eq('user_id', userId)
+    .eq('is_default', true);
+  if (cleared.error) return { ok: false, error: toErrorMessage(cleared.error) };
+  const { error } = await client
+    .from('customer_addresses')
+    .update({ is_default: true })
+    .eq('id', addressId);
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: null };
+}
+
+export async function deleteAddress(client: OyooClient, addressId: string): Promise<Result<null>> {
+  const { error } = await client.from('customer_addresses').delete().eq('id', addressId);
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: null };
+}
+
+// ---------------------------------------------------------------------------
+// Checkout
+// ---------------------------------------------------------------------------
+
+export interface QuoteError {
+  code: string;
+  message: string;
+  item?: number;
+  minimum?: MinorUnits;
+}
+export interface QuoteLine {
+  product_id: string;
+  variant_id: string | null;
+  product_name: string;
+  variant_name: string | null;
+  unit_price: MinorUnits;
+  addons: Array<{ addon_id: string; name: string; price: MinorUnits }>;
+  addons_unit_total: MinorUnits;
+  quantity: number;
+  line_total: MinorUnits;
+  notes: string | null;
+}
+export interface Quote {
+  ok: boolean;
+  errors: QuoteError[];
+  currency: string;
+  store_name: string;
+  items: QuoteLine[];
+  subtotal: MinorUnits;
+  discount: MinorUnits;
+  delivery_fee: MinorUnits;
+  service_fee: MinorUnits;
+  tax: MinorUnits;
+  total: MinorUnits;
+  distance_meters: number | null;
+  estimated_minutes: number;
+}
+
+function toRpcItems(items: CartItemInput[]) {
+  return items.map((i) => ({
+    product_id: i.productId,
+    variant_id: i.variantId ?? null,
+    addon_ids: i.addonIds ?? [],
+    quantity: i.quantity,
+    notes: i.notes ?? null,
+  }));
+}
+
+export async function quoteOrder(
+  client: OyooClient,
+  input: { storeId: string; addressId: string; items: CartItemInput[]; promoCode?: string | null },
+): Promise<Result<Quote>> {
+  const { data, error } = await client.rpc('quote_order', {
+    p_store_id: input.storeId,
+    p_address_id: input.addressId,
+    p_items: toRpcItems(input.items),
+    p_promo_code: input.promoCode?.trim() || null,
+  });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: data as Quote };
+}
+
+export interface PlacedOrder {
+  order_id: string;
+  order_number: string;
+  status: OrderStatus;
+  total: MinorUnits;
+  currency: string;
+  replayed: boolean;
+}
+
+export async function placeOrder(
+  client: OyooClient,
+  input: {
+    storeId: string;
+    addressId: string;
+    items: CartItemInput[];
+    paymentMethod: 'cash' | 'online';
+    idempotencyKey: string;
+    promoCode?: string | null;
+    deliveryInstructions?: string | null;
+  },
+): Promise<Result<PlacedOrder>> {
+  const { data, error } = await client.rpc('place_order', {
+    p_store_id: input.storeId,
+    p_address_id: input.addressId,
+    p_items: toRpcItems(input.items),
+    p_payment_method: input.paymentMethod,
+    p_idempotency_key: input.idempotencyKey,
+    p_promo_code: input.promoCode?.trim() || null,
+    p_delivery_instructions: input.deliveryInstructions?.trim() || null,
+  });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: data as PlacedOrder };
+}
+
+// ---------------------------------------------------------------------------
+// Orders
+// ---------------------------------------------------------------------------
+
+export interface OrderSummary {
+  id: string;
+  order_number: string;
+  status: OrderStatus;
+  total: MinorUnits;
+  currency: string;
+  created_at: string;
+  store: { id: string; name: string; logo_url: string | null } | null;
+  item_count: number;
+}
+
+export async function listMyOrders(
+  client: OyooClient,
+  opts: { limit?: number; before?: string } = {},
+): Promise<Result<OrderSummary[]>> {
+  let q = client
+    .from('orders')
+    .select(
+      'id, order_number, status, total, currency, created_at, store:stores(id, name, logo_url), order_items(quantity)',
+    )
+    .order('created_at', { ascending: false })
+    .limit(opts.limit ?? 20);
+  if (opts.before) q = q.lt('created_at', opts.before);
+  const { data, error } = await q;
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return {
+    ok: true,
+    data: ((data ?? []) as Row[]).map((o) => ({
+      id: o.id as string,
+      order_number: o.order_number as string,
+      status: o.status as OrderStatus,
+      total: Number(o.total),
+      currency: o.currency as string,
+      created_at: o.created_at as string,
+      store: (o.store as OrderSummary['store']) ?? null,
+      item_count: ((o.order_items as Array<{ quantity: number }>) ?? []).reduce(
+        (n, i) => n + Number(i.quantity),
+        0,
+      ),
+    })),
+  };
+}
+
+export interface OrderDetail {
+  id: string;
+  order_number: string;
+  status: OrderStatus;
+  payment_method: 'cash' | 'online';
+  payment_status: string;
+  currency: string;
+  subtotal: MinorUnits;
+  discount_total: MinorUnits;
+  delivery_fee: MinorUnits;
+  service_fee: MinorUnits;
+  tax_total: MinorUnits;
+  total: MinorUnits;
+  delivery_address_line: string;
+  delivery_city: string;
+  delivery_instructions: string | null;
+  cancellation_reason: string | null;
+  estimated_ready_at: string | null;
+  placed_at: string | null;
+  delivered_at: string | null;
+  created_at: string;
+  store: { id: string; name: string; phone: string | null; logo_url: string | null } | null;
+  items: Array<{
+    id: string;
+    product_id: string | null;
+    variant_id: string | null;
+    product_name: string;
+    variant_name: string | null;
+    unit_price: MinorUnits;
+    addons_unit_total: MinorUnits;
+    quantity: number;
+    line_total: MinorUnits;
+    notes: string | null;
+    addons: Array<{ addon_id: string | null; addon_name: string; price: MinorUnits }>;
+  }>;
+  history: Array<{
+    to_status: OrderStatus;
+    actor: string;
+    reason: string | null;
+    created_at: string;
+  }>;
+  delivery_code: string | null;
+}
+
+export async function getOrder(client: OyooClient, orderId: string): Promise<Result<OrderDetail>> {
+  const { data, error } = await client
+    .from('orders')
+    .select(
+      `id, order_number, status, payment_method, payment_status, currency, subtotal, discount_total, delivery_fee,
+       service_fee, tax_total, total, delivery_address_line, delivery_city, delivery_instructions, cancellation_reason,
+       estimated_ready_at, placed_at, delivered_at, created_at,
+       store:stores(id, name, phone, logo_url),
+       order_items(id, product_id, variant_id, product_name, variant_name, unit_price, addons_unit_total, quantity, line_total, notes,
+                   order_item_addons(addon_id, addon_name, price)),
+       order_status_history(to_status, actor, reason, created_at),
+       order_delivery_codes(code)`,
+    )
+    .eq('id', orderId)
+    .maybeSingle();
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  if (!data) return { ok: false, error: 'Order not found.' };
+  const o = data as Row;
+  const money = (v: unknown) => Number(v);
+  const codes = o.order_delivery_codes as { code: string } | Array<{ code: string }> | null;
+  return {
+    ok: true,
+    data: {
+      ...(o as unknown as OrderDetail),
+      subtotal: money(o.subtotal),
+      discount_total: money(o.discount_total),
+      delivery_fee: money(o.delivery_fee),
+      service_fee: money(o.service_fee),
+      tax_total: money(o.tax_total),
+      total: money(o.total),
+      items: ((o.order_items as Row[]) ?? []).map((i) => ({
+        id: i.id as string,
+        product_id: (i.product_id as string | null) ?? null,
+        variant_id: (i.variant_id as string | null) ?? null,
+        product_name: i.product_name as string,
+        variant_name: (i.variant_name as string | null) ?? null,
+        unit_price: money(i.unit_price),
+        addons_unit_total: money(i.addons_unit_total),
+        quantity: Number(i.quantity),
+        line_total: money(i.line_total),
+        notes: (i.notes as string | null) ?? null,
+        addons: ((i.order_item_addons as Row[]) ?? []).map((a) => ({
+          addon_id: (a.addon_id as string | null) ?? null,
+          addon_name: a.addon_name as string,
+          price: money(a.price),
+        })),
+      })),
+      history: ((o.order_status_history as OrderDetail['history']) ?? []).sort((a, b) =>
+        a.created_at.localeCompare(b.created_at),
+      ),
+      delivery_code: Array.isArray(codes) ? (codes[0]?.code ?? null) : (codes?.code ?? null),
+    },
+  };
+}
+
+export async function cancelMyOrder(
+  client: OyooClient,
+  orderId: string,
+  reason?: string,
+): Promise<Result<null>> {
+  const { error } = await client.rpc('customer_cancel_order', {
+    p_order_id: orderId,
+    p_reason: reason ?? null,
+  });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: null };
+}
+
+function normalizeMoney<T extends Record<string, unknown>>(row: T, keys: string[]): T {
+  const out: Record<string, unknown> = { ...row };
+  for (const k of keys) if (out[k] !== null && out[k] !== undefined) out[k] = Number(out[k]);
+  return out as T;
+}

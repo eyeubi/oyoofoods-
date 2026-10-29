@@ -14,6 +14,8 @@ PostgreSQL 17 on Supabase. All schema changes are migrations in `supabase/migrat
 | `…06_engagement.sql` | `promo_redemptions`, `reviews` (+ rating aggregate trigger), `notifications`, `device_tokens`, `support_tickets`, `support_ticket_messages`                                                                              |
 | `…07_rls.sql`        | Privilege lockdown, RLS enablement and policies for every table, config audit triggers, `register_device_token`                                                                                                          |
 | `…08_storage.sql`    | Buckets `public-media`, `avatars`, `documents` with size/MIME limits and object policies                                                                                                                                 |
+| `…09_checkout.sql`   | `list_stores`, `quote_order`, `place_order` (idempotent COD checkout), delivery-fee helper, secure delivery code                                                                                                         |
+| `…10_realtime.sql`   | Adds `orders`, `order_status_history`, `delivery_assignments`, `notifications` to the `supabase_realtime` publication                                                                                                    |
 
 ## Conventions
 

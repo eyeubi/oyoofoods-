@@ -34,6 +34,13 @@
           "imageWidth": 180,
           "backgroundColor": "#FF322E"
         }
+      ],
+      "expo-image",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Oyoo Foods uses your location to show restaurants that deliver to you and to pin your delivery address."
+        }
       ]
     ],
     "experiments": {

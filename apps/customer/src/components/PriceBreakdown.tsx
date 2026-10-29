@@ -1,0 +1,44 @@
+import { StyleSheet, View } from 'react-native';
+import { formatMoney } from '@oyoo/domain';
+import { theme } from '@oyoo/theme';
+import { AppText, Divider } from '@oyoo/ui';
+
+export interface Breakdown {
+  subtotal: number;
+  discount: number;
+  deliveryFee: number;
+  serviceFee: number;
+  tax: number;
+  total: number;
+}
+
+export function PriceBreakdown({ value, currency }: { value: Breakdown; currency: string }) {
+  const rows: Array<[string, number]> = [
+    ['Subtotal', value.subtotal],
+    ...(value.discount ? ([['Discount', -value.discount]] as Array<[string, number]>) : []),
+    ['Delivery fee', value.deliveryFee],
+    ['Service fee', value.serviceFee],
+    ['Tax', value.tax],
+  ];
+  return (
+    <View style={{ gap: theme.spacing.xs }}>
+      {rows.map(([label, amount]) => (
+        <View key={label} style={styles.row}>
+          <AppText muted>{label}</AppText>
+          <AppText color={amount < 0 ? theme.colors.success : undefined}>
+            {amount < 0 ? `−${formatMoney(-amount, currency)}` : formatMoney(amount, currency)}
+          </AppText>
+        </View>
+      ))}
+      <Divider />
+      <View style={styles.row}>
+        <AppText variant="bodyStrong">Total</AppText>
+        <AppText variant="bodyStrong">{formatMoney(value.total, currency)}</AppText>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', justifyContent: 'space-between' },
+});

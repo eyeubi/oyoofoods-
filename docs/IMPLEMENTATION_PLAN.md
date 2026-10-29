@@ -2,7 +2,7 @@
 
 Status legend: ✅ done and verified by tests/builds · 🟡 partial · ⬜ not started · ⛔ blocked (credential or business decision)
 
-Last updated: 2026-10-29 (end of Phase 1)
+Last updated: 2026-10-30 (end of Phase 2)
 
 ## Repository inspection (2026-10-29)
 
@@ -55,7 +55,7 @@ Last updated: 2026-10-29 (end of Phase 1)
 - ✅ RLS on every table + storage policies; privilege lockdown for client roles
 - ✅ Order state machine (SQL-enforced, TS mirror, sync test) with merchant/customer/admin RPCs
 - ✅ Development seed (demo accounts, stores, menus, promo)
-- ✅ Tests: 84 passing (58 database/RLS, 26 unit)
+- ✅ Tests: 84 passing at end of Phase 1 (123 at end of Phase 2: 93 database, 30 unit)
 - ✅ Builds: admin `next build`; customer/rider/merchant Metro Android bundles
 - ✅ Migrations applied to hosted dev project `jidvzjxibmksttrictbt` (2026-10-29, SQL Editor; recorded in
   `supabase_migrations.schema_migrations`). Live API checks: anon reads only public tables; privileged RPCs and the
@@ -63,18 +63,29 @@ Last updated: 2026-10-29 (end of Phase 1)
 - ⬜ CLI link (`npx supabase link`, needs DB password) so future migrations use `db push`
 - ⬜ On-device run of the three apps (requires a simulator/device or Expo Go; not available in this environment)
 
-### Phase 2 — Customer ordering ⬜
+### Phase 2 — Customer ordering ✅ (backend + app; on-device check pending)
 
-- ⬜ Onboarding/welcome screens, guest browsing
-- ⬜ Address management with location permission
-- ⬜ Home: categories, featured/nearby stores, banners (data-driven)
-- ⬜ Search & filters (trigram indexes already in place)
-- ⬜ Store page, menu, variants/add-ons, product detail
-- ⬜ Cart (single store, persisted, availability re-validated)
-- ⬜ `quote_order` RPC (server-side fees/tax/discount/total)
-- ⬜ `place_order` RPC (idempotent, COD, stock decrement, promo redemption, delivery code)
-- ⬜ Order history, detail, timeline, reorder, cancellation UI
-- Acceptance: a customer places a valid COD test order against real database records
+- ✅ Onboarding/welcome screens (first launch), guest browsing (home, search, store, cart)
+- ✅ Address management: GPS pin (permission-aware), device reverse-geocode prefill, default/select/delete
+- ✅ Home: delivery location selector, categories, top rated, nearby/all restaurants, closed-state badges
+- 🟡 Promotional banners — needs an admin-managed banner model (Phase 5)
+- ✅ Search: store and dish names, category filter, open-now, sort (recommended/rating/nearest/fastest)
+- ✅ Store page with hours and minimum order; product sheet with variants, add-on min/max rules, notes, quantity
+- ✅ Cart: single store (explicit "start new cart" confirmation), persisted on device, merges identical lines
+- ✅ `quote_order` RPC: all prices/fees/tax/discount from DB rows; all problems returned at once
+- ✅ `place_order` RPC: idempotent (advisory lock + unique key), promo/stock row locks, COD only, rate limit
+  (5 orders / 10 min), snapshots, history, cash payment row, secure 4-digit delivery code, merchant in-app alert
+- ✅ Orders tab (paginated), order detail with live updates (Realtime, RLS-scoped), timeline, delivery code,
+  cancellation within window, reorder
+- ✅ `list_stores` RPC: open-first ordering, distance, fee estimate, ETA, delivery-area filtering
+- ✅ Tests: 35 new database tests (checkout/quote/promo/stock/idempotency/permissions/discovery) and
+  4 domain tests for option rules
+- ✅ **Acceptance verified on the hosted dev project (2026-10-30):** signed in as a real customer, quoted and
+  placed COD order OY100001 (total 2673 = quote), same-key retry returned the same order, client-sent price
+  ignored, delivery code and cash payment row created, order cancelled and test address removed
+- ⬜ On-device walkthrough with Expo Go (needs a phone; see DEPLOYMENT.md)
+- Demo catalog on dev project: `supabase/seed-demo-catalog.sql` (no user accounts); remove with
+  `seed-demo-catalog-remove.sql`. Its service area is centred on placeholder coordinates.
 
 ### Phase 3 — Merchant workflow ⬜
 

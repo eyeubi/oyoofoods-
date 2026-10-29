@@ -38,7 +38,6 @@ let burger: string;
 let pizza: string;
 let pizzaLarge: string;
 let cheese: string;
-let spicy: string;
 let spiceGroupProduct: string;
 let mild: string;
 let hot: string;
@@ -47,7 +46,13 @@ let foreignProduct: string;
 
 const STORE = { lat: 24.861, lng: 67.001 };
 const HOME = { lat: 24.87, lng: 67.01 };
-const AREA = { baseFee: 200, perKmFee: 50, includedMeters: 2000, maxDistanceMeters: 10000, freeDeliveryThreshold: null };
+const AREA = {
+  baseFee: 200,
+  perKmFee: 50,
+  includedMeters: 2000,
+  maxDistanceMeters: 10000,
+  freeDeliveryThreshold: null,
+};
 
 async function addAddress(userId: string, lat: number, lng: number): Promise<string> {
   const r = await db.query<{ id: string }>(
@@ -67,14 +72,23 @@ async function product(storeId: string, name: string, price: number, extra = '')
   return r.rows[0]!.id;
 }
 
-const quote = (user: string, items: unknown[], opts: { promo?: string; address?: string; store?: string } = {}) =>
-  as(db, user, async (tx) =>
-    (await tx.query<{ q: Quote }>(`select public.quote_order($1, $2, $3::jsonb, $4) as q`, [
-      opts.store ?? store,
-      opts.address ?? address,
-      JSON.stringify(items),
-      opts.promo ?? null,
-    ])).rows[0]!.q,
+const quote = (
+  user: string,
+  items: unknown[],
+  opts: { promo?: string; address?: string; store?: string } = {},
+) =>
+  as(
+    db,
+    user,
+    async (tx) =>
+      (
+        await tx.query<{ q: Quote }>(`select public.quote_order($1, $2, $3::jsonb, $4) as q`, [
+          opts.store ?? store,
+          opts.address ?? address,
+          JSON.stringify(items),
+          opts.promo ?? null,
+        ])
+      ).rows[0]!.q,
   );
 
 const place = (
@@ -82,11 +96,23 @@ const place = (
   items: unknown[],
   opts: { promo?: string; address?: string; key?: string; method?: string; store?: string } = {},
 ) =>
-  as(db, user, async (tx) =>
-    (await tx.query<{ r: Placed }>(
-      `select public.place_order($1, $2, $3::jsonb, $4::public.payment_method, coalesce($5::uuid, gen_random_uuid()), $6, 'Ring the bell') as r`,
-      [opts.store ?? store, opts.address ?? address, JSON.stringify(items), opts.method ?? 'cash', opts.key ?? null, opts.promo ?? null],
-    )).rows[0]!.r,
+  as(
+    db,
+    user,
+    async (tx) =>
+      (
+        await tx.query<{ r: Placed }>(
+          `select public.place_order($1, $2, $3::jsonb, $4::public.payment_method, coalesce($5::uuid, gen_random_uuid()), $6, 'Ring the bell') as r`,
+          [
+            opts.store ?? store,
+            opts.address ?? address,
+            JSON.stringify(items),
+            opts.method ?? 'cash',
+            opts.key ?? null,
+            opts.promo ?? null,
+          ],
+        )
+      ).rows[0]!.r,
   );
 
 beforeAll(async () => {
@@ -105,26 +131,52 @@ beforeAll(async () => {
 
   burger = await product(store, 'Burger', 1000);
   pizza = await product(store, 'Pizza', 1200);
-  pizzaLarge = (await db.query<{ id: string }>(
-    `insert into public.product_variants (product_id, name, price) values ($1, 'Large', 1500) returning id`, [pizza],
-  )).rows[0]!.id;
-  await db.query(`insert into public.product_variants (product_id, name, price) values ($1, 'Medium', 1200)`, [pizza]);
-  const extras = (await db.query<{ id: string }>(
-    `insert into public.product_addon_groups (product_id, name, min_select, max_select) values ($1, 'Extras', 0, 2) returning id`, [pizza],
-  )).rows[0]!.id;
-  cheese = (await db.query<{ id: string }>(
-    `insert into public.product_addons (group_id, name, price) values ($1, 'Cheese', 100) returning id`, [extras],
-  )).rows[0]!.id;
-  spicy = (await db.query<{ id: string }>(
-    `insert into public.product_addons (group_id, name, price) values ($1, 'Jalapeño', 50) returning id`, [extras],
-  )).rows[0]!.id;
+  pizzaLarge = (
+    await db.query<{ id: string }>(
+      `insert into public.product_variants (product_id, name, price) values ($1, 'Large', 1500) returning id`,
+      [pizza],
+    )
+  ).rows[0]!.id;
+  await db.query(
+    `insert into public.product_variants (product_id, name, price) values ($1, 'Medium', 1200)`,
+    [pizza],
+  );
+  const extras = (
+    await db.query<{ id: string }>(
+      `insert into public.product_addon_groups (product_id, name, min_select, max_select) values ($1, 'Extras', 0, 2) returning id`,
+      [pizza],
+    )
+  ).rows[0]!.id;
+  cheese = (
+    await db.query<{ id: string }>(
+      `insert into public.product_addons (group_id, name, price) values ($1, 'Cheese', 100) returning id`,
+      [extras],
+    )
+  ).rows[0]!.id;
+  // A second extra, so the "Extras" group has a real choice (max 2).
+  await db.query(
+    `insert into public.product_addons (group_id, name, price) values ($1, 'Jalapeño', 50)`,
+    [extras],
+  );
   spiceGroupProduct = await product(store, 'Curry', 900);
-  const spice = (await db.query<{ id: string }>(
-    `insert into public.product_addon_groups (product_id, name, min_select, max_select) values ($1, 'Spice level', 1, 1) returning id`,
-    [spiceGroupProduct],
-  )).rows[0]!.id;
-  mild = (await db.query<{ id: string }>(`insert into public.product_addons (group_id, name) values ($1, 'Mild') returning id`, [spice])).rows[0]!.id;
-  hot = (await db.query<{ id: string }>(`insert into public.product_addons (group_id, name) values ($1, 'Hot') returning id`, [spice])).rows[0]!.id;
+  const spice = (
+    await db.query<{ id: string }>(
+      `insert into public.product_addon_groups (product_id, name, min_select, max_select) values ($1, 'Spice level', 1, 1) returning id`,
+      [spiceGroupProduct],
+    )
+  ).rows[0]!.id;
+  mild = (
+    await db.query<{ id: string }>(
+      `insert into public.product_addons (group_id, name) values ($1, 'Mild') returning id`,
+      [spice],
+    )
+  ).rows[0]!.id;
+  hot = (
+    await db.query<{ id: string }>(
+      `insert into public.product_addons (group_id, name) values ($1, 'Hot') returning id`,
+      [spice],
+    )
+  ).rows[0]!.id;
   soldOut = await product(store, 'Seasonal Special', 800, 'is_available=false');
   foreignProduct = await product(otherStore, 'Foreign Dish', 500);
 });
@@ -134,7 +186,13 @@ afterAll(async () => {
 
 const basket = () => [
   { product_id: burger, quantity: 2 },
-  { product_id: pizza, variant_id: pizzaLarge, addon_ids: [cheese], quantity: 1, notes: 'Well done' },
+  {
+    product_id: pizza,
+    variant_id: pizzaLarge,
+    addon_ids: [cheese],
+    quantity: 1,
+    notes: 'Well done',
+  },
 ];
 
 describe('quote_order', () => {
@@ -152,13 +210,28 @@ describe('quote_order', () => {
     expect(fee.ok && q.delivery_fee).toBe(fee.ok ? fee.fee : -1);
     expect(q).toMatchObject(
       (({ subtotal, discount, deliveryFee, serviceFee, tax, total }) => ({
-        subtotal, discount, delivery_fee: deliveryFee, service_fee: serviceFee, tax, total,
-      }))(calculateOrderTotals({ subtotal: 3600, discount: 0, deliveryFee: q.delivery_fee, serviceFee: 50, taxBps: 1000 })),
+        subtotal,
+        discount,
+        delivery_fee: deliveryFee,
+        service_fee: serviceFee,
+        tax,
+        total,
+      }))(
+        calculateOrderTotals({
+          subtotal: 3600,
+          discount: 0,
+          deliveryFee: q.delivery_fee,
+          serviceFee: 50,
+          taxBps: 1000,
+        }),
+      ),
     );
   });
 
   it('ignores any client-supplied prices', async () => {
-    const q = await quote(customer, [{ product_id: burger, quantity: 1, price: 1, unit_price: 1, total: 1 }]);
+    const q = await quote(customer, [
+      { product_id: burger, quantity: 1, price: 1, unit_price: 1, total: 1 },
+    ]);
     expect(q.items[0]!.unit_price).toBe(1000);
     expect(q.subtotal).toBe(1000);
   });
@@ -170,17 +243,51 @@ describe('quote_order', () => {
   });
 
   it.each([
-    ['a product from another store', () => [{ product_id: foreignProduct, quantity: 1 }], 'item_unavailable'],
+    [
+      'a product from another store',
+      () => [{ product_id: foreignProduct, quantity: 1 }],
+      'item_unavailable',
+    ],
     ['an unavailable product', () => [{ product_id: soldOut, quantity: 1 }], 'item_unavailable'],
-    ['a product without its required variant', () => [{ product_id: pizza, quantity: 1 }], 'variant_required'],
-    ['a variant of a different product', () => [{ product_id: burger, variant_id: pizzaLarge, quantity: 1 }], 'variant_invalid'],
-    ['an add-on of a different product', () => [{ product_id: burger, addon_ids: [cheese], quantity: 1 }], 'addon_invalid'],
-    ['a duplicated add-on', () => [{ product_id: pizza, variant_id: pizzaLarge, addon_ids: [cheese, cheese], quantity: 1 }], 'addon_invalid'],
-    ['a missing required choice', () => [{ product_id: spiceGroupProduct, quantity: 1 }], 'addon_selection'],
-    ['too many choices in a group', () => [{ product_id: spiceGroupProduct, addon_ids: [mild, hot], quantity: 1 }], 'addon_selection'],
+    [
+      'a product without its required variant',
+      () => [{ product_id: pizza, quantity: 1 }],
+      'variant_required',
+    ],
+    [
+      'a variant of a different product',
+      () => [{ product_id: burger, variant_id: pizzaLarge, quantity: 1 }],
+      'variant_invalid',
+    ],
+    [
+      'an add-on of a different product',
+      () => [{ product_id: burger, addon_ids: [cheese], quantity: 1 }],
+      'addon_invalid',
+    ],
+    [
+      'a duplicated add-on',
+      () => [
+        { product_id: pizza, variant_id: pizzaLarge, addon_ids: [cheese, cheese], quantity: 1 },
+      ],
+      'addon_invalid',
+    ],
+    [
+      'a missing required choice',
+      () => [{ product_id: spiceGroupProduct, quantity: 1 }],
+      'addon_selection',
+    ],
+    [
+      'too many choices in a group',
+      () => [{ product_id: spiceGroupProduct, addon_ids: [mild, hot], quantity: 1 }],
+      'addon_selection',
+    ],
     ['a zero quantity', () => [{ product_id: burger, quantity: 0 }], 'quantity_invalid'],
     ['a fractional quantity', () => [{ product_id: burger, quantity: 1.5 }], 'quantity_invalid'],
-    ['a malformed product id', () => [{ product_id: 'not-a-uuid', quantity: 1 }], 'item_unavailable'],
+    [
+      'a malformed product id',
+      () => [{ product_id: 'not-a-uuid', quantity: 1 }],
+      'item_unavailable',
+    ],
     ['an empty cart', () => [], 'cart_empty'],
   ])('rejects %s', async (_label, items, code) => {
     const q = await quote(customer, items());
@@ -189,13 +296,19 @@ describe('quote_order', () => {
   });
 
   it('accepts a valid required choice', async () => {
-    const q = await quote(customer, [{ product_id: spiceGroupProduct, addon_ids: [hot], quantity: 1 }]);
+    const q = await quote(customer, [
+      { product_id: spiceGroupProduct, addon_ids: [hot], quantity: 1 },
+    ]);
     expect(q.ok).toBe(true);
   });
 
   it("rejects another customer's address and addresses outside the delivery area", async () => {
-    expect((await quote(customer, basket(), { address: otherAddress })).errors.map((e) => e.code)).toContain('address_invalid');
-    expect((await quote(customer, basket(), { address: farAddress })).errors.map((e) => e.code)).toContain('out_of_area');
+    expect(
+      (await quote(customer, basket(), { address: otherAddress })).errors.map((e) => e.code),
+    ).toContain('address_invalid');
+    expect(
+      (await quote(customer, basket(), { address: farAddress })).errors.map((e) => e.code),
+    ).toContain('out_of_area');
   });
 
   it('rejects orders when the store is closed', async () => {
@@ -210,7 +323,9 @@ describe('quote_order', () => {
   it('enforces the store minimum order amount', async () => {
     await db.query(`update public.stores set min_order_amount = 5000 where id = $1`, [store]);
     try {
-      expect((await quote(customer, basket())).errors.map((e) => e.code)).toContain('below_minimum');
+      expect((await quote(customer, basket())).errors.map((e) => e.code)).toContain(
+        'below_minimum',
+      );
     } finally {
       await db.query(`update public.stores set min_order_amount = 0 where id = $1`, [store]);
     }
@@ -241,19 +356,31 @@ describe('promo codes', () => {
   });
 
   it('rejects expired codes and unknown codes', async () => {
-    expect((await quote(customer, basket(), { promo: 'OLDCODE' })).errors.map((e) => e.code)).toContain('promo_invalid');
-    expect((await quote(customer, basket(), { promo: 'NOPE' })).errors.map((e) => e.code)).toContain('promo_invalid');
+    expect(
+      (await quote(customer, basket(), { promo: 'OLDCODE' })).errors.map((e) => e.code),
+    ).toContain('promo_invalid');
+    expect(
+      (await quote(customer, basket(), { promo: 'NOPE' })).errors.map((e) => e.code),
+    ).toContain('promo_invalid');
   });
 
   it('enforces per-user and total usage limits', async () => {
     const first = await place(otherCustomer, basket(), { promo: 'SAVE20', address: otherAddress });
     expect(first.status).toBe('placed');
-    expect((await quote(otherCustomer, basket(), { promo: 'SAVE20', address: otherAddress })).errors.map((e) => e.code)).toContain('promo_used');
+    expect(
+      (await quote(otherCustomer, basket(), { promo: 'SAVE20', address: otherAddress })).errors.map(
+        (e) => e.code,
+      ),
+    ).toContain('promo_used');
 
     await place(otherCustomer, basket(), { promo: 'FLAT300', address: otherAddress });
-    expect((await quote(customer, basket(), { promo: 'FLAT300' })).errors.map((e) => e.code)).toContain('promo_exhausted');
+    expect(
+      (await quote(customer, basket(), { promo: 'FLAT300' })).errors.map((e) => e.code),
+    ).toContain('promo_exhausted');
 
-    const redemptions = await db.query<{ n: number }>(`select times_redeemed as n from public.promo_codes where code = 'FLAT300'`);
+    const redemptions = await db.query<{ n: number }>(
+      `select times_redeemed as n from public.promo_codes where code = 'FLAT300'`,
+    );
     expect(redemptions.rows[0]!.n).toBe(1);
   });
 });
@@ -265,37 +392,85 @@ describe('place_order', () => {
     expect(placed).toMatchObject({ status: 'placed', total: q.total, replayed: false });
     expect(placed.order_number).toMatch(/^OY\d+$/);
 
-    const [order] = await queryAs<Record<string, unknown>>(db, customer, `select * from public.orders where id = $1`, [placed.order_id]);
+    const [order] = await queryAs<Record<string, unknown>>(
+      db,
+      customer,
+      `select * from public.orders where id = $1`,
+      [placed.order_id],
+    );
     expect(order).toMatchObject({
-      status: 'placed', payment_method: 'cash', payment_status: 'pending', currency: 'USD',
-      delivery_instructions: 'Ring the bell', contact_name: 'Casey Customer', commission_bps: 1500,
+      status: 'placed',
+      payment_method: 'cash',
+      payment_status: 'pending',
+      currency: 'USD',
+      delivery_instructions: 'Ring the bell',
+      contact_name: 'Casey Customer',
+      commission_bps: 1500,
     });
     expect(Number(order!.subtotal)).toBe(3600);
 
     const items = await queryAs<{ product_name: string; unit_price: string; notes: string | null }>(
-      db, customer, `select product_name, unit_price, notes from public.order_items where order_id = $1 order by product_name`, [placed.order_id],
+      db,
+      customer,
+      `select product_name, unit_price, notes from public.order_items where order_id = $1 order by product_name`,
+      [placed.order_id],
     );
     expect(items.map((i) => [i.product_name, Number(i.unit_price), i.notes])).toEqual([
       ['Burger', 1000, null],
       ['Pizza', 1500, 'Well done'],
     ]);
-    const addons = await queryAs(db, customer, `select a.addon_name from public.order_item_addons a join public.order_items i on i.id = a.order_item_id where i.order_id = $1`, [placed.order_id]);
+    const addons = await queryAs(
+      db,
+      customer,
+      `select a.addon_name from public.order_item_addons a join public.order_items i on i.id = a.order_item_id where i.order_id = $1`,
+      [placed.order_id],
+    );
     expect(addons).toEqual([{ addon_name: 'Cheese' }]);
 
-    const history = await queryAs(db, customer, `select from_status, to_status, actor, actor_id from public.order_status_history where order_id = $1`, [placed.order_id]);
-    expect(history).toEqual([{ from_status: null, to_status: 'placed', actor: 'customer', actor_id: customer }]);
+    const history = await queryAs(
+      db,
+      customer,
+      `select from_status, to_status, actor, actor_id from public.order_status_history where order_id = $1`,
+      [placed.order_id],
+    );
+    expect(history).toEqual([
+      { from_status: null, to_status: 'placed', actor: 'customer', actor_id: customer },
+    ]);
 
-    const payments = await queryAs<{ provider: string; status: string; amount: string }>(db, customer, `select provider, status, amount from public.payments where order_id = $1`, [placed.order_id]);
-    expect(payments.map((p) => [p.provider, p.status, Number(p.amount)])).toEqual([['cash', 'pending', q.total]]);
+    const payments = await queryAs<{ provider: string; status: string; amount: string }>(
+      db,
+      customer,
+      `select provider, status, amount from public.payments where order_id = $1`,
+      [placed.order_id],
+    );
+    expect(payments.map((p) => [p.provider, p.status, Number(p.amount)])).toEqual([
+      ['cash', 'pending', q.total],
+    ]);
 
-    const codes = await queryAs<{ code: string }>(db, customer, `select code from public.order_delivery_codes where order_id = $1`, [placed.order_id]);
+    const codes = await queryAs<{ code: string }>(
+      db,
+      customer,
+      `select code from public.order_delivery_codes where order_id = $1`,
+      [placed.order_id],
+    );
     expect(codes[0]!.code).toMatch(/^\d{4}$/);
 
-    const alerts = await queryAs(db, merchant, `select type from public.notifications where data ->> 'order_id' = $1`, [placed.order_id]);
+    const alerts = await queryAs(
+      db,
+      merchant,
+      `select type from public.notifications where data ->> 'order_id' = $1`,
+      [placed.order_id],
+    );
     expect(alerts).toEqual([{ type: 'order.new' }]);
     // The merchant sees the order; another merchant does not.
-    expect(await queryAs(db, merchant, `select id from public.orders where id = $1`, [placed.order_id])).toHaveLength(1);
-    expect(await queryAs(db, otherMerchant, `select id from public.orders where id = $1`, [placed.order_id])).toHaveLength(0);
+    expect(
+      await queryAs(db, merchant, `select id from public.orders where id = $1`, [placed.order_id]),
+    ).toHaveLength(1);
+    expect(
+      await queryAs(db, otherMerchant, `select id from public.orders where id = $1`, [
+        placed.order_id,
+      ]),
+    ).toHaveLength(0);
   });
 
   it('is idempotent: retrying with the same key returns the original order', async () => {
@@ -303,50 +478,81 @@ describe('place_order', () => {
     const first = await place(customer, basket(), { key });
     const retry = await place(customer, [{ product_id: burger, quantity: 9 }], { key });
     expect(retry).toMatchObject({ order_id: first.order_id, total: first.total, replayed: true });
-    const count = await db.query<{ n: number }>(`select count(*)::int as n from public.orders where idempotency_key = $1`, [key]);
+    const count = await db.query<{ n: number }>(
+      `select count(*)::int as n from public.orders where idempotency_key = $1`,
+      [key],
+    );
     expect(count.rows[0]!.n).toBe(1);
   });
 
   it('raises a readable error for an invalid cart and creates nothing', async () => {
     const before = await db.query<{ n: number }>(`select count(*)::int as n from public.orders`);
-    await expect(place(customer, [{ product_id: soldOut, quantity: 1 }])).rejects.toThrow(/currently unavailable/);
+    await expect(place(customer, [{ product_id: soldOut, quantity: 1 }])).rejects.toThrow(
+      /currently unavailable/,
+    );
     const after = await db.query<{ n: number }>(`select count(*)::int as n from public.orders`);
     expect(after.rows[0]!.n).toBe(before.rows[0]!.n);
   });
 
   it('rejects online payment until a provider is configured', async () => {
-    await expect(place(customer, basket(), { method: 'online' })).rejects.toThrow(/Online payment is not available/);
+    await expect(place(customer, basket(), { method: 'online' })).rejects.toThrow(
+      /Online payment is not available/,
+    );
   });
 
   it('decrements tracked stock and refuses to oversell', async () => {
     const limited = await product(store, 'Limited Pie', 700, 'stock_quantity=3');
-    await expect(place(otherCustomer, [{ product_id: limited, quantity: 4 }], { address: otherAddress })).rejects.toThrow(/Only 3 left/);
+    await expect(
+      place(otherCustomer, [{ product_id: limited, quantity: 4 }], { address: otherAddress }),
+    ).rejects.toThrow(/Only 3 left/);
     // Two lines of the same product are counted together.
     await expect(
-      place(otherCustomer, [{ product_id: limited, quantity: 2 }, { product_id: limited, quantity: 2 }], { address: otherAddress }),
+      place(
+        otherCustomer,
+        [
+          { product_id: limited, quantity: 2 },
+          { product_id: limited, quantity: 2 },
+        ],
+        { address: otherAddress },
+      ),
     ).rejects.toThrow(/Only 3 left/);
     await place(otherCustomer, [{ product_id: limited, quantity: 3 }], { address: otherAddress });
-    const stock = await db.query<{ s: number }>(`select stock_quantity as s from public.products where id = $1`, [limited]);
+    const stock = await db.query<{ s: number }>(
+      `select stock_quantity as s from public.products where id = $1`,
+      [limited],
+    );
     expect(stock.rows[0]!.s).toBe(0);
   });
 
   it('limits how many orders a customer can place in a short time', async () => {
     const burst = await createUser(db, { role: 'customer' });
     const home = await addAddress(burst, HOME.lat, HOME.lng);
-    for (let i = 0; i < 5; i += 1) await place(burst, [{ product_id: burger, quantity: 1 }], { address: home });
-    await expect(place(burst, [{ product_id: burger, quantity: 1 }], { address: home })).rejects.toThrow(/Too many orders/);
+    for (let i = 0; i < 5; i += 1)
+      await place(burst, [{ product_id: burger, quantity: 1 }], { address: home });
+    await expect(
+      place(burst, [{ product_id: burger, quantity: 1 }], { address: home }),
+    ).rejects.toThrow(/Too many orders/);
   });
 
   it('cannot be called by merchants, riders or anonymous users', async () => {
     await expect(place(merchant, basket())).rejects.toThrow(/customer account is required/);
     await expect(
-      queryAs(db, null, `select public.place_order($1, $2, '[]'::jsonb, 'cash', gen_random_uuid())`, [store, address]),
+      queryAs(
+        db,
+        null,
+        `select public.place_order($1, $2, '[]'::jsonb, 'cash', gen_random_uuid())`,
+        [store, address],
+      ),
     ).rejects.toThrow(/permission denied/);
   });
 
   it('keeps internal helpers private', async () => {
     await expect(
-      queryAs(db, customer, `select private.build_quote($1, $2, $3, '[]'::jsonb, null)`, [customer, store, address]),
+      queryAs(db, customer, `select private.build_quote($1, $2, $3, '[]'::jsonb, null)`, [
+        customer,
+        store,
+        address,
+      ]),
     ).rejects.toThrow(/permission denied/);
   });
 });
@@ -356,9 +562,12 @@ describe('list_stores', () => {
     const pending = await createStore(db, merchant, { name: 'Hidden Pending', status: 'pending' });
     await db.query(`update public.stores set is_open = false where id = $1`, [otherStore]);
     try {
-      const rows = await queryAs<{ id: string; is_open: boolean; distance_meters: number; delivery_fee: string }>(
-        db, null, `select * from public.list_stores($1, $2)`, [HOME.lat, HOME.lng],
-      );
+      const rows = await queryAs<{
+        id: string;
+        is_open: boolean;
+        distance_meters: number;
+        delivery_fee: string;
+      }>(db, null, `select * from public.list_stores($1, $2)`, [HOME.lat, HOME.lng]);
       const ids = rows.map((r) => r.id);
       expect(ids).not.toContain(pending);
       expect(ids.indexOf(store)).toBeLessThan(ids.indexOf(otherStore));
@@ -376,16 +585,31 @@ describe('list_stores', () => {
   });
 
   it('searches store and dish names', async () => {
-    const byDish = await queryAs<{ id: string }>(db, null, `select id from public.list_stores(null, null, null, 'curry')`);
+    const byDish = await queryAs<{ id: string }>(
+      db,
+      null,
+      `select id from public.list_stores(null, null, null, 'curry')`,
+    );
     expect(byDish.map((r) => r.id)).toEqual([store]);
-    const byStore = await queryAs<{ id: string }>(db, null, `select id from public.list_stores(null, null, null, 'other kitch')`);
+    const byStore = await queryAs<{ id: string }>(
+      db,
+      null,
+      `select id from public.list_stores(null, null, null, 'other kitch')`,
+    );
     expect(byStore.map((r) => r.id)).toEqual([otherStore]);
   });
 
   it('filters by category', async () => {
     await db.query(`insert into public.store_categories (name, slug) values ('Pizza', 'pizza')`);
-    await db.query(`insert into public.store_category_links (store_id, category_id) select $1, id from public.store_categories where slug = 'pizza'`, [store]);
-    const rows = await queryAs<{ id: string; categories: string[] }>(db, null, `select id, categories from public.list_stores(null, null, 'pizza')`);
+    await db.query(
+      `insert into public.store_category_links (store_id, category_id) select $1, id from public.store_categories where slug = 'pizza'`,
+      [store],
+    );
+    const rows = await queryAs<{ id: string; categories: string[] }>(
+      db,
+      null,
+      `select id, categories from public.list_stores(null, null, 'pizza')`,
+    );
     expect(rows).toEqual([{ id: store, categories: ['pizza'] }]);
   });
 });
