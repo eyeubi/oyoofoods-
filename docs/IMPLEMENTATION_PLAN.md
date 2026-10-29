@@ -2,7 +2,7 @@
 
 Status legend: ✅ done and verified by tests/builds · 🟡 partial · ⬜ not started · ⛔ blocked (credential or business decision)
 
-Last updated: 2026-10-30 (end of Phase 2)
+Last updated: 2026-10-30 (end of Phase 3)
 
 ## Repository inspection (2026-10-29)
 
@@ -87,14 +87,29 @@ Last updated: 2026-10-30 (end of Phase 2)
 - Demo catalog on dev project: `supabase/seed-demo-catalog.sql` (no user accounts); remove with
   `seed-demo-catalog-remove.sql`. Its service area is centred on placeholder coordinates.
 
-### Phase 3 — Merchant workflow ⬜
+### Phase 3 — Merchant workflow ✅ (backend + app; on-device check pending)
 
-- ⬜ Store registration UI (`register_store` RPC exists), document upload
-- ⬜ Store settings, hours, temporary closure, images (bucket policies exist)
-- ⬜ Menu CRUD: categories, products, variants, add-ons, availability
-- ⬜ Incoming orders (Realtime), accept/reject/prepare/ready (`merchant_update_order_status` exists)
-- ⬜ Sales summary from `commission_records`
-- Acceptance: merchant manages an authorized store and processes an order end-to-end
+- ✅ Store registration (GPS pin, device timezone, pending until approved), multi-store switcher
+- ✅ KYC document upload to the private bucket; admin review RPC + admin Stores page with signed links
+- ✅ Store settings, open/closed switch, temporary pause (30 min / 1 h / 3 h), opening-hours editor
+  (`merchant_set_store_hours`, overnight slots), logo/cover upload (resized on device to ≤1200 px JPEG)
+- ✅ Image URLs restricted to the store's own `public-media/stores/{id}/` folder (DB trigger)
+- ✅ Menu: categories (add/rename/hide/reorder/delete), products with options and extras groups saved
+  atomically (`merchant_save_product`, stable ids), availability switch, stock, archive (history kept)
+- ✅ Incoming orders via Realtime with vibration alert; New / In progress / Past; accept with prep time,
+  reject/cancel with required reason, preparing, ready for pickup; state machine blocks "delivered"
+- ✅ Customer in-app notification on every merchant/admin status change
+- ✅ Sales: today / 7 / 30 days, delivered sales, commission, net, refunds, pending settlement, payouts
+- ✅ Roles: owner/manager edit menu, settings and sales; staff view orders and process them (read-only menu)
+- ✅ Admin: Stores page (filter by status, search, pagination, approve/reject/suspend with note, document review)
+- ✅ Tests: 14 new database tests; 3 money-input tests (string-based price parsing)
+- ✅ **Acceptance verified on the hosted dev project (2026-10-30):** test merchant registered
+  "Oyoo Test Kitchen", uploaded logo and document, built a menu with options and required extras; admin
+  approved; customer placed OY100002 (3380); merchant accepted (15 min) → preparing → ready; "delivered" refused;
+  customer received three notifications; order then cancelled by admin as cleanup
+- ⬜ On-device walkthrough with Expo Go
+- ⬜ Push alerts for new orders (Phase 6; in-app + Realtime + vibration today)
+- ⬜ Merchant staff invitations (owners adding managers/staff) — admin-only for now
 
 ### Phase 4 — Rider workflow ⬜
 

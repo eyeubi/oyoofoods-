@@ -3,3 +3,4 @@ export * from './pricing';
 export * from './money';
 export * from './geo';
 export * from './menuSelection';
+export * from './moneyInput';

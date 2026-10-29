@@ -156,3 +156,4 @@ export async function updateMyProfile(
 export type { Session, User, AuthChangeEvent, SupportedStorage } from '@supabase/supabase-js';
 
 export * from './customer';
+export * from './merchant';

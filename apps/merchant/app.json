@@ -35,7 +35,21 @@
           "backgroundColor": "#FF322E"
         }
       ],
-      "expo-image"
+      "expo-image",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Oyoo Merchant uses your location once to pin your restaurant on the map so riders and customers can find it."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Oyoo Merchant needs access to your photos so you can add your logo, cover and dish pictures.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

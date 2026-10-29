@@ -16,6 +16,7 @@ PostgreSQL 17 on Supabase. All schema changes are migrations in `supabase/migrat
 | `…08_storage.sql`    | Buckets `public-media`, `avatars`, `documents` with size/MIME limits and object policies                                                                                                                                 |
 | `…09_checkout.sql`   | `list_stores`, `quote_order`, `place_order` (idempotent COD checkout), delivery-fee helper, secure delivery code                                                                                                         |
 | `…10_realtime.sql`   | Adds `orders`, `order_status_history`, `delivery_assignments`, `notifications` to the `supabase_realtime` publication                                                                                                    |
+| `…11_merchant.sql`   | Store/product media URL triggers, `merchant_set_store_hours`, `merchant_save_product`, `merchant_sales_summary`, customer status notifications, `admin_review_document`                                                  |
 
 ## Conventions
 
