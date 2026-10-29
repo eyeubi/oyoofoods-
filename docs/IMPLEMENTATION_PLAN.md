@@ -57,7 +57,10 @@ Last updated: 2026-10-29 (end of Phase 1)
 - ✅ Development seed (demo accounts, stores, menus, promo)
 - ✅ Tests: 84 passing (58 database/RLS, 26 unit)
 - ✅ Builds: admin `next build`; customer/rider/merchant Metro Android bundles
-- ⛔ Migrations applied to a hosted Supabase project — needs project credentials (see Blocked)
+- ✅ Migrations applied to hosted dev project `jidvzjxibmksttrictbt` (2026-10-29, SQL Editor; recorded in
+  `supabase_migrations.schema_migrations`). Live API checks: anon reads only public tables; privileged RPCs and the
+  `private` schema are not callable; storage buckets present
+- ⬜ CLI link (`npx supabase link`, needs DB password) so future migrations use `db push`
 - ⬜ On-device run of the three apps (requires a simulator/device or Expo Go; not available in this environment)
 
 ### Phase 2 — Customer ordering ⬜
@@ -113,11 +116,11 @@ Last updated: 2026-10-29 (end of Phase 1)
 
 ## Blocked / needs credentials
 
-| Item                    | Needed                                                                        | Impact                                                                  |
-| ----------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Hosted Supabase project | Project ref, anon key, DB password (or Docker for local stack)                | Apps can't sign in until configured; migrations verified only on PGlite |
-| Email delivery          | Custom SMTP (Supabase's built-in sender is rate-limited to a few emails/hour) | Email verification and password reset in production                     |
-| Phone OTP               | SMS provider (Twilio, MessageBird, Vonage…) + launch country                  | Phone verification (Step 5.3)                                           |
-| Maps                    | Google Maps Platform (or alternative) API key                                 | Phase 6                                                                 |
-| Payments                | Gateway account for launch country                                            | Phase 6 online payments                                                 |
-| Push                    | Expo account / EAS project ID, APNs key, FCM credentials                      | Phase 6                                                                 |
+| Item                    | Needed                                                                                   | Impact                                              |
+| ----------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Hosted Supabase project | Dev project connected; CLI link still needs DB password; staging and prod projects later | `db push` workflow                                  |
+| Email delivery          | Custom SMTP (Supabase's built-in sender is rate-limited to a few emails/hour)            | Email verification and password reset in production |
+| Phone OTP               | SMS provider (Twilio, MessageBird, Vonage…) + launch country                             | Phone verification (Step 5.3)                       |
+| Maps                    | Google Maps Platform (or alternative) API key                                            | Phase 6                                             |
+| Payments                | Gateway account for launch country                                                       | Phase 6 online payments                             |
+| Push                    | Expo account / EAS project ID, APNs key, FCM credentials                                 | Phase 6                                             |
