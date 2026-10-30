@@ -251,6 +251,19 @@ Features found missing after Phase 7 that need no outside accounts.
   remove them with the Storage API or dashboard when processing deletions, or add a scheduled Edge Function
 - ⬜ Publish the privacy policy and terms pages (legal text needed from you) and enter their URLs in admin
 
+### Phase 10 — Privacy cleanup, background tracking, favourites ✅ (2026-10-30)
+
+- ✅ Storage cleanup queue (migration 020): removed KYC documents and deleted users' avatar/document folders are queued
+  automatically; admin → Security → "Privacy cleanup" deletes the files through the Storage API (admin-only delete
+  policies on the `documents` and `avatars` buckets). Closes the Phase 9 gap
+- ✅ Rider background location during deliveries: `expo-task-manager` task started on accepting a delivery and stopped
+  when it ends or the rider signs out; "Allow all the time" is asked only then; Android foreground-service
+  notification "Delivery in progress"; iOS background location mode. Needs a development/store build to run (Expo Go
+  and web cannot); store review needs the justification in docs/DEPLOYMENT.md
+- ✅ Favourite restaurants: heart on the store screen, "Your favourites" on home (favourites that deliver to the current
+  location); private per customer, only public stores, throttled
+- ✅ Tests: 3 database tests (cleanup queue, admin-only file deletion, favourites)
+
 ## Blocked / needs credentials
 
 | Item                    | Needed                                                                                   | Impact                                              |

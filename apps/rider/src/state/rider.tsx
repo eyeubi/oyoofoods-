@@ -21,6 +21,7 @@ import {
   type RiderWork,
 } from '@oyoo/api-client';
 import { useAuth } from '@oyoo/ui';
+import { startDeliveryTracking, stopDeliveryTracking } from '@/lib/backgroundLocation';
 
 /** How often the app re-reads its work while online (offers also arrive over Realtime). */
 const POLL_MS = 10_000;
@@ -150,8 +151,17 @@ export function RiderProvider({ children }: { children: ReactNode }) {
     };
   }, [client, approved, userId, refreshWork]);
 
-  // Share location in the foreground while online or delivering. Background tracking needs a
-  // separate OS permission and is planned for a later phase (see docs/IMPLEMENTATION_PLAN.md).
+  // While a delivery is in progress, keep sharing location in the background too (app minimised or
+  // screen off). Stops as soon as the delivery ends or the rider signs out.
+  useEffect(() => {
+    if (!approved || !busy) {
+      void stopDeliveryTracking();
+      return;
+    }
+    void startDeliveryTracking(intervalSeconds);
+  }, [approved, busy, intervalSeconds]);
+
+  // Share location in the foreground while online or delivering.
   useEffect(() => {
     if (!approved || (!online && !busy)) return;
     let sub: Location.LocationSubscription | null = null;

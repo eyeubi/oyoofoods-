@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
+import { Ionicons } from '@expo/vector-icons';
 import { getStoreMenu, type MenuProduct, type StoreDetail } from '@oyoo/api-client';
 import { formatMoney } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
@@ -9,14 +10,16 @@ import { Alert, AppText, Badge, ErrorState, LoadingState, useAuth } from '@oyoo/
 import { CartBar } from '@/components/CartBar';
 import { StoreReviews } from '@/components/StoreReviews';
 import { useAppState } from '@/state/app';
+import { useFavorites } from '@/state/favorites';
 import { menuCache } from '@/state/menuCache';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export default function StoreScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { client } = useAuth();
+  const { client, status } = useAuth();
   const { currency } = useAppState();
+  const { isFavorite, toggle } = useFavorites();
   const [store, setStore] = useState<StoreDetail | null>(menuCache.get(id) ?? null);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,7 +46,30 @@ export default function StoreScreen() {
 
   return (
     <View style={styles.fill}>
-      <Stack.Screen options={{ title: store.name }} />
+      <Stack.Screen
+        options={{
+          title: store.name,
+          headerRight:
+            status === 'signedIn'
+              ? () => (
+                  <Pressable
+                    onPress={() => void toggle(store.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      isFavorite(store.id) ? 'Remove from favourites' : 'Save to favourites'
+                    }
+                    hitSlop={12}
+                  >
+                    <Ionicons
+                      name={isFavorite(store.id) ? 'heart' : 'heart-outline'}
+                      size={24}
+                      color={theme.colors.primary}
+                    />
+                  </Pressable>
+                )
+              : undefined,
+        }}
+      />
       <SectionList
         sections={store.sections.map((s) => ({
           key: s.id ?? 'other',

@@ -25,6 +25,7 @@ import {
 } from '@oyoo/ui';
 import { CartBar } from '@/components/CartBar';
 import { useAppState } from '@/state/app';
+import { useFavorites } from '@/state/favorites';
 
 export default function Home() {
   const { client, status } = useAuth();
@@ -32,6 +33,9 @@ export default function Home() {
   const [categories, setCategories] = useState<StoreCategory[]>([]);
   const [stores, setStores] = useState<StoreSummary[] | null>(null);
   const [topRated, setTopRated] = useState<StoreSummary[]>([]);
+  const { ids: favoriteIds } = useFavorites();
+  // Favourites that deliver to the current location, from the list already loaded.
+  const favorites = (stores ?? []).filter((s) => favoriteIds.has(s.id));
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -167,6 +171,29 @@ export default function Home() {
                   />
                 ))}
               </ScrollView>
+            ) : null}
+
+            {favorites.length ? (
+              <View style={{ gap: theme.spacing.sm }}>
+                <AppText variant="h3">Your favourites</AppText>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.carousel}
+                >
+                  {favorites.map((s) => (
+                    <View key={s.id} style={styles.carouselItem}>
+                      <StoreCard
+                        store={s}
+                        currency={currency}
+                        onPress={() =>
+                          router.push({ pathname: '/store/[id]', params: { id: s.id } })
+                        }
+                      />
+                    </View>
+                  ))}
+                </ScrollView>
+              </View>
             ) : null}
 
             {topRated.length ? (

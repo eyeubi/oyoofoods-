@@ -15,6 +15,7 @@ import {
 import { publicEnv } from '@/lib/env';
 import { AppStateProvider, useAppState } from '@/state/app';
 import { CartProvider } from '@/state/cart';
+import { FavoritesProvider } from '@/state/favorites';
 import { Welcome } from '@/components/Welcome';
 
 void SplashScreen.preventAutoHideAsync();
@@ -29,8 +30,10 @@ export default function RootLayout() {
       <ErrorReporter app="customer">
         <AppStateProvider>
           <CartProvider>
-            <StatusBar style="dark" />
-            <RootNavigator />
+            <FavoritesProvider>
+              <StatusBar style="dark" />
+              <RootNavigator />
+            </FavoritesProvider>
           </CartProvider>
         </AppStateProvider>
       </ErrorReporter>

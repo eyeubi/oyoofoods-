@@ -784,3 +784,29 @@ export async function listStoreReviews(
   if (error) return { ok: false, error: toErrorMessage(error) };
   return { ok: true, data: (data ?? []) as StoreReview[] };
 }
+
+// ---------------------------------------------------------------------------
+// Favourite restaurants
+// ---------------------------------------------------------------------------
+
+export async function listFavoriteStoreIds(client: OyooClient): Promise<Result<string[]>> {
+  const { data, error } = await client
+    .from('favorite_stores')
+    .select('store_id')
+    .order('created_at', { ascending: false });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: (data ?? []).map((r) => r.store_id as string) };
+}
+
+export async function setFavoriteStore(
+  client: OyooClient,
+  userId: string,
+  storeId: string,
+  favorite: boolean,
+): Promise<Result<null>> {
+  const { error } = favorite
+    ? await client.from('favorite_stores').upsert({ user_id: userId, store_id: storeId })
+    : await client.from('favorite_stores').delete().eq('store_id', storeId);
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: null };
+}

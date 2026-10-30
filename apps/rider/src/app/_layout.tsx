@@ -1,3 +1,5 @@
+// Registers the background location task at startup (the OS may launch the app headless for it).
+import '@/lib/backgroundLocation';
 import { useEffect } from 'react';
 import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';

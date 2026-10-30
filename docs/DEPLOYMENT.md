@@ -113,7 +113,10 @@ npx eas-cli@latest submit --profile production --platform all
 - Bundle IDs: `com.oyoofoods.customer`, `.rider`, `.merchant` (placeholders: confirm before the first store submission).
 - Required accounts: **Apple Developer Program (US$99/year)** and **Google Play Console (US$25 one-time)**. EAS free tier
   has limited build minutes; paid plans start around US$19/month.
-- Rider background location (Phase 4) requires store review justification on both platforms and testing on real devices.
+- Rider background location (Phase 10) runs only during an active delivery. Store review needs a justification, e.g.
+  "Riders share their location in the background only while delivering an order, so the customer can track it. A
+  persistent notification is shown and tracking stops when the delivery is completed." Google Play also requires a
+  short video of the feature and the in-app disclosure; test on real Android and iOS devices first.
 
 ## Recurring costs (estimates, verify current pricing)
 

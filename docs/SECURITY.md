@@ -98,4 +98,5 @@ values and reasons, not credentials. Card numbers and CVV are never stored: onli
 People delete their own account from Account → Delete account in each app (`delete_my_account`). Personal data is
 removed or anonymized and sign-in is blocked; orders, payments and ledger entries are kept without name, phone or street
 address because they are financial records. KYC files in the private `documents` bucket must still be removed through the
-Storage API (SQL cannot delete storage objects); do this when processing deletions until an automated job exists.
+Storage API (SQL cannot delete storage objects). They are queued automatically; clear the queue in admin → Security →
+Privacy cleanup.

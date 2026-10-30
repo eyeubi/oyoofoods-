@@ -4,16 +4,32 @@ import { ActionForm } from '@/components/ActionForm';
 import { requireAdmin } from '@/lib/auth';
 import { dateTime } from '@/lib/format';
 import { getMfaStatus } from '@/lib/mfa';
-import { setMfaRequired } from './actions';
+import { processStorageCleanup, setMfaRequired } from './actions';
 
 export const metadata: Metadata = { title: 'Security' };
 
 export default async function SecurityPage() {
   const { supabase } = await requireAdmin();
-  const [mfa, { data: factors }] = await Promise.all([
+  const [mfa, { data: factors }, { data: queue }] = await Promise.all([
     getMfaStatus(supabase),
     supabase.auth.mfa.listFactors(),
+    supabase
+      .from('storage_cleanup_queue')
+      .select('id, bucket_id, path, is_folder, reason, status, error, created_at')
+      .in('status', ['pending', 'failed'])
+      .order('created_at')
+      .limit(50),
   ]);
+  const cleanup = (queue ?? []) as Array<{
+    id: number;
+    bucket_id: string;
+    path: string;
+    is_folder: boolean;
+    reason: string;
+    status: string;
+    error: string | null;
+    created_at: string;
+  }>;
   const verified = (factors?.totp ?? []).filter((f) => f.status === 'verified');
 
   return (
@@ -83,6 +99,48 @@ export default async function SecurityPage() {
               <span className="muted">Set up and use two-step verification first.</span>
             ) : null}
           </ActionForm>
+        )}
+      </section>
+
+      <section className="card stack">
+        <h2>Privacy cleanup</h2>
+        <p className="muted">
+          Files left behind when people delete their account or a document is removed. They are
+          deleted from storage here; the database cannot remove stored files by itself.
+        </p>
+        {cleanup.length === 0 ? (
+          <p className="muted">Nothing waiting.</p>
+        ) : (
+          <>
+            <ul className="docs">
+              {cleanup.map((c) => (
+                <li key={c.id}>
+                  <span>
+                    <code>
+                      {c.bucket_id}/{c.path}
+                      {c.is_folder ? '/*' : ''}
+                    </code>{' '}
+                    <span className={`badge ${c.status === 'failed' ? 'badge-bad' : 'badge-warn'}`}>
+                      {c.status}
+                    </span>
+                    {c.error ? <div className="muted">{c.error}</div> : null}
+                  </span>
+                  <span className="muted">
+                    {c.reason} · {dateTime(c.created_at)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <ActionForm
+              action={processStorageCleanup}
+              className="action-row"
+              confirmText="Permanently delete these files from storage?"
+            >
+              <button className="btn" type="submit">
+                Delete files now
+              </button>
+            </ActionForm>
+          </>
         )}
       </section>
     </>

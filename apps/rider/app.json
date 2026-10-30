@@ -9,7 +9,12 @@
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.oyoofoods.rider",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "location"
+        ]
+      }
     },
     "android": {
       "package": "com.oyoofoods.rider",
@@ -39,7 +44,11 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Oyoo Rider uses your location while you are online to offer you nearby deliveries and to show customers where their order is."
+          "locationWhenInUsePermission": "Oyoo Rider uses your location while you are online to offer you nearby deliveries and to show customers where their order is.",
+          "locationAlwaysAndWhenInUsePermission": "During a delivery, Oyoo Rider keeps sharing your location when the app is in the background so the customer can follow their order. It stops when the delivery is finished.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isIosBackgroundLocationEnabled": true
         }
       ],
       [
