@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import * as Location from 'expo-location';
 import { addAddress } from '@oyoo/api-client';
 import { Alert, AppText, Button, Card, Chip, Row, Screen, TextField, useAuth } from '@oyoo/ui';
+import { geocoder } from '@/lib/geocoding';
 import { locateDevice, useAppState } from '@/state/app';
 
 const LABELS = ['Home', 'Work', 'Other'];
@@ -24,6 +24,8 @@ export default function NewAddress() {
   const [locating, setLocating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [finding, setFinding] = useState(false);
+  const [source, setSource] = useState<'gps' | 'search' | null>(null);
 
   async function pinLocation() {
     setLocating(true);
@@ -39,22 +41,43 @@ export default function NewAddress() {
       return;
     }
     setCoords({ latitude: r.latitude, longitude: r.longitude, accuracy: null });
-    // Best-effort prefill using the device geocoder (no API key). The user can edit everything.
+    setSource('gps');
+    // Best-effort prefill from the geocoder. The user can edit everything.
     try {
-      const [place] = await Location.reverseGeocodeAsync({
-        latitude: r.latitude,
-        longitude: r.longitude,
-      });
+      const place = await geocoder?.reverse({ latitude: r.latitude, longitude: r.longitude });
       if (place) {
-        if (!line1)
-          setLine1([place.streetNumber, place.street ?? place.name].filter(Boolean).join(' '));
-        if (!line2 && place.district) setLine2(place.district);
-        if (!city) setCity(place.city ?? place.subregion ?? '');
+        if (!line1 && place.line1) setLine1(place.line1);
+        if (!line2 && place.area) setLine2(place.area);
+        if (!city && place.city) setCity(place.city);
       }
     } catch {
       // Prefill is optional.
     }
     setLocating(false);
+  }
+
+  /** For when the customer is not at the address: find the typed address instead. */
+  async function findTypedAddress() {
+    if (!geocoder || !line1.trim() || !city.trim()) {
+      setError('Type the street address and city first.');
+      return;
+    }
+    setFinding(true);
+    setError(null);
+    try {
+      const point = await geocoder.search([line1, line2, city].filter(Boolean).join(', '));
+      if (point) {
+        setCoords({ ...point, accuracy: null });
+        setSource('search');
+      } else {
+        setError(
+          'We could not find that address. Check the spelling or pin your location instead.',
+        );
+      }
+    } catch {
+      setError('Address search is not available right now. Pin your location instead.');
+    }
+    setFinding(false);
   }
 
   async function save() {
@@ -95,8 +118,12 @@ export default function NewAddress() {
         </AppText>
         {coords ? (
           <Alert
-            tone="success"
-            message={`Location pinned (${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}).`}
+            tone={source === 'search' ? 'warning' : 'success'}
+            message={
+              source === 'search'
+                ? `Found from the address you typed (${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}). This is approximate; add clear directions for the rider.`
+                : `Location pinned (${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}).`
+            }
           />
         ) : null}
         <Button
@@ -130,6 +157,14 @@ export default function NewAddress() {
           onChangeText={setCity}
           autoComplete="postal-address-locality"
         />
+        {geocoder ? (
+          <Button
+            title="Not there now? Find this address"
+            variant="ghost"
+            onPress={findTypedAddress}
+            loading={finding}
+          />
+        ) : null}
         <TextField
           label="Instructions for the rider (optional)"
           value={instructions}

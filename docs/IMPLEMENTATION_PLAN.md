@@ -170,12 +170,29 @@ Last updated: 2026-10-30 (end of Phase 3)
 - ⬜ Refunds (with the payment provider, Phase 6); in-app help forms that create tickets (Phase 7)
 - ⬜ Admin E2E tests with Playwright (Phase 7)
 
-### Phase 6 — Integrations ⬜
+### Phase 6 — Integrations 🟡 (built and tested; provider accounts pending)
 
-- ⬜ Maps/geocoding provider abstraction (key restricted, dev fallback clearly labeled)
-- ⬜ Push notifications (Expo) — `device_tokens` + `register_device_token` exist
-- ⬜ Payment provider abstraction + sandbox + webhook verification (`payment_events` dedupe table exists)
-- ⬜ Refund workflow, settlement and payout records
+- ✅ Online payments with **Safepay** (chosen 2026-10-30): `place_order` online path (`pending_payment`), Edge Functions
+  `payments-start` (tracker for the stored amount), `payments-return` (HMAC-SHA256 redirect check) and `payments-webhook`
+  (HMAC-SHA512, deduplicated in `payment_events`); service-role-only `payment_*` RPCs; exact amount match; restaurant
+  alerted only after payment; 30-minute expiry releases stock and promo usage; payments for expired or later
+  cancelled/rejected orders queue a full refund. Customer app: card/wallet option, in-app browser checkout, "Pay now"
+  retry, payment status on the order
+- ✅ Refund workflow: admin requests (amount, reason, who pays) and completes with the provider/cash reference; ledger
+  balanced for delivered orders; restaurant-charged refunds reduce payouts; customer notified
+- ✅ Push notifications: `usePushNotifications` in all three apps (permission, Expo token, tap to open), token removed on
+  sign-out; `push_outbox` + pg_net send to Expo per app; a results job retries and prunes dead tokens. Pipeline verified
+  against Expo from the hosted DB
+- ✅ Maps/geocoding: provider abstraction (Google with a key, device geocoder without); "find typed address" with an
+  approximate-pin label; customer rider tracking (first name, vehicle, distance, freshness, open in maps)
+- ✅ Tests: 12 database tests (online checkout, permissions, dedupe, expiry, refunds, ledger, push queue, tracking) and 6
+  Safepay helper tests (signatures computed with Node crypto the way Safepay's SDK does). Edge Functions type-checked
+  with Deno
+- ✅ Migrations 014–015 applied to the hosted dev project; pg_cron jobs for expiry and push results; advisor clean
+- ⬜ Safepay sandbox run (needs your sandbox keys and `supabase login` to deploy the functions); confirm amount units and
+  webhook field names, then enable online payments in admin settings
+- ⬜ Real pushes on phones (needs an Expo account / `eas init`, FCM and APNs credentials, a development build)
+- ⬜ In-app map view (needs a restricted Google Maps key)
 
 ### Phase 7 — Hardening ⬜
 

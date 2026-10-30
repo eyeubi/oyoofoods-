@@ -1,9 +1,15 @@
 import { useEffect } from 'react';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '@oyoo/theme';
-import { AccessGate, AuthProvider, ConfigErrorScreen, useAuth } from '@oyoo/ui';
+import {
+  AccessGate,
+  AuthProvider,
+  ConfigErrorScreen,
+  useAuth,
+  usePushNotifications,
+} from '@oyoo/ui';
 import { publicEnv } from '@/lib/env';
 import { RiderProvider, useRider } from '@/state/rider';
 
@@ -26,7 +32,15 @@ export default function RootLayout() {
 
 function RootNavigator() {
   const { status } = useAuth();
-  const { approved } = useRider();
+  const { approved, refreshWork } = useRider();
+  // Offer and cancellation alerts open the Deliveries tab, which re-reads the latest state.
+  usePushNotifications({
+    app: 'rider',
+    onOpen: () => {
+      void refreshWork();
+      router.navigate('/');
+    },
+  });
 
   useEffect(() => {
     if (status !== 'loading') void SplashScreen.hideAsync();

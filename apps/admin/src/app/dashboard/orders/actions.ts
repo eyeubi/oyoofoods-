@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { done, fail, text, type ActionState } from '@/lib/action-state';
 import { requireAdmin } from '@/lib/auth';
+import { moneyInput } from '@/lib/format';
 
 export async function changeOrderStatus(
   orderId: string,
@@ -46,4 +47,27 @@ export async function assignRider(
       ? 'Offer sent to the rider.'
       : 'Released for automatic dispatch; no rider is available right now.',
   );
+}
+
+export async function requestRefund(
+  orderId: string,
+  currency: string,
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const amount = moneyInput(text(form, 'amount'), currency);
+  const reason = text(form, 'reason');
+  const chargedTo = text(form, 'charged_to') === 'merchant' ? 'merchant' : 'platform';
+  if (!amount || amount <= 0) return fail('Enter the amount to refund.');
+  if (!reason) return fail('A reason is required.');
+  const { error } = await supabase.rpc('admin_request_refund', {
+    p_order_id: orderId,
+    p_amount: amount,
+    p_reason: reason,
+    p_charged_to: chargedTo,
+  });
+  if (error) return fail(error.message);
+  revalidatePath(`/dashboard/orders/${orderId}`);
+  return done('Refund requested. Pay it back, then complete it under Finance → Refunds.');
 }

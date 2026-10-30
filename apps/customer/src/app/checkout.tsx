@@ -17,6 +17,7 @@ import {
   useAuth,
 } from '@oyoo/ui';
 import { PriceBreakdown } from '@/components/PriceBreakdown';
+import { payOnline } from '@/lib/payments';
 import { useAppState } from '@/state/app';
 import { useCart } from '@/state/cart';
 
@@ -35,6 +36,7 @@ export default function Checkout() {
   const [quoting, setQuoting] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [placeError, setPlaceError] = useState<string | null>(null);
+  const [method, setMethod] = useState<'cash' | 'online'>('cash');
   // One key per checkout session: retries after a network failure cannot create a second order.
   const idempotencyKey = useRef(Crypto.randomUUID());
 
@@ -86,18 +88,29 @@ export default function Checkout() {
       storeId: cart.store.id,
       addressId,
       items: cart.toCheckoutItems(),
-      paymentMethod: 'cash',
+      paymentMethod: method,
       idempotencyKey: idempotencyKey.current,
       promoCode: promo,
       deliveryInstructions: instructions,
     });
-    setPlacing(false);
     if (!r.ok) {
+      setPlacing(false);
       setPlaceError(r.error);
       return;
     }
     cart.clear();
-    router.replace({ pathname: '/orders/[id]', params: { id: r.data.order_id, placed: '1' } });
+    if (r.data.payment_method !== 'online') {
+      setPlacing(false);
+      router.replace({ pathname: '/orders/[id]', params: { id: r.data.order_id, placed: '1' } });
+      return;
+    }
+    // The order exists (awaiting payment); open the payment page, then show the order either way.
+    const paid = await payOnline(client, r.data.order_id);
+    setPlacing(false);
+    router.replace({
+      pathname: '/orders/[id]',
+      params: { id: r.data.order_id, payment: paid.ok ? paid.outcome : 'dismissed' },
+    });
   }
 
   return (
@@ -184,24 +197,24 @@ export default function Checkout() {
 
         <Card>
           <AppText variant="h3">Payment</AppText>
-          <View
-            style={styles.radioRow}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: true }}
-          >
-            <Ionicons name="radio-button-on" size={22} color={theme.colors.primary} />
-            <View style={{ flex: 1 }}>
-              <AppText variant="bodyStrong">Cash on delivery</AppText>
-              <AppText variant="caption" muted>
-                Pay the rider when your order arrives.
-              </AppText>
-            </View>
-          </View>
-          {settings && !settings.online_payments_enabled ? (
+          <PaymentOption
+            selected={method === 'cash'}
+            onPress={() => setMethod('cash')}
+            title="Cash on delivery"
+            detail="Pay the rider when your order arrives."
+          />
+          {settings?.online_payments_enabled ? (
+            <PaymentOption
+              selected={method === 'online'}
+              onPress={() => setMethod('online')}
+              title="Card or wallet"
+              detail="Pay securely with Safepay (cards, JazzCash, Easypaisa)."
+            />
+          ) : (
             <AppText variant="small" muted>
               Card and wallet payments are not available yet.
             </AppText>
-          ) : null}
+          )}
         </Card>
 
         <Card>
@@ -248,7 +261,9 @@ export default function Checkout() {
       <View style={styles.footer}>
         <Button
           title={
-            quote?.ok ? `Place order · ${formatMoney(quote.total, quote.currency)}` : 'Place order'
+            quote?.ok
+              ? `${method === 'online' ? 'Pay' : 'Place order'} · ${formatMoney(quote.total, quote.currency)}`
+              : 'Place order'
           }
           onPress={submit}
           loading={placing}
@@ -257,6 +272,39 @@ export default function Checkout() {
         />
       </View>
     </View>
+  );
+}
+
+function PaymentOption({
+  selected,
+  onPress,
+  title,
+  detail,
+}: {
+  selected: boolean;
+  onPress: () => void;
+  title: string;
+  detail: string;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      style={styles.radioRow}
+    >
+      <Ionicons
+        name={selected ? 'radio-button-on' : 'radio-button-off'}
+        size={22}
+        color={selected ? theme.colors.primary : theme.colors.textMuted}
+      />
+      <View style={{ flex: 1 }}>
+        <AppText variant="bodyStrong">{title}</AppText>
+        <AppText variant="caption" muted>
+          {detail}
+        </AppText>
+      </View>
+    </Pressable>
   );
 }
 

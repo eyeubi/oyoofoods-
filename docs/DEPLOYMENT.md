@@ -79,6 +79,19 @@ npx supabase db push
 pnpm db:test                                                           # must pass before pushing
 ```
 
+## Edge Functions (payments)
+
+```bash
+npx supabase login                                   # once
+pnpm --filter @oyoo/db functions:check               # Deno type-check
+npx supabase secrets set --project-ref <ref> SAFEPAY_ENVIRONMENT=sandbox SAFEPAY_API_KEY=... \
+  SAFEPAY_V1_SECRET=... SAFEPAY_WEBHOOK_SECRET=... PAYMENT_RETURN_URL_PREFIXES="oyoo-customer://"
+npx supabase functions deploy payments-start payments-return payments-webhook --project-ref <ref>
+```
+
+JWT verification per function is set in `supabase/config.toml` (`payments-return` and `payments-webhook` are called by
+Safepay and verify its HMAC signatures instead). See docs/API_INTEGRATIONS.md for the full payment setup.
+
 ## Admin dashboard (Next.js)
 
 - Build: `pnpm --filter @oyoo/admin build`. The output is a standard Node server (`next start`).

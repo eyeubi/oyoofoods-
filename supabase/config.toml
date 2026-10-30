@@ -414,3 +414,14 @@ enabled = true
 # formatted with uppercase keywords, indent 2, max width 180, trailing commas,
 # and column/key alignment. Set to "null" to emit raw, unformatted SQL.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
+
+# Payment Edge Functions. payments-start requires a signed-in user's JWT. Safepay calls the
+# return and webhook endpoints without one; those verify Safepay's HMAC signatures instead.
+[functions.payments-start]
+verify_jwt = true
+
+[functions.payments-return]
+verify_jwt = false
+
+[functions.payments-webhook]
+verify_jwt = false

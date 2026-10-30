@@ -18,6 +18,7 @@ import {
   type Session,
 } from '@oyoo/api-client';
 import type { PublicEnv } from '@oyoo/config';
+import { forgetCurrentPushToken } from '../push/token';
 import { secureSessionStorage } from './secureStorage';
 
 export type AuthStatus = 'loading' | 'signedOut' | 'signedIn';
@@ -103,6 +104,8 @@ export function AuthProvider({ env, children }: { env: PublicEnv; children: Reac
 
   const signOut = useCallback(async () => {
     explicitSignOut.current = true;
+    // Remove this device's push token while the session can still authorize the delete.
+    await forgetCurrentPushToken(client);
     await apiSignOut(client);
   }, [client]);
 

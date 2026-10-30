@@ -24,6 +24,8 @@ export async function saveSettings(
     rider_base_fee: moneyInput(text(form, 'rider_base_fee'), currency),
     rider_per_km_fee: moneyInput(text(form, 'rider_per_km_fee'), currency),
     cod_enabled: form.get('cod_enabled') === 'on',
+    online_payments_enabled: form.get('online_payments_enabled') === 'on',
+    payment_timeout_minutes: int(text(form, 'payment_timeout_minutes')),
     customer_cancel_window_seconds: int(text(form, 'customer_cancel_window_seconds')),
     rider_offer_timeout_seconds: int(text(form, 'rider_offer_timeout_seconds')),
     location_update_interval_seconds: int(text(form, 'location_update_interval_seconds')),
@@ -37,8 +39,8 @@ export async function saveSettings(
   if (row.tax_bps > 10000 || row.default_commission_bps > 10000) {
     return fail('Percentages cannot exceed 100.');
   }
-  if (!row.cod_enabled) {
-    return fail('Cash on delivery is the only payment method until online payments launch.');
+  if (!row.cod_enabled && !row.online_payments_enabled) {
+    return fail('Keep at least one payment method switched on.');
   }
   const { error } = await supabase.from('platform_settings').update(row).eq('id', true);
   if (error) return fail(error.message);

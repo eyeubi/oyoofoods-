@@ -6,7 +6,8 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint tests",
-    "test": "vitest run"
+    "test": "vitest run",
+    "functions:check": "cd functions && npx -y deno@2.5.6 check payments-start/index.ts payments-return/index.ts payments-webhook/index.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.13",

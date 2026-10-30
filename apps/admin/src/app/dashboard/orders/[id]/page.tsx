@@ -5,8 +5,8 @@ import { haversineMeters, nextStatusesFor, ORDER_STATUS_LABELS } from '@oyoo/dom
 import type { OrderStatus } from '@oyoo/types';
 import { ActionForm } from '@/components/ActionForm';
 import { requireAdmin } from '@/lib/auth';
-import { dateTime, label, money, orderBadge } from '@/lib/format';
-import { assignRider, changeOrderStatus } from '../actions';
+import { dateTime, label, money, moneyField, orderBadge } from '@/lib/format';
+import { assignRider, changeOrderStatus, requestRefund } from '../actions';
 
 export const metadata: Metadata = { title: 'Order' };
 
@@ -62,6 +62,24 @@ interface OrderDetail {
     reason: string | null;
     created_at: string;
   }>;
+  payments: Array<{
+    id: string;
+    provider: string;
+    provider_payment_id: string | null;
+    amount: number;
+    status: string;
+    failure_reason: string | null;
+    created_at: string;
+  }>;
+  refunds: Array<{
+    id: string;
+    amount: number;
+    status: string;
+    reason: string;
+    charged_to: string;
+    provider_refund_id: string | null;
+    created_at: string;
+  }>;
   delivery_assignments: Array<{
     id: string;
     status: string;
@@ -92,7 +110,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
        order_items(id, product_name, variant_name, quantity, line_total, notes, order_item_addons(addon_name)),
        order_status_history(id, from_status, to_status, actor, reason, created_at),
        delivery_assignments(id, status, assigned_by, rider_fee, offered_at, responded_at, failure_reason,
-         rider:profiles!delivery_assignments_rider_id_fkey(id, full_name, phone))`,
+         rider:profiles!delivery_assignments_rider_id_fkey(id, full_name, phone)),
+       payments(id, provider, provider_payment_id, amount, status, failure_reason, created_at),
+       refunds(id, amount, status, reason, charged_to, provider_refund_id, created_at)`,
     )
     .eq('id', id)
     .maybeSingle();
@@ -306,6 +326,71 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           ) : null}
         </section>
       </div>
+
+      <section className="card stack">
+        <h2>Payment</h2>
+        <ul className="docs">
+          {o.payments.map((p) => (
+            <li key={p.id}>
+              <span>
+                <strong>
+                  {p.provider === 'cash' ? 'Cash on delivery' : `Online (${p.provider})`}
+                </strong>{' '}
+                <span className="badge">{label(p.status)}</span>
+                {p.provider_payment_id ? (
+                  <div className="muted">Reference {p.provider_payment_id}</div>
+                ) : null}
+                {p.failure_reason ? <div className="alert">{p.failure_reason}</div> : null}
+              </span>
+              <span className="num">{money(p.amount, c)}</span>
+            </li>
+          ))}
+        </ul>
+        {o.refunds.length ? (
+          <>
+            <h3>Refunds</h3>
+            <ul className="docs">
+              {o.refunds.map((r) => (
+                <li key={r.id}>
+                  <span>
+                    <span className="badge">{r.status}</span> {r.reason}
+                    <div className="muted">
+                      charged to {r.charged_to} · {dateTime(r.created_at)}
+                      {r.provider_refund_id ? ` · ref ${r.provider_refund_id}` : ''}
+                    </div>
+                  </span>
+                  <span className="num">{money(r.amount, c)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+        {o.payments.some((p) =>
+          ['succeeded', 'partially_refunded', 'refund_pending'].includes(p.status),
+        ) ? (
+          <ActionForm action={requestRefund.bind(null, o.id, c)}>
+            <h3>Refund the customer</h3>
+            <div className="action-row">
+              <input
+                name="amount"
+                inputMode="decimal"
+                defaultValue={moneyField(o.total, c)}
+                aria-label="Refund amount"
+                style={{ maxWidth: 140 }}
+                required
+              />
+              <select name="charged_to" aria-label="Who pays" defaultValue="platform">
+                <option value="platform">Oyoo Foods pays</option>
+                <option value="merchant">Deduct from the restaurant</option>
+              </select>
+              <input name="reason" placeholder="Reason (required)" aria-label="Reason" required />
+              <button className="btn btn-secondary" type="submit">
+                Request refund
+              </button>
+            </div>
+          </ActionForm>
+        ) : null}
+      </section>
 
       {nextStatuses.length ? (
         <section className="card stack">

@@ -4,6 +4,7 @@ import { ActionForm } from '@/components/ActionForm';
 import { requireAdmin } from '@/lib/auth';
 import { dateOnly, dateTime, label, money } from '@/lib/format';
 import { createPayout, recordCashDeposit, updatePayout } from './actions';
+import { Refunds } from './Refunds';
 
 export const metadata: Metadata = { title: 'Finance' };
 
@@ -11,6 +12,7 @@ const TABS = {
   merchant: 'Restaurant payouts',
   rider: 'Rider payouts',
   cash: 'Rider cash',
+  refunds: 'Refunds',
 } as const;
 type Tab = keyof typeof TABS;
 
@@ -65,7 +67,13 @@ export default async function FinancePage({
           </Link>
         ))}
       </nav>
-      {tab === 'cash' ? <RiderCash currency={currency} /> : <Payouts kind={tab} period={period} />}
+      {tab === 'refunds' ? (
+        <Refunds />
+      ) : tab === 'cash' ? (
+        <RiderCash currency={currency} />
+      ) : (
+        <Payouts kind={tab} period={period} />
+      )}
     </>
   );
 
@@ -135,7 +143,7 @@ export default async function FinancePage({
           <h2>Create a payout</h2>
           <p className="muted">
             {kind === 'merchant'
-              ? 'Totals the store’s delivered orders in the period (store timezone): item sales minus commission, refunds and plus platform-funded discounts.'
+              ? 'Totals the store’s delivered orders in the period (store timezone): item sales minus commission and refunds charged to the store, plus platform-funded discounts.'
               : 'Totals the rider’s delivery earnings in the period (UTC dates).'}{' '}
             Periods cannot overlap and must have ended.
           </p>

@@ -17,6 +17,8 @@ import {
   useAuth,
 } from '@oyoo/ui';
 import { PriceBreakdown } from '@/components/PriceBreakdown';
+import { RiderTracker } from '@/components/RiderTracker';
+import { PAYMENT_MESSAGES, payOnline, type PaymentOutcome } from '@/lib/payments';
 import { useCart } from '@/state/cart';
 
 /** Happy-path steps shown as a progress timeline. */
@@ -31,7 +33,11 @@ const STEPS: OrderStatus[] = [
 ];
 
 export default function OrderScreen() {
-  const { id, placed } = useLocalSearchParams<{ id: string; placed?: string }>();
+  const { id, placed, payment } = useLocalSearchParams<{
+    id: string;
+    placed?: string;
+    payment?: PaymentOutcome;
+  }>();
   const { client } = useAuth();
   const cart = useCart();
   const [order, setOrder] = useState<OrderDetail | null>(null);
@@ -39,6 +45,8 @@ export default function OrderScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [outcome, setOutcome] = useState<PaymentOutcome | null>(payment ?? null);
 
   const load = useCallback(async () => {
     const r = await getOrder(client, id);
@@ -81,10 +89,22 @@ export default function OrderScreen() {
   const failed = isTerminalStatus(order.status) && order.status !== 'delivered';
   const currentStep = STEPS.indexOf(order.status);
 
+  async function pay() {
+    setPaying(true);
+    setNotice(null);
+    const r = await payOnline(client, order!.id);
+    setPaying(false);
+    if (r.ok) setOutcome(r.outcome);
+    else setNotice(r.error);
+    await load();
+  }
+
   function confirmCancel() {
     NativeAlert.alert(
       'Cancel this order?',
-      'The restaurant has not accepted it yet, so you will not be charged.',
+      order!.status === 'pending_payment'
+        ? 'You have not paid for this order yet, so you will not be charged.'
+        : 'The restaurant has not accepted it yet, so you will not be charged.',
       [
         { text: 'Keep order', style: 'cancel' },
         {
@@ -158,6 +178,32 @@ export default function OrderScreen() {
           <Alert tone="success" message="Order placed! The restaurant will confirm it shortly." />
         ) : null}
         {notice ? <Alert message={notice} /> : null}
+        {outcome && !(outcome === 'pending' && order.payment_status === 'succeeded') ? (
+          <Alert
+            tone={order.payment_status === 'succeeded' ? 'success' : PAYMENT_MESSAGES[outcome].tone}
+            message={
+              order.payment_status === 'succeeded'
+                ? PAYMENT_MESSAGES.paid.text
+                : PAYMENT_MESSAGES[outcome].text
+            }
+          />
+        ) : null}
+
+        {order.status === 'pending_payment' ? (
+          <Card>
+            <AppText variant="h3">Payment needed</AppText>
+            <AppText muted>
+              Complete the payment so the restaurant receives your order. Unpaid orders are
+              cancelled automatically after 30 minutes.
+            </AppText>
+            <Button
+              title={`Pay ${formatMoney(order.total, order.currency)}`}
+              onPress={() => void pay()}
+              loading={paying}
+              testID="pay-now"
+            />
+          </Card>
+        ) : null}
 
         <Card>
           <AppText variant="h2">{order.store?.name ?? 'Restaurant'}</AppText>
@@ -207,9 +253,17 @@ export default function OrderScreen() {
                 </View>
               );
             })}
-            <AppText variant="small" muted>
-              Rider assignment and live tracking will appear here once delivery partners go live.
-            </AppText>
+            {['accepted', 'preparing', 'ready_for_pickup', 'picked_up', 'on_the_way'].includes(
+              order.status,
+            ) ? (
+              <RiderTracker
+                orderId={order.id}
+                destination={{
+                  latitude: order.delivery_latitude,
+                  longitude: order.delivery_longitude,
+                }}
+              />
+            ) : null}
           </Card>
         ) : null}
 
@@ -263,7 +317,7 @@ export default function OrderScreen() {
             }}
           />
           <AppText variant="small" muted>
-            {order.payment_method === 'cash' ? 'Cash on delivery' : 'Paid online'} · placed{' '}
+            {paymentLabel(order.payment_method, order.payment_status)} · placed{' '}
             {new Date(order.created_at).toLocaleString()}
           </AppText>
         </Card>
@@ -292,6 +346,18 @@ export default function OrderScreen() {
       </ScrollView>
     </View>
   );
+}
+
+function paymentLabel(method: 'cash' | 'online', status: string): string {
+  if (status === 'refund_pending') return 'Refund in progress';
+  if (status === 'refunded') return 'Refunded';
+  if (status === 'partially_refunded') return 'Partly refunded';
+  if (method === 'cash') return status === 'succeeded' ? 'Paid in cash' : 'Cash on delivery';
+  return status === 'succeeded'
+    ? 'Paid online'
+    : status === 'cancelled'
+      ? 'Payment not completed'
+      : 'Awaiting online payment';
 }
 
 const styles = StyleSheet.create({

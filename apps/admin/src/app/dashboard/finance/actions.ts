@@ -76,3 +76,26 @@ export async function recordCashDeposit(
   revalidatePath('/dashboard/finance');
   return done('Deposit recorded.');
 }
+
+export async function completeRefund(
+  refundId: string,
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const status = text(form, 'status');
+  if (status !== 'succeeded' && status !== 'rejected' && status !== 'failed') {
+    return fail('Choose the result.');
+  }
+  const { error } = await supabase.rpc('admin_complete_refund', {
+    p_refund_id: refundId,
+    p_status: status,
+    p_reference: text(form, 'reference'),
+    p_charged_to: text(form, 'charged_to'),
+  });
+  if (error) return fail(error.message);
+  revalidatePath('/dashboard/finance');
+  return done(
+    status === 'succeeded' ? 'Refund completed; the customer was notified.' : `Refund ${status}.`,
+  );
+}

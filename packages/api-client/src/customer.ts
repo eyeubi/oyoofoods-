@@ -1,4 +1,4 @@
-import type { CustomerAddress, MinorUnits, OrderStatus } from '@oyoo/types';
+import type { CustomerAddress, MinorUnits, OrderStatus, PaymentMethod } from '@oyoo/types';
 import { addressSchema, firstError, type AddressInput, type CartItemInput } from '@oyoo/validation';
 import { toErrorMessage, type OyooClient, type Result } from './core';
 
@@ -401,6 +401,7 @@ export interface PlacedOrder {
   status: OrderStatus;
   total: MinorUnits;
   currency: string;
+  payment_method: PaymentMethod;
   replayed: boolean;
 }
 
@@ -490,6 +491,8 @@ export interface OrderDetail {
   tax_total: MinorUnits;
   total: MinorUnits;
   delivery_address_line: string;
+  delivery_latitude: number;
+  delivery_longitude: number;
   delivery_city: string;
   delivery_instructions: string | null;
   cancellation_reason: string | null;
@@ -525,7 +528,7 @@ export async function getOrder(client: OyooClient, orderId: string): Promise<Res
     .from('orders')
     .select(
       `id, order_number, status, payment_method, payment_status, currency, subtotal, discount_total, delivery_fee,
-       service_fee, tax_total, total, delivery_address_line, delivery_city, delivery_instructions, cancellation_reason,
+       service_fee, tax_total, total, delivery_address_line, delivery_latitude, delivery_longitude, delivery_city, delivery_instructions, cancellation_reason,
        estimated_ready_at, placed_at, delivered_at, created_at,
        store:stores(id, name, phone, logo_url),
        order_items(id, product_id, variant_id, product_name, variant_name, unit_price, addons_unit_total, quantity, line_total, notes,
@@ -592,4 +595,51 @@ function normalizeMoney<T extends Record<string, unknown>>(row: T, keys: string[
   const out: Record<string, unknown> = { ...row };
   for (const k of keys) if (out[k] !== null && out[k] !== undefined) out[k] = Number(out[k]);
   return out as T;
+}
+
+// ---------------------------------------------------------------------------
+// Online payment and delivery tracking
+// ---------------------------------------------------------------------------
+
+/**
+ * Starts the provider's hosted checkout for an unpaid online order. The server (Edge Function)
+ * reads the amount from the database; `returnUrl` must be one of the app's own deep links.
+ */
+export async function startOnlinePayment(
+  client: OyooClient,
+  orderId: string,
+  returnUrl: string,
+): Promise<Result<{ checkout_url: string; expires_at: string }>> {
+  const { data, error } = await client.functions.invoke('payments-start', {
+    body: { order_id: orderId, return_url: returnUrl },
+  });
+  if (error) {
+    // Function errors carry the JSON body ({ error }) in error.context.
+    const context = (error as { context?: Response }).context;
+    const body = context ? await context.json().catch(() => null) : null;
+    return {
+      ok: false,
+      error: (body as { error?: string } | null)?.error ?? toErrorMessage(error),
+    };
+  }
+  return { ok: true, data: data as { checkout_url: string; expires_at: string } };
+}
+
+export interface DeliveryStatus {
+  assignment_status: string;
+  rider_name: string;
+  vehicle_type: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  location_updated_at: string | null;
+}
+
+/** The assigned rider's first name and latest position, or null before a rider accepts. */
+export async function getDeliveryStatus(
+  client: OyooClient,
+  orderId: string,
+): Promise<Result<DeliveryStatus | null>> {
+  const { data, error } = await client.rpc('customer_delivery_status', { p_order_id: orderId });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: (data as DeliveryStatus | null) ?? null };
 }

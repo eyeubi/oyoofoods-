@@ -110,3 +110,26 @@ export type { Session, User, AuthChangeEvent, SupportedStorage } from '@supabase
 export * from './customer';
 export * from './merchant';
 export * from './rider';
+
+/** Saves this device's push token for the given app (moves it if another account used it). */
+export async function registerPushToken(
+  client: OyooClient,
+  input: {
+    token: string;
+    platform: 'ios' | 'android' | 'web';
+    app: 'customer' | 'rider' | 'merchant';
+  },
+): Promise<Result<null>> {
+  const { error } = await client.rpc('register_device_token', {
+    p_token: input.token,
+    p_platform: input.platform,
+    p_app: input.app,
+  });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: null };
+}
+
+/** Removes this device's push token on sign-out so the next user does not get the alerts. */
+export async function unregisterPushToken(client: OyooClient, token: string): Promise<void> {
+  await client.from('device_tokens').delete().eq('token', token);
+}

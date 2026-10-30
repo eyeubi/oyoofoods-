@@ -1,9 +1,16 @@
 import { useEffect } from 'react';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '@oyoo/theme';
-import { AccessGate, AuthProvider, ConfigErrorScreen, ErrorState, useAuth } from '@oyoo/ui';
+import {
+  AccessGate,
+  AuthProvider,
+  ConfigErrorScreen,
+  ErrorState,
+  useAuth,
+  usePushNotifications,
+} from '@oyoo/ui';
 import { publicEnv } from '@/lib/env';
 import { MerchantProvider, useMerchant } from '@/state/merchant';
 
@@ -28,6 +35,13 @@ function RootNavigator() {
   const { status } = useAuth();
   const { loading, error, stores, refresh } = useMerchant();
   const busy = status === 'loading' || (status === 'signedIn' && loading);
+  // Tapping a new-order alert opens that order.
+  usePushNotifications({
+    app: 'merchant',
+    onOpen: (data) => {
+      if (typeof data.order_id === 'string') router.push(`/orders/${data.order_id}`);
+    },
+  });
 
   useEffect(() => {
     if (!busy) void SplashScreen.hideAsync();

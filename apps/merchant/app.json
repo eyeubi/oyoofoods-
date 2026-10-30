@@ -49,6 +49,12 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#FF322E"
+        }
       ]
     ],
     "experiments": {

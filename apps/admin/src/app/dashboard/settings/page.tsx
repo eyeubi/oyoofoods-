@@ -15,6 +15,7 @@ interface Settings {
   rider_per_km_fee: number;
   cod_enabled: boolean;
   online_payments_enabled: boolean;
+  payment_timeout_minutes: number;
   customer_cancel_window_seconds: number;
   rider_offer_timeout_seconds: number;
   location_update_interval_seconds: number;
@@ -137,11 +138,30 @@ export default async function SettingsPage() {
               <input type="checkbox" name="cod_enabled" defaultChecked={s.cod_enabled} /> Cash on
               delivery
             </label>
-            <label className="check muted">
-              <input type="checkbox" disabled defaultChecked={s.online_payments_enabled} /> Online
-              payments (Phase 6)
+            <label className="check">
+              <input
+                type="checkbox"
+                name="online_payments_enabled"
+                defaultChecked={s.online_payments_enabled}
+              />{' '}
+              Online payments (Safepay)
             </label>
+            <div className="field">
+              <label htmlFor="payment_timeout_minutes">Time to pay online (minutes)</label>
+              <input
+                id="payment_timeout_minutes"
+                name="payment_timeout_minutes"
+                defaultValue={s.payment_timeout_minutes}
+                inputMode="numeric"
+                required
+              />
+              <span className="hint">5–120; unpaid orders are cancelled after this</span>
+            </div>
           </div>
+          <p className="muted">
+            Switch on online payments only after the Safepay keys are set and the payment functions
+            are deployed (docs/API_INTEGRATIONS.md). Customers otherwise see an error at checkout.
+          </p>
           <div className="action-row">
             <button className="btn" type="submit">
               Save settings

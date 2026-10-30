@@ -1,10 +1,16 @@
 import { useEffect } from 'react';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { ensureCustomerRole } from '@oyoo/api-client';
 import { theme } from '@oyoo/theme';
-import { AccessGate, AuthProvider, ConfigErrorScreen, useAuth } from '@oyoo/ui';
+import {
+  AccessGate,
+  AuthProvider,
+  ConfigErrorScreen,
+  useAuth,
+  usePushNotifications,
+} from '@oyoo/ui';
 import { publicEnv } from '@/lib/env';
 import { AppStateProvider, useAppState } from '@/state/app';
 import { CartProvider } from '@/state/cart';
@@ -33,6 +39,13 @@ function RootNavigator() {
   const { status, client } = useAuth();
   const { ready, onboarded } = useAppState();
   const loading = status === 'loading' || !ready;
+  // Tapping an order notification opens that order.
+  usePushNotifications({
+    app: 'customer',
+    onOpen: (data) => {
+      if (typeof data.order_id === 'string') router.push(`/orders/${data.order_id}`);
+    },
+  });
 
   useEffect(() => {
     if (!loading) void SplashScreen.hideAsync();
@@ -65,6 +78,7 @@ function RootNavigator() {
       <Stack.Protected guard={signedIn} redirectTo="/sign-in">
         <Stack.Screen name="checkout" options={{ title: 'Checkout' }} />
         <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />
+        <Stack.Screen name="payment-result" options={{ headerShown: false }} />
         <Stack.Screen name="addresses/index" options={{ title: 'Delivery addresses' }} />
         <Stack.Screen name="addresses/new" options={{ title: 'New address' }} />
       </Stack.Protected>

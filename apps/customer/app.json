@@ -41,6 +41,13 @@
         {
           "locationWhenInUsePermission": "Oyoo Foods uses your location to show restaurants that deliver to you and to pin your delivery address."
         }
+      ],
+      "expo-web-browser",
+      [
+        "expo-notifications",
+        {
+          "color": "#FF322E"
+        }
       ]
     ],
     "experiments": {
