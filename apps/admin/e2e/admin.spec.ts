@@ -1,0 +1,96 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL;
+const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD;
+
+async function signIn(page: Page, email: string, password: string) {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: /sign in/i }).click();
+}
+
+test.describe('access control', () => {
+  test('redirects signed-out visitors to the login page', async ({ page }) => {
+    for (const path of ['/dashboard', '/dashboard/orders', '/dashboard/finance']) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/login/);
+    }
+  });
+
+  test('rejects a wrong password', async ({ page }) => {
+    await signIn(page, ADMIN_EMAIL ?? 'nobody@example.com', 'definitely-wrong-password-1');
+    await expect(page.locator('.alert')).toBeVisible();
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  test('refuses accounts without the admin role', async ({ page }) => {
+    const email = process.env.E2E_NON_ADMIN_EMAIL;
+    const password = process.env.E2E_NON_ADMIN_PASSWORD;
+    test.skip(!email || !password, 'E2E_NON_ADMIN_EMAIL/PASSWORD not set');
+    await signIn(page, email!, password!);
+    await expect(page).toHaveURL(/\/login\?error=not_admin|\/login/);
+    await page.goto('/dashboard');
+    await expect(page).toHaveURL(/\/login/);
+  });
+});
+
+test.describe('signed in as admin', () => {
+  test.skip(!ADMIN_EMAIL || !ADMIN_PASSWORD, 'E2E_ADMIN_EMAIL/PASSWORD not set');
+
+  test.beforeEach(async ({ page }) => {
+    await signIn(page, ADMIN_EMAIL!, ADMIN_PASSWORD!);
+    await expect(page).toHaveURL(/\/dashboard/);
+  });
+
+  const pages = [
+    ['/dashboard', 'Overview'],
+    ['/dashboard/orders?status=all', 'Orders'],
+    ['/dashboard/stores?status=approved', 'Stores'],
+    ['/dashboard/riders?status=approved', 'Riders'],
+    ['/dashboard/users', 'Users'],
+    ['/dashboard/finance?tab=merchant', 'Finance'],
+    ['/dashboard/finance?tab=refunds', 'Finance'],
+    ['/dashboard/promos', 'Promotions'],
+    ['/dashboard/areas', 'Delivery areas'],
+    ['/dashboard/support', 'Support'],
+    ['/dashboard/settings', 'Settings'],
+    ['/dashboard/errors', 'Errors'],
+    ['/dashboard/audit', 'Audit log'],
+  ] as const;
+
+  for (const [path, heading] of pages) {
+    test(`${heading} loads without errors (${path})`, async ({ page }) => {
+      const pageErrors: string[] = [];
+      page.on('pageerror', (e) => pageErrors.push(e.message));
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+      await expect(page.locator('.alert')).toHaveCount(0);
+      expect(pageErrors).toEqual([]);
+    });
+  }
+
+  test('opens an order from the list and shows its history and payment', async ({ page }) => {
+    await page.goto('/dashboard/orders?status=all');
+    const first = page.locator('table a').first();
+    test.skip((await first.count()) === 0, 'no orders in this project');
+    const number = (await first.textContent())!.trim();
+    await first.click();
+    await expect(page.getByRole('heading', { level: 1, name: number })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Status history' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Payment' })).toBeVisible();
+  });
+
+  test('marks the current section in the navigation and signs out', async ({ page }) => {
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    await nav.getByRole('link', { name: 'Orders', exact: true }).click();
+    await expect(nav.getByRole('link', { name: 'Orders', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await page.goto('/dashboard');
+    await expect(page).toHaveURL(/\/login/);
+  });
+});

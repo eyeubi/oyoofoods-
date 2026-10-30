@@ -133,3 +133,31 @@ export async function registerPushToken(
 export async function unregisterPushToken(client: OyooClient, token: string): Promise<void> {
   await client.from('device_tokens').delete().eq('token', token);
 }
+
+export interface ClientErrorReport {
+  app: 'customer' | 'rider' | 'merchant' | 'admin';
+  message: string;
+  stack?: string | null;
+  context?: Record<string, unknown>;
+  platform?: string | null;
+  appVersion?: string | null;
+}
+
+/** Sends an error report for admins to review. Never throws: reporting must not cause errors. */
+export async function reportClientError(
+  client: OyooClient,
+  report: ClientErrorReport,
+): Promise<void> {
+  try {
+    await client.rpc('report_client_error', {
+      p_app: report.app,
+      p_message: report.message,
+      p_stack: report.stack ?? null,
+      p_context: report.context ?? {},
+      p_platform: report.platform ?? null,
+      p_app_version: report.appVersion ?? null,
+    });
+  } catch {
+    // ignore
+  }
+}

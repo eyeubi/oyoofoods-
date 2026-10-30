@@ -1,0 +1,37 @@
+# Customer happy path: browse the demo catalog, add a dish, sign in, place a cash order.
+# Needs: a development/preview build installed, the demo catalog seeded, and a customer account
+# with a saved delivery address inside the demo area.
+# Run: maestro test -e CUSTOMER_EMAIL=... -e CUSTOMER_PASSWORD=... apps/customer/.maestro/order-flow.yaml
+appId: com.oyoofoods.customer
+---
+- launchApp:
+    clearState: true
+- tapOn: Skip
+- extendedWaitUntil:
+    visible: Ember Grill
+    timeout: 30000
+- tapOn: Ember Grill
+- tapOn: Classic Smash Burger
+- tapOn:
+    text: "Add 1 to cart.*"
+- tapOn: View cart
+- tapOn: Sign in to check out
+- tapOn: Email
+- inputText: ${CUSTOMER_EMAIL}
+- tapOn: Password
+- inputText: ${CUSTOMER_PASSWORD}
+- tapOn:
+    id: sign-in-submit
+- tapOn: View cart
+- tapOn: Go to checkout
+- extendedWaitUntil:
+    visible:
+      id: place-order
+      enabled: true
+    timeout: 20000
+- tapOn:
+    id: place-order
+- extendedWaitUntil:
+    visible: "Order placed!.*"
+    timeout: 20000
+- assertVisible: Delivery code

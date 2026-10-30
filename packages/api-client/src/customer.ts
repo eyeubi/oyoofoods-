@@ -643,3 +643,81 @@ export async function getDeliveryStatus(
   if (error) return { ok: false, error: toErrorMessage(error) };
   return { ok: true, data: (data as DeliveryStatus | null) ?? null };
 }
+
+// ---------------------------------------------------------------------------
+// Help and support
+// ---------------------------------------------------------------------------
+
+export type TicketCategory =
+  'order_issue' | 'payment' | 'delivery' | 'account' | 'merchant' | 'rider' | 'other';
+
+export interface TicketSummary {
+  id: string;
+  category: TicketCategory;
+  subject: string;
+  status: 'open' | 'in_progress' | 'resolved' | 'closed';
+  created_at: string;
+  updated_at: string;
+  order: { order_number: string } | null;
+}
+
+export interface TicketMessage {
+  id: string;
+  author_id: string | null;
+  body: string;
+  created_at: string;
+}
+
+export async function listMyTickets(client: OyooClient): Promise<Result<TicketSummary[]>> {
+  const { data, error } = await client
+    .from('support_tickets')
+    .select('id, category, subject, status, created_at, updated_at, order:orders(order_number)')
+    .order('updated_at', { ascending: false })
+    .limit(50);
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: (data ?? []) as unknown as TicketSummary[] };
+}
+
+export async function createSupportTicket(
+  client: OyooClient,
+  input: { category: TicketCategory; subject: string; body: string; orderId?: string | null },
+): Promise<Result<string>> {
+  const { data, error } = await client.rpc('create_support_ticket', {
+    p_category: input.category,
+    p_subject: input.subject.trim(),
+    p_body: input.body.trim(),
+    p_order_id: input.orderId ?? null,
+  });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: data as string };
+}
+
+export async function getTicket(
+  client: OyooClient,
+  ticketId: string,
+): Promise<Result<TicketSummary & { user_id: string; messages: TicketMessage[] }>> {
+  const { data, error } = await client
+    .from('support_tickets')
+    .select(
+      'id, user_id, category, subject, status, created_at, updated_at, order:orders(order_number), messages:support_ticket_messages(id, author_id, body, created_at)',
+    )
+    .eq('id', ticketId)
+    .single();
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  const t = data as unknown as TicketSummary & { user_id: string; messages: TicketMessage[] };
+  t.messages.sort((a, b) => a.created_at.localeCompare(b.created_at));
+  return { ok: true, data: t };
+}
+
+export async function replyToTicket(
+  client: OyooClient,
+  input: { ticketId: string; userId: string; body: string },
+): Promise<Result<null>> {
+  const body = input.body.trim();
+  if (!body) return { ok: false, error: 'Write a message.' };
+  const { error } = await client
+    .from('support_ticket_messages')
+    .insert({ ticket_id: input.ticketId, author_id: input.userId, body });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: null };
+}

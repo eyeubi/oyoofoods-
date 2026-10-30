@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@oyoo/api-client": "workspace:*",
@@ -17,13 +18,14 @@
     "@oyoo/types": "workspace:*",
     "@oyoo/validation": "workspace:*",
     "@supabase/ssr": "^0.12.7",
-    "server-only": "^0.0.1",
     "@supabase/supabase-js": "^2.118.0",
     "next": "16.4.3",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.56.1",
     "@types/react": "~19.3.0",
     "@types/react-dom": "~19.3.0",
     "typescript": "~6.0.3"

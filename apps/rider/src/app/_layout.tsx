@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { theme } from '@oyoo/theme';
 import {
   AccessGate,
+  ErrorReporter,
   AuthProvider,
   ConfigErrorScreen,
   useAuth,
@@ -22,10 +23,12 @@ export default function RootLayout() {
   }
   return (
     <AuthProvider env={publicEnv.env}>
-      <RiderProvider>
-        <StatusBar style="dark" />
-        <RootNavigator />
-      </RiderProvider>
+      <ErrorReporter app="rider">
+        <RiderProvider>
+          <StatusBar style="dark" />
+          <RootNavigator />
+        </RiderProvider>
+      </ErrorReporter>
     </AuthProvider>
   );
 }

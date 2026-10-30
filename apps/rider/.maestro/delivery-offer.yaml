@@ -1,0 +1,32 @@
+# Rider: sign in, go online and accept a delivery offer.
+# Needs: an approved rider with vehicle details, location permission, and an order accepted by a
+# restaurant within the dispatch radius of the device location (run the merchant flow first).
+# Run: maestro test -e RIDER_EMAIL=... -e RIDER_PASSWORD=... apps/rider/.maestro/delivery-offer.yaml
+appId: com.oyoofoods.rider
+---
+- launchApp:
+    clearState: true
+- tapOn: Email
+- inputText: ${RIDER_EMAIL}
+- tapOn: Password
+- inputText: ${RIDER_PASSWORD}
+- tapOn:
+    id: sign-in-submit
+- extendedWaitUntil:
+    visible: You are offline
+    timeout: 30000
+- tapOn: Go online
+- runFlow:
+    when:
+      visible: While using the app
+    commands:
+      - tapOn: While using the app
+- extendedWaitUntil:
+    visible: You are online
+    timeout: 20000
+- extendedWaitUntil:
+    visible: New delivery offer
+    timeout: 90000
+- tapOn:
+    id: accept-offer
+- assertVisible: Head to the restaurant

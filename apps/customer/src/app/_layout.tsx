@@ -6,6 +6,7 @@ import { ensureCustomerRole } from '@oyoo/api-client';
 import { theme } from '@oyoo/theme';
 import {
   AccessGate,
+  ErrorReporter,
   AuthProvider,
   ConfigErrorScreen,
   useAuth,
@@ -25,12 +26,14 @@ export default function RootLayout() {
   }
   return (
     <AuthProvider env={publicEnv.env}>
-      <AppStateProvider>
-        <CartProvider>
-          <StatusBar style="dark" />
-          <RootNavigator />
-        </CartProvider>
-      </AppStateProvider>
+      <ErrorReporter app="customer">
+        <AppStateProvider>
+          <CartProvider>
+            <StatusBar style="dark" />
+            <RootNavigator />
+          </CartProvider>
+        </AppStateProvider>
+      </ErrorReporter>
     </AuthProvider>
   );
 }
@@ -79,6 +82,9 @@ function RootNavigator() {
         <Stack.Screen name="checkout" options={{ title: 'Checkout' }} />
         <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />
         <Stack.Screen name="payment-result" options={{ headerShown: false }} />
+        <Stack.Screen name="support/index" options={{ title: 'Help & support' }} />
+        <Stack.Screen name="support/new" options={{ title: 'Contact support' }} />
+        <Stack.Screen name="support/[id]" options={{ title: 'Support' }} />
         <Stack.Screen name="addresses/index" options={{ title: 'Delivery addresses' }} />
         <Stack.Screen name="addresses/new" options={{ title: 'New address' }} />
       </Stack.Protected>

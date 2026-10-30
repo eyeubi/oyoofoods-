@@ -343,6 +343,16 @@ export default function OrderScreen() {
         {isTerminalStatus(order.status) ? (
           <Button title="Order again" variant="secondary" onPress={reorder} />
         ) : null}
+        <Button
+          title="Get help with this order"
+          variant="ghost"
+          onPress={() =>
+            router.push({
+              pathname: '/support/new',
+              params: { order: order.id, orderNumber: order.order_number },
+            })
+          }
+        />
       </ScrollView>
     </View>
   );

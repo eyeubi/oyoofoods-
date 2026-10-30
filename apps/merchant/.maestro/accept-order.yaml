@@ -1,0 +1,27 @@
+# Merchant: sign in and accept the newest incoming order.
+# Needs: an approved store and at least one order in "New" (run the customer flow first).
+# Run: maestro test -e MERCHANT_EMAIL=... -e MERCHANT_PASSWORD=... apps/merchant/.maestro/accept-order.yaml
+appId: com.oyoofoods.merchant
+---
+- launchApp:
+    clearState: true
+- tapOn: Email
+- inputText: ${MERCHANT_EMAIL}
+- tapOn: Password
+- inputText: ${MERCHANT_PASSWORD}
+- tapOn:
+    id: sign-in-submit
+- extendedWaitUntil:
+    visible: New
+    timeout: 30000
+- tapOn: New
+- tapOn:
+    text: "OY\d+.*"
+    index: 0
+- tapOn: Accept order
+- extendedWaitUntil:
+    visible: Start preparing
+    timeout: 15000
+- tapOn: Start preparing
+- tapOn: Mark ready for pickup
+- assertVisible: "Ready.*"

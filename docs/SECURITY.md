@@ -78,9 +78,11 @@ values and reasons, not credentials. Card numbers and CVV are never stored: onli
 
 ## Known limitations / required production reviews
 
-1. **Rate limiting.** Supabase Auth limits sign-in, sign-up and OTP. Application RPCs (checkout, delivery-code attempts) need
-   limits. `order_delivery_codes.failed_attempts` is in place, but enforcement arrives in Phase 4. Consider Cloudflare or a
-   per-user throttle table for `place_order`.
+1. **Rate limiting.** Supabase Auth limits sign-in, sign-up and OTP (review the limits in the production project's Auth
+   settings). Application limits live in the database (migration 016, `private.check_rate_limit`): checkout, quotes and
+   promo attempts, delivery codes (5 per order and 15 per rider per hour), support tickets and messages, addresses,
+   documents, device tokens and error reports. Anonymous callers are keyed by the `x-forwarded-for` client IP. For
+   volumetric abuse, add Cloudflare or Supabase's network restrictions in front of the API.
 2. **Phone OTP** isn't configured yet (SMS provider pending launch-country decision).
 3. **MFA for admins.** Enable TOTP MFA for admin accounts and enforce `aal2` in `requireAdmin()` before production.
 4. **Storage MIME checks** rely on the declared content type. Add server-side content sniffing for documents (Edge Function) before launch.

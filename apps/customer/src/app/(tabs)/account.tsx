@@ -80,6 +80,15 @@ export default function Account() {
           onPress={() => router.push('/addresses')}
         />
       </Card>
+      <Card>
+        <AppText variant="h3">Help & support</AppText>
+        <AppText muted>Questions about an order, a payment or your account.</AppText>
+        <Button
+          title="Contact support"
+          variant="secondary"
+          onPress={() => router.push('/support')}
+        />
+      </Card>
       <Button title="Sign out" variant="ghost" onPress={signOut} />
     </Screen>
   );

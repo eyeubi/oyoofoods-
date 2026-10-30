@@ -194,11 +194,23 @@ Last updated: 2026-10-30 (end of Phase 3)
 - ⬜ Real pushes on phones (needs an Expo account / `eas init`, FCM and APNs credentials, a development build)
 - ⬜ In-app map view (needs a restricted Google Maps key)
 
-### Phase 7 — Hardening ⬜
+### Phase 7 — Hardening ✅ (device runs and launch accounts pending)
 
-- ⬜ E2E tests (Maestro for mobile, Playwright for admin)
-- ⬜ Rate limiting on RPCs (checkout, OTP attempts), error monitoring (Sentry or equivalent)
-- ⬜ Backup/restore drill, production checklist sign-off
+- ✅ Rate limiting (migration 016): fixed-window counters per user/IP (`private.check_rate_limit`) on quotes and promo
+  attempts, wrong delivery codes per rider, device tokens, support tickets and messages, addresses, KYC documents,
+  menu categories and error reports; checkout keeps its 5-per-10-minutes limit
+- ✅ Error monitoring without a third-party account: `ErrorReporter` (render + uncaught errors) in all apps, admin error
+  boundary, `report_client_error` → `client_errors`, admin → Errors page grouped by fingerprint; 30-day retention
+- ✅ In-app help: customers create tickets (also from an order), follow the conversation and reply; replies reopen
+  resolved tickets; closed tickets are read-only
+- ✅ Admin E2E (Playwright, `pnpm --filter @oyoo/admin e2e`): 18 tests green against the hosted dev project
+- 🟡 Mobile E2E (Maestro flows for customer order, merchant accept, rider offer) — written, need a device/emulator
+- ✅ Performance advisor clean (migration 017 splits overlapping RLS policies); security advisor clean
+- ✅ Hosted schema matches the repository (17 migrations); ledger balanced. Full dump/restore drill needs Docker or the
+  Supabase dashboard (docs/PRODUCTION_READINESS.md)
+- ✅ Production readiness review: docs/PRODUCTION_READINESS.md (checklist, accounts needed, drill, monitoring)
+- ⬜ Admin MFA (TOTP + `aal2` check) before production
+- ⬜ Sentry for native crashes (optional; needs a DSN)
 
 ## Blocked / needs credentials
 
