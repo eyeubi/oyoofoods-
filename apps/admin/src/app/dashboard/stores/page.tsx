@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/auth';
+import { ActionForm } from '@/components/ActionForm';
+import { setStoreCommission } from './actions';
 import { DocumentActions, StoreActions } from './StoreActions';
 
 export const metadata: Metadata = { title: 'Stores' };
@@ -22,6 +24,7 @@ interface StoreRow {
     role: string;
     profile: { full_name: string | null; email: string | null } | null;
   }>;
+  store_commission_overrides: { commission_bps: number } | null;
   verification_documents: Array<{
     id: string;
     doc_type: string;
@@ -47,7 +50,8 @@ export default async function StoresPage({
     .select(
       `id, name, city, address_line, phone, status, approval_note, service_area_id, created_at,
        store_members(role, profile:profiles(full_name, email)),
-       verification_documents(id, doc_type, status, storage_path, created_at)`,
+       verification_documents(id, doc_type, status, storage_path, created_at),
+       store_commission_overrides(commission_bps)`,
       { count: 'exact' },
     )
     .eq('status', status)
@@ -56,6 +60,11 @@ export default async function StoresPage({
   if (q) query = query.ilike('name', `%${q}%`);
   const { data, error, count } = await query;
   const stores = (data ?? []) as unknown as StoreRow[];
+  const { data: settings } = await supabase
+    .from('platform_settings')
+    .select('default_commission_bps')
+    .single();
+  const defaultCommission = Number(settings?.default_commission_bps ?? 0) / 100;
 
   // Private documents are opened through short-lived signed URLs; RLS allows admins to sign them.
   const paths = stores.flatMap((s) => s.verification_documents.map((d) => d.storage_path));
@@ -140,6 +149,24 @@ export default async function StoresPage({
                   </li>
                 ))}
               </ul>
+              <h3>Commission</h3>
+              <ActionForm action={setStoreCommission.bind(null, s.id)} className="action-row">
+                <input
+                  name="percent"
+                  inputMode="decimal"
+                  defaultValue={
+                    s.store_commission_overrides
+                      ? s.store_commission_overrides.commission_bps / 100
+                      : ''
+                  }
+                  placeholder={`Default (${defaultCommission}%)`}
+                  aria-label="Commission percent"
+                  style={{ maxWidth: 180 }}
+                />
+                <button className="btn btn-secondary btn-small" type="submit">
+                  Save rate
+                </button>
+              </ActionForm>
               <StoreActions storeId={s.id} status={s.status} />
             </article>
           );

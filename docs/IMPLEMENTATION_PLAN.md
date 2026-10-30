@@ -143,12 +143,32 @@ Last updated: 2026-10-30 (end of Phase 3)
 - ⬜ Customer-side rider tracking map (rider location is already readable by the customer via RLS)
 - ⬜ On-device walkthrough with Expo Go
 
-### Phase 5 — Admin dashboard 🟡
+### Phase 5 — Admin dashboard ✅
 
-- ✅ Admin login, server-side admin check, dashboard shell, live counts
-- ⬜ Metrics (GOV, commission, refunds), users, approvals, document review
-- ⬜ Order monitoring, manual assignment, service areas, fees, commission, promos
-- ⬜ Payments, refunds, settlements, payouts, reviews, tickets, audit log viewer, settings
+- ✅ Overview: gross order value, platform net revenue, commission, average order value, orders and
+  completion, new customers, riders online, outstanding rider cash, revenue breakdown, daily chart, top
+  stores (24 h / 7 d / 30 d) via `admin_dashboard_metrics`; "needs attention" queues link to filtered pages
+- ✅ Orders: filters (in progress, waiting for restaurant, without rider, delivered, problems), search,
+  detail with items, money, status history and delivery attempts; status override with required reason
+  (allowed admin transitions only); assign/reassign a rider (nearest available first) or automatic dispatch
+- ✅ Stores (approval, documents, per-store commission override) and Riders (approval, documents)
+- ✅ Users: role filters, search, suspend with reason / reactivate (admins cannot suspend themselves)
+- ✅ Finance: restaurant and rider payouts for a finished period (no overlaps; pending → processing → paid
+  with transfer reference, failed/cancelled); rider cash in hand with deposit recording (ledger
+  `cash_clearing` → `platform_cash`, cannot exceed what the rider holds, rider notified)
+- ✅ Promotions: percentage/fixed codes, caps, minimum order, store scope, platform- or store-funded,
+  schedule, usage limits; pause/activate
+- ✅ Delivery areas: create/edit centre, radius, max distance, fee rules, free-delivery threshold; stores
+  are re-attached to the nearest active area automatically when areas change
+- ✅ Settings: tax, service fee, default commission, rider pay, dispatch radius, offer timeout, location
+  intervals, cancel window; store categories. Every change is audited
+- ✅ Support: tickets (reply, internal notes, status, priority, assign to me; customer notified of replies)
+  and review moderation (hide/show, store rating recalculated)
+- ✅ Audit log viewer with action filter and pagination
+- ✅ Tests: 7 new database tests (metrics, deposits, payouts, status rules, area reassignment, support,
+  moderation). Migration 013 applied to the hosted dev project; security advisor clean
+- ⬜ Refunds (with the payment provider, Phase 6); in-app help forms that create tickets (Phase 7)
+- ⬜ Admin E2E tests with Playwright (Phase 7)
 
 ### Phase 6 — Integrations ⬜
 

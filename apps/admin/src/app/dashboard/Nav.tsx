@@ -5,11 +5,18 @@ import { usePathname } from 'next/navigation';
 
 const LINKS = [
   { href: '/dashboard', label: 'Overview' },
+  { href: '/dashboard/orders', label: 'Orders' },
   { href: '/dashboard/stores', label: 'Stores' },
   { href: '/dashboard/riders', label: 'Riders' },
+  { href: '/dashboard/users', label: 'Users' },
+  { href: '/dashboard/finance', label: 'Finance' },
+  { href: '/dashboard/promos', label: 'Promotions' },
+  { href: '/dashboard/areas', label: 'Delivery areas' },
+  { href: '/dashboard/support', label: 'Support' },
+  { href: '/dashboard/settings', label: 'Settings' },
+  { href: '/dashboard/audit', label: 'Audit log' },
 ];
 
-// Modules are listed only once they exist; see docs/IMPLEMENTATION_PLAN.md for the roadmap.
 export function Nav() {
   const pathname = usePathname();
   return (
@@ -27,7 +34,6 @@ export function Nav() {
           {l.label}
         </Link>
       ))}
-      <p className="soon">Orders, finance and settings arrive in Phase 5.</p>
     </nav>
   );
 }

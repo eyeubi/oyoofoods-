@@ -18,6 +18,7 @@ PostgreSQL 17 on Supabase. All schema changes are migrations in `supabase/migrat
 | `…10_realtime.sql`   | Adds `orders`, `order_status_history`, `delivery_assignments`, `notifications` to the `supabase_realtime` publication                                                                                                                                                                                                               |
 | `…11_merchant.sql`   | Store/product media URL triggers, `merchant_set_store_hours`, `merchant_save_product`, `merchant_sales_summary`, customer status notifications, `admin_review_document`                                                                                                                                                             |
 | `…12_rider.sql`      | Rider dispatch (`offer_order`, `dispatch_tick` + pg_cron every 30 s), `rider_get_work`, `rider_set_online`, `rider_update_location`, `rider_respond_to_offer`, `rider_delivery_step`, `rider_complete_delivery` (OTP, 5 attempts), `rider_earnings_summary`, `admin_assign_rider`, delivery settlement (commission record + ledger) |
+| `…13_admin.sql`      | `admin_dashboard_metrics`, `admin_rider_balances`, `admin_record_cash_deposit` (`platform_cash` ledger account), `admin_create_merchant_payout`, `admin_create_rider_payout`, `admin_update_payout`, support reply notifications, review/ticket audit triggers, automatic store-to-area reassignment                                |
 
 ## Conventions
 
