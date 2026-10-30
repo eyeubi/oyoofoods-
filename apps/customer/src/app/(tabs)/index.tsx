@@ -20,6 +20,7 @@ import {
   ErrorState,
   LoadingState,
   StoreCard,
+  NotificationBell,
   useAuth,
 } from '@oyoo/ui';
 import { CartBar } from '@/components/CartBar';
@@ -115,6 +116,11 @@ export default function Home() {
               </View>
               <Ionicons name="chevron-down" size={18} color={theme.colors.textMuted} />
             </Pressable>
+            {status === 'signedIn' ? (
+              <View style={styles.bell}>
+                <NotificationBell app="customer" onPress={() => router.push('/notifications')} />
+              </View>
+            ) : null}
 
             <Pressable
               onPress={() => router.push('/search')}
@@ -220,11 +226,14 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.colors.background },
   list: { padding: theme.spacing.lg, gap: theme.spacing.md, flexGrow: 1 },
   header: { gap: theme.spacing.lg, marginBottom: theme.spacing.xs },
+  bell: { position: 'absolute', right: 0, top: 0 },
   location: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.sm,
     minHeight: theme.minTouchTarget,
+    // Room for the notification bell on the right.
+    marginRight: 56,
   },
   search: {
     flexDirection: 'row',

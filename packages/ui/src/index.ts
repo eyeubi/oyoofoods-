@@ -14,3 +14,9 @@ export * from './components/Controls';
 export * from './components/StoreCard';
 export { usePushNotifications, type PushStatus } from './push/usePushNotifications';
 export { ErrorReporter } from './errors/ErrorReporter';
+export {
+  NotificationBell,
+  NotificationsScreen,
+  useUnreadNotifications,
+  type NotificationApp,
+} from './notifications/Notifications';

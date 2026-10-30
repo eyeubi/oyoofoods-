@@ -4,6 +4,7 @@ import * as Location from 'expo-location';
 import { registerStore } from '@oyoo/api-client';
 import { parseMoneyInput } from '@oyoo/domain';
 import { Alert, AppText, Button, Card, Logo, Screen, TextField, useAuth } from '@oyoo/ui';
+import { Invitations } from '@/components/Invitations';
 import { useMerchant } from '@/state/merchant';
 
 export default function RegisterStore() {
@@ -88,6 +89,7 @@ export default function RegisterStore() {
   return (
     <Screen scroll>
       {!stores.length ? <Logo size={56} subtitle="Merchant" /> : null}
+      <Invitations />
       <AppText variant="h1">Tell us about your restaurant</AppText>
       <AppText muted>
         After you register, our team reviews your store. You can build your menu while you wait;

@@ -42,7 +42,7 @@ Status on 2026-10-30, at the end of Phase 7. ✅ done and verified · 🟡 built
       or the demo catalog
 - [ ] Rotate every credential shared during development (database password, admin and test-account passwords)
 - [ ] Auth: email confirmation on, custom SMTP, redirect URLs restricted to the app schemes and admin origin
-- [ ] Admin MFA: enable TOTP for admin accounts and require `aal2` in `requireAdmin()` (docs/SECURITY.md)
+- [ ] Admin MFA: each admin sets up an authenticator (admin → Security), then switch on "Require for all admins"
 - [ ] First admin bootstrapped as in docs/SECURITY.md; remove test accounts from production
 - [ ] `platform_settings`: currency (PKR), tax, service fee, commission, rider pay, timeouts
 - [ ] Delivery areas with real centres and fees; store categories

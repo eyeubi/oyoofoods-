@@ -1,7 +1,8 @@
 import type { ColorValue } from 'react-native';
-import { Redirect, Tabs } from 'expo-router';
+import { Redirect, router, Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '@oyoo/theme';
+import { NotificationBell } from '@oyoo/ui';
 import { useMerchant } from '@/state/merchant';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -22,6 +23,9 @@ export default function TabsLayout() {
         headerTitleStyle: { color: theme.colors.text },
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.textMuted,
+        headerRight: () => (
+          <NotificationBell app="merchant" onPress={() => router.push('/notifications')} />
+        ),
       }}
     >
       <Tabs.Screen

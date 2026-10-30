@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL;
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD;
@@ -38,9 +38,24 @@ test.describe('access control', () => {
 test.describe('signed in as admin', () => {
   test.skip(!ADMIN_EMAIL || !ADMIN_PASSWORD, 'E2E_ADMIN_EMAIL/PASSWORD not set');
 
-  test.beforeEach(async ({ page }) => {
+  // One sign-in for the whole group: Supabase Auth rate-limits repeated sign-ins per IP.
+  test.describe.configure({ mode: 'serial' });
+  let context: BrowserContext;
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    context = await browser.newContext({
+      baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:3000',
+      viewport: { width: 1366, height: 900 },
+    });
+    page = await context.newPage();
     await signIn(page, ADMIN_EMAIL!, ADMIN_PASSWORD!);
-    await expect(page).toHaveURL(/\/dashboard/);
+    // The first visit compiles the dashboard in dev mode, which can take a while.
+    await expect(page).toHaveURL(/\/dashboard/, { timeout: 60_000 });
+  });
+
+  test.afterAll(async () => {
+    await context?.close();
   });
 
   const pages = [
@@ -56,11 +71,12 @@ test.describe('signed in as admin', () => {
     ['/dashboard/support', 'Support'],
     ['/dashboard/settings', 'Settings'],
     ['/dashboard/errors', 'Errors'],
+    ['/dashboard/security', 'Security'],
     ['/dashboard/audit', 'Audit log'],
   ] as const;
 
   for (const [path, heading] of pages) {
-    test(`${heading} loads without errors (${path})`, async ({ page }) => {
+    test(`${heading} loads without errors (${path})`, async () => {
       const pageErrors: string[] = [];
       page.on('pageerror', (e) => pageErrors.push(e.message));
       await page.goto(path);
@@ -70,7 +86,7 @@ test.describe('signed in as admin', () => {
     });
   }
 
-  test('opens an order from the list and shows its history and payment', async ({ page }) => {
+  test('opens an order from the list and shows its history and payment', async () => {
     await page.goto('/dashboard/orders?status=all');
     const first = page.locator('table a').first();
     test.skip((await first.count()) === 0, 'no orders in this project');
@@ -81,7 +97,7 @@ test.describe('signed in as admin', () => {
     await expect(page.getByRole('heading', { name: 'Payment' })).toBeVisible();
   });
 
-  test('marks the current section in the navigation and signs out', async ({ page }) => {
+  test('marks the current section in the navigation and signs out', async () => {
     const nav = page.getByRole('navigation', { name: 'Main' });
     await nav.getByRole('link', { name: 'Orders', exact: true }).click();
     await expect(nav.getByRole('link', { name: 'Orders', exact: true })).toHaveAttribute(

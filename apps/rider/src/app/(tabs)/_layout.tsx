@@ -1,7 +1,8 @@
 import type { ColorValue } from 'react-native';
-import { Tabs } from 'expo-router';
+import { router, Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '@oyoo/theme';
+import { NotificationBell } from '@oyoo/ui';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -19,6 +20,9 @@ export default function TabsLayout() {
         headerTitleStyle: { color: theme.colors.text },
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.textMuted,
+        headerRight: () => (
+          <NotificationBell app="rider" onPress={() => router.push('/notifications')} />
+        ),
       }}
     >
       <Tabs.Screen

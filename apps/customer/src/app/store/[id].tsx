@@ -7,6 +7,7 @@ import { formatMoney } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
 import { Alert, AppText, Badge, ErrorState, LoadingState, useAuth } from '@oyoo/ui';
 import { CartBar } from '@/components/CartBar';
+import { StoreReviews } from '@/components/StoreReviews';
 import { useAppState } from '@/state/app';
 import { menuCache } from '@/state/menuCache';
 
@@ -102,6 +103,7 @@ export default function StoreScreen() {
           </AppText>
         )}
         ListEmptyComponent={<AppText muted>This menu is empty for now.</AppText>}
+        ListFooterComponent={<StoreReviews storeId={store.id} />}
         renderItem={({ item }) => {
           const disabled = !item.is_available || !store.is_open;
           return (

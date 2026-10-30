@@ -71,6 +71,8 @@ function RootNavigator() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="delivery" options={{ title: 'Delivery' }} />
+        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !approved} redirectTo={signedIn ? '/' : '/sign-in'}>
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />

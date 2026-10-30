@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { acceptInvitation, listMyInvitations } from '@oyoo/api-client';
 import { theme } from '@oyoo/theme';
 import {
   AccessGate,
@@ -35,7 +36,7 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { status } = useAuth();
+  const { status, client } = useAuth();
   const { loading, error, stores, refresh } = useMerchant();
   const busy = status === 'loading' || (status === 'signedIn' && loading);
   // Tapping a new-order alert opens that order.
@@ -74,6 +75,12 @@ function RootNavigator() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />
+        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+        <Stack.Screen name="store/team" options={{ title: 'Team' }} />
+        <Stack.Screen name="store/reviews" options={{ title: 'Reviews' }} />
+        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+        <Stack.Screen name="store/team" options={{ title: 'Team' }} />
+        <Stack.Screen name="store/reviews" options={{ title: 'Reviews' }} />
         <Stack.Screen name="menu/product" options={{ title: 'Menu item', presentation: 'modal' }} />
         <Stack.Screen name="menu/categories" options={{ title: 'Menu categories' }} />
         <Stack.Screen name="store/hours" options={{ title: 'Opening hours' }} />
@@ -93,5 +100,21 @@ function RootNavigator() {
 
   if (!signedIn) return stack;
   if (error && !hasStore) return <ErrorState message={error} onRetry={refresh} />;
-  return <AccessGate role="merchant">{stack}</AccessGate>;
+  return (
+    <AccessGate
+      role="merchant"
+      onMissingRole={{
+        // A customer or rider invited to a restaurant team joins by accepting the invitation,
+        // which adds the merchant role. Without an invitation nothing changes.
+        label: 'Join a restaurant team',
+        run: async () => {
+          const r = await listMyInvitations(client);
+          if (r.ok) for (const i of r.data) await acceptInvitation(client, i.id);
+          await refresh();
+        },
+      }}
+    >
+      {stack}
+    </AccessGate>
+  );
 }

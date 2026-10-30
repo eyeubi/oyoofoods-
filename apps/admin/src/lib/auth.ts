@@ -1,6 +1,7 @@
 import 'server-only';
 import { redirect } from 'next/navigation';
 import type { MyAccess } from '@oyoo/api-client';
+import { getMfaStatus } from './mfa';
 import { createSupabaseServerClient } from './supabase/server';
 
 export interface AdminContext {
@@ -25,5 +26,9 @@ export async function requireAdmin(): Promise<AdminContext> {
     await supabase.auth.signOut({ scope: 'local' });
     redirect('/login?error=not_admin');
   }
+  // Two-step verification: required by platform setting, and always asked once an admin has an
+  // authenticator. The database enforces the same rule (private.is_admin requires aal2).
+  const mfa = await getMfaStatus(supabase);
+  if (!mfa.verified && (mfa.required || mfa.enrolled)) redirect('/login/mfa');
   return { supabase, userId: data.user.id, email: data.user.email };
 }

@@ -19,6 +19,8 @@ export interface RiderProfile {
   vehicle_type: VehicleType | null;
   vehicle_plate: string | null;
   is_online: boolean;
+  rating_avg: number;
+  rating_count: number;
 }
 
 export async function getRiderProfile(
@@ -27,7 +29,9 @@ export async function getRiderProfile(
 ): Promise<Result<RiderProfile>> {
   const { data, error } = await client
     .from('rider_profiles')
-    .select('approval_status, approval_note, vehicle_type, vehicle_plate, is_online')
+    .select(
+      'approval_status, approval_note, vehicle_type, vehicle_plate, is_online, rating_avg, rating_count',
+    )
     .eq('user_id', userId)
     .single();
   if (error) return { ok: false, error: toErrorMessage(error) };

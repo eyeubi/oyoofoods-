@@ -123,6 +123,14 @@ export default function StoreTab() {
           variant="secondary"
           onPress={() => router.push('/store/documents')}
         />
+        <Button
+          title={`Reviews · ${Number(store.rating_avg).toFixed(1)} ★ (${store.rating_count})`}
+          variant="secondary"
+          onPress={() => router.push('/store/reviews')}
+        />
+        {store.role === 'owner' ? (
+          <Button title="Team" variant="secondary" onPress={() => router.push('/store/team')} />
+        ) : null}
       </Card>
 
       <Card>

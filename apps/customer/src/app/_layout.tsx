@@ -82,6 +82,8 @@ function RootNavigator() {
         <Stack.Screen name="checkout" options={{ title: 'Checkout' }} />
         <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />
         <Stack.Screen name="payment-result" options={{ headerShown: false }} />
+        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
         <Stack.Screen name="support/index" options={{ title: 'Help & support' }} />
         <Stack.Screen name="support/new" options={{ title: 'Contact support' }} />
         <Stack.Screen name="support/[id]" options={{ title: 'Support' }} />

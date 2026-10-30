@@ -517,3 +517,125 @@ export async function listMerchantPayouts(
     })),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Reviews and team
+// ---------------------------------------------------------------------------
+
+export async function replyToReview(
+  client: OyooClient,
+  reviewId: string,
+  reply: string,
+): Promise<Result<null>> {
+  const { error } = await client.rpc('merchant_reply_review', {
+    p_review_id: reviewId,
+    p_reply: reply.trim(),
+  });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: null };
+}
+
+export interface TeamMember {
+  user_id: string;
+  full_name: string | null;
+  email: string | null;
+  role: StoreMemberRole;
+  joined_at: string;
+}
+
+export interface StoreInvitation {
+  id: string;
+  email: string;
+  role: StoreMemberRole;
+  status: 'pending' | 'accepted' | 'revoked';
+  created_at: string;
+  expires_at: string;
+}
+
+export async function getTeam(
+  client: OyooClient,
+  storeId: string,
+): Promise<Result<{ members: TeamMember[]; invitations: StoreInvitation[] }>> {
+  const [members, invitations] = await Promise.all([
+    client.rpc('merchant_team', { p_store_id: storeId }),
+    client
+      .from('store_invitations')
+      .select('id, email, role, status, created_at, expires_at')
+      .eq('store_id', storeId)
+      .eq('status', 'pending')
+      .gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: false }),
+  ]);
+  if (members.error) return { ok: false, error: toErrorMessage(members.error) };
+  if (invitations.error) return { ok: false, error: toErrorMessage(invitations.error) };
+  return {
+    ok: true,
+    data: {
+      members: (members.data ?? []) as TeamMember[],
+      invitations: (invitations.data ?? []) as StoreInvitation[],
+    },
+  };
+}
+
+export async function inviteTeamMember(
+  client: OyooClient,
+  input: { storeId: string; email: string; role: 'manager' | 'staff' },
+): Promise<Result<null>> {
+  const { error } = await client.rpc('merchant_invite_member', {
+    p_store_id: input.storeId,
+    p_email: input.email.trim(),
+    p_role: input.role,
+  });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: null };
+}
+
+export async function revokeInvitation(
+  client: OyooClient,
+  invitationId: string,
+): Promise<Result<null>> {
+  const { error } = await client.rpc('merchant_revoke_invitation', {
+    p_invitation_id: invitationId,
+  });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: null };
+}
+
+/** Change a member's role, or remove them with role = null. */
+export async function updateTeamMember(
+  client: OyooClient,
+  input: { storeId: string; userId: string; role: 'manager' | 'staff' | null },
+): Promise<Result<null>> {
+  const { error } = await client.rpc('merchant_update_member', {
+    p_store_id: input.storeId,
+    p_user_id: input.userId,
+    p_role: input.role,
+  });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: null };
+}
+
+export interface MyInvitation {
+  id: string;
+  store_id: string;
+  store_name: string;
+  role: StoreMemberRole;
+  expires_at: string;
+}
+
+export async function listMyInvitations(client: OyooClient): Promise<Result<MyInvitation[]>> {
+  const { data, error } = await client.rpc('my_store_invitations');
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: (data ?? []) as MyInvitation[] };
+}
+
+export async function acceptInvitation(
+  client: OyooClient,
+  invitationId: string,
+): Promise<Result<string>> {
+  const { data, error } = await client.rpc('accept_store_invitation', {
+    p_invitation_id: invitationId,
+  });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: data as string };
+}

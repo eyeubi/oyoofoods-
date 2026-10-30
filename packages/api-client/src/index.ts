@@ -161,3 +161,36 @@ export async function reportClientError(
     // ignore
   }
 }
+
+export interface AppNotification {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  data: Record<string, unknown>;
+  read_at: string | null;
+  created_at: string;
+}
+
+/** The signed-in user's notifications for one app, newest first (RLS limits rows to the user). */
+export async function listNotifications(
+  client: OyooClient,
+  types: { include?: string[]; exclude?: string[] } = {},
+  limit = 50,
+): Promise<Result<AppNotification[]>> {
+  let q = client
+    .from('notifications')
+    .select('id, type, title, body, data, read_at, created_at')
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (types.include?.length) q = q.or(types.include.map((t) => `type.like.${t}`).join(','));
+  for (const t of types.exclude ?? []) q = q.not('type', 'like', t);
+  const { data, error } = await q;
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: (data ?? []) as AppNotification[] };
+}
+
+export async function markNotificationsRead(client: OyooClient, ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  await client.from('notifications').update({ read_at: new Date().toISOString() }).in('id', ids);
+}

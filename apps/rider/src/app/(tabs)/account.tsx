@@ -27,6 +27,14 @@ export default function Account() {
         <AppText muted>{profile?.email}</AppText>
         {profile?.phone ? <AppText muted>{profile.phone}</AppText> : null}
         <ApprovalBadge status={access?.rider_approval ?? 'pending'} />
+        {rider && rider.rating_count > 0 ? (
+          <AppText variant="bodyStrong" color={theme.colors.warning}>
+            ★ {Number(rider.rating_avg).toFixed(1)}{' '}
+            <AppText variant="caption" muted>
+              from {rider.rating_count} customer rating{rider.rating_count === 1 ? '' : 's'}
+            </AppText>
+          </AppText>
+        ) : null}
       </Card>
       <Card>
         <Link

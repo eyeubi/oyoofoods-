@@ -28,7 +28,9 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     // this reveals only that the credentials are valid for a non-admin account.
     return { error: 'This account does not have administrator access.' };
   }
-  redirect('/dashboard');
+  // Admins with an authenticator (or when it is required) confirm a code next.
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  redirect(aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2' ? '/login/mfa' : '/dashboard');
 }
 
 export async function logout(): Promise<void> {

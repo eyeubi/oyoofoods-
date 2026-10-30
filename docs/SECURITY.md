@@ -84,7 +84,10 @@ values and reasons, not credentials. Card numbers and CVV are never stored: onli
    documents, device tokens and error reports. Anonymous callers are keyed by the `x-forwarded-for` client IP. For
    volumetric abuse, add Cloudflare or Supabase's network restrictions in front of the API.
 2. **Phone OTP** isn't configured yet (SMS provider pending launch-country decision).
-3. **MFA for admins.** Enable TOTP MFA for admin accounts and enforce `aal2` in `requireAdmin()` before production.
+3. **MFA for admins.** Built (Phase 8): admins set up TOTP under admin → Security. Turning on "require for all admins"
+   (`platform_settings.admin_mfa_required`) makes `private.is_admin()` require a JWT with `aal = aal2`, so password-only
+   sessions lose admin access in the database as well as in the dashboard. It can only be switched on from an MFA-verified
+   session. Switch it on before production.
 4. **Storage MIME checks** rely on the declared content type. Add server-side content sniffing for documents (Edge Function) before launch.
 5. **Testing gap.** RLS tests run on PGlite with a Supabase shim. Repeat them against a staging Supabase project before launch.
 6. **Penetration test** of the RPC surface before the public launch.

@@ -209,8 +209,29 @@ Last updated: 2026-10-30 (end of Phase 3)
 - ✅ Hosted schema matches the repository (17 migrations); ledger balanced. Full dump/restore drill needs Docker or the
   Supabase dashboard (docs/PRODUCTION_READINESS.md)
 - ✅ Production readiness review: docs/PRODUCTION_READINESS.md (checklist, accounts needed, drill, monitoring)
-- ⬜ Admin MFA (TOTP + `aal2` check) before production
+- ✅ Admin MFA — done in Phase 8
 - ⬜ Sentry for native crashes (optional; needs a DSN)
+
+### Phase 8 — Launch gaps ✅ (started 2026-10-30)
+
+Features found missing after Phase 7 that need no outside accounts.
+
+- ✅ Ratings and reviews (migration 018): `submit_review` (delivered orders, 14 days, one per order), restaurant
+  rating and rider rating averages, public `store_reviews` (first names only), restaurant replies
+  (`merchant_reply_review`) and a review alert to owners/managers. Customer app: rate on the delivered order,
+  reviews under the store menu. Merchant app: Reviews screen with replies. Rider app: own rating in Account
+- ✅ Notifications inbox in all three apps (bell with live unread badge, list, tap to open, marked read on view);
+  types split per app exactly as push notifications are
+- ✅ Restaurant team: owners invite managers/staff by email (`store_invitations`, 7-day expiry, no account
+  enumeration), invitees accept in the merchant app (also from a customer/rider account, which gains the merchant
+  role), owners change roles or remove members; audited
+- ✅ Admin two-step verification (TOTP): set up with a QR code, code on every sign-in once enrolled, Security page;
+  "require for all admins" can only be switched on from a verified session, and the database then refuses admin
+  access to password-only sessions (`private.is_admin()` checks `aal2`). TOTP verified live on the hosted project
+- ✅ Tests: 5 database tests (reviews, team, MFA enforcement); admin E2E now 19 tests and signs in once (Supabase rate-
+  limits repeated sign-ins)
+- ⬜ Help & support in the rider and merchant apps (customers have it)
+- ⬜ Rider background location during deliveries (needs a development build and store review)
 
 ## Blocked / needs credentials
 

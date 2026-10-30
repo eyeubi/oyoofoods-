@@ -17,6 +17,7 @@ import {
   useAuth,
 } from '@oyoo/ui';
 import { PriceBreakdown } from '@/components/PriceBreakdown';
+import { RateOrder } from '@/components/RateOrder';
 import { RiderTracker } from '@/components/RiderTracker';
 import { PAYMENT_MESSAGES, payOnline, type PaymentOutcome } from '@/lib/payments';
 import { useCart } from '@/state/cart';
@@ -340,6 +341,7 @@ export default function OrderScreen() {
             loading={cancelling}
           />
         ) : null}
+        {order.status === 'delivered' ? <RateOrder order={order} onDone={load} /> : null}
         {isTerminalStatus(order.status) ? (
           <Button title="Order again" variant="secondary" onPress={reorder} />
         ) : null}

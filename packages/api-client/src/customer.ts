@@ -521,6 +521,13 @@ export interface OrderDetail {
     created_at: string;
   }>;
   delivery_code: string | null;
+  review: {
+    rating: number;
+    rider_rating: number | null;
+    comment: string | null;
+    merchant_reply: string | null;
+    created_at: string;
+  } | null;
 }
 
 export async function getOrder(client: OyooClient, orderId: string): Promise<Result<OrderDetail>> {
@@ -534,7 +541,8 @@ export async function getOrder(client: OyooClient, orderId: string): Promise<Res
        order_items(id, product_id, variant_id, product_name, variant_name, unit_price, addons_unit_total, quantity, line_total, notes,
                    order_item_addons(addon_id, addon_name, price)),
        order_status_history(to_status, actor, reason, created_at),
-       order_delivery_codes(code)`,
+       order_delivery_codes(code),
+       reviews(rating, rider_rating, comment, merchant_reply, created_at)`,
     )
     .eq('id', orderId)
     .maybeSingle();
@@ -574,6 +582,8 @@ export async function getOrder(client: OyooClient, orderId: string): Promise<Res
         a.created_at.localeCompare(b.created_at),
       ),
       delivery_code: Array.isArray(codes) ? (codes[0]?.code ?? null) : (codes?.code ?? null),
+      // One review per order; PostgREST may return it as an object or a one-item array.
+      review: (Array.isArray(o.reviews) ? o.reviews[0] : o.reviews) ?? null,
     },
   };
 }
@@ -720,4 +730,47 @@ export async function replyToTicket(
     .insert({ ticket_id: input.ticketId, author_id: input.userId, body });
   if (error) return { ok: false, error: toErrorMessage(error) };
   return { ok: true, data: null };
+}
+
+// ---------------------------------------------------------------------------
+// Ratings and reviews
+// ---------------------------------------------------------------------------
+
+export interface StoreReview {
+  id: string;
+  rating: number;
+  comment: string | null;
+  author: string;
+  created_at: string;
+  merchant_reply: string | null;
+  merchant_replied_at: string | null;
+}
+
+export async function submitReview(
+  client: OyooClient,
+  input: { orderId: string; rating: number; riderRating?: number | null; comment?: string | null },
+): Promise<Result<null>> {
+  const { error } = await client.rpc('submit_review', {
+    p_order_id: input.orderId,
+    p_rating: input.rating,
+    p_rider_rating: input.riderRating ?? null,
+    p_comment: input.comment?.trim() || null,
+  });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: null };
+}
+
+/** Public reviews for a store, newest first (first names only). */
+export async function listStoreReviews(
+  client: OyooClient,
+  storeId: string,
+  opts: { limit?: number; before?: string } = {},
+): Promise<Result<StoreReview[]>> {
+  const { data, error } = await client.rpc('store_reviews', {
+    p_store_id: storeId,
+    p_limit: opts.limit ?? 20,
+    p_before: opts.before ?? null,
+  });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: (data ?? []) as StoreReview[] };
 }

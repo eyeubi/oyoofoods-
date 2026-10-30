@@ -15,6 +15,7 @@ const LINKS = [
   { href: '/dashboard/support', label: 'Support' },
   { href: '/dashboard/settings', label: 'Settings' },
   { href: '/dashboard/errors', label: 'Errors' },
+  { href: '/dashboard/security', label: 'Security' },
   { href: '/dashboard/audit', label: 'Audit log' },
 ];
 
