@@ -34,7 +34,7 @@ Last updated: 2026-10-30 (end of Phase 3)
 
 1. **Launch country and currency** — determines payment gateway, tax rules, SMS/OTP provider and maps pricing (Phase 2 checkout display, Phase 6).
 2. **Online payment provider** for that country (Phase 6). COD works without one.
-3. **Rider pay model** — `platform_settings.rider_base_fee` exists; distance/incentive rules undecided (Phase 4).
+3. **Rider pay model** — implemented as `rider_base_fee` + `rider_per_km_fee` × store-to-customer distance (dev project: $2.50 flat, per-km 0). Incentives, tips and peak pay are undecided.
 4. **Merchant payout schedule** (weekly/bi-weekly) and minimum payout (Phase 5).
 5. **Apple/Google developer accounts** and final bundle IDs (`com.oyoofoods.*` are placeholders) (Phase 7).
 
@@ -111,14 +111,37 @@ Last updated: 2026-10-30 (end of Phase 3)
 - ⬜ Push alerts for new orders (Phase 6; in-app + Realtime + vibration today)
 - ⬜ Merchant staff invitations (owners adding managers/staff) — admin-only for now
 
-### Phase 4 — Rider workflow ⬜
+### Phase 4 — Rider workflow ✅ (backend + app; on-device check pending)
 
-- ⬜ Rider onboarding: profile, vehicle, KYC documents
-- ⬜ Online/offline RPC, location update RPC (interval from settings)
-- ⬜ Dispatch: offers with expiry, accept/reject (race-safe via unique index), reassignment
-- ⬜ Pickup, on-the-way, delivery with OTP (`order_delivery_codes`), failed delivery
-- ⬜ Earnings: ledger postings on delivery, COD cash clearing
-- Acceptance: approved rider accepts and completes an assigned test delivery
+- ✅ Rider onboarding: vehicle type and plate (validated), KYC documents to the private bucket, approval status;
+  admin Riders page (filter, search, approve/reject/suspend with note, document review with signed links)
+- ✅ Online/offline (`rider_set_online`, needs location and vehicle); foreground location sharing at the
+  configured interval (`rider_update_location`); going offline returns a pending offer to dispatch
+- ✅ Dispatch: when the merchant accepts, the order is offered to the nearest online, approved, idle rider
+  with a fresh location inside `dispatch_radius_meters` (default 7 km). One offer at a time per order and per
+  rider (partial unique indexes); offers expire after `rider_offer_timeout_seconds`; decline/expiry/release moves
+  to the next rider, never back to one who passed. Expiry runs on every rider poll and every 30 s via pg_cron
+- ✅ Offers show a summary only (store, distance, fee, cash to collect); customer name, phone and address
+  become visible after accepting (`private.is_assigned_rider` no longer includes offers)
+- ✅ Delivery steps: arrived at restaurant → pickup (only when ready) → on the way → arrived → complete with
+  the customer's 4-digit code (wrong attempts counted, locked after 5); release before pickup and failed
+  delivery after pickup, both with a required reason. Admin reassignment RPC `admin_assign_rider`
+- ✅ Settlement on delivery (rider, admin or any path): commission record and balanced ledger
+  (cash/payment clearing −total, merchant net, platform-funded discount reimbursement, rider fee, platform
+  remainder); COD payment marked succeeded. Merchant/admin cancellation releases the rider with a notification
+- ✅ Rider app: Deliveries (online switch, offer card with countdown and vibration, current delivery),
+  Delivery screen (directions via Google Maps link, call buttons, items, cash alert, code entry, problem
+  reporting), Earnings (today/week/month, cash in hand, unpaid earnings, history), Account, onboarding
+- ✅ Tests: 17 new database tests (dispatch, privacy, expiry, race, OTP lockout, settlement, access); rider fee
+  SQL/TS parity; vehicle validation
+- ✅ **Acceptance verified on the hosted dev project (2026-10-30):** test rider approved by admin went online
+  near Oyoo Test Kitchen; OY100003 offered only after the merchant accepted, accepted, pickup refused until
+  ready, picked up, on the way, wrong code rejected, correct code delivered; ledger cash −1868 / merchant 1275 /
+  rider 250 / platform 343 (sum 0). OY100004–5 were delivered the same way while capturing screenshots
+- ⬜ Background location while delivering (needs `expo-task-manager` + "always" permission review)
+- ⬜ Rider cash deposits and payouts (admin finance, Phase 5); pay for failed deliveries is an admin decision
+- ⬜ Customer-side rider tracking map (rider location is already readable by the customer via RLS)
+- ⬜ On-device walkthrough with Expo Go
 
 ### Phase 5 — Admin dashboard 🟡
 

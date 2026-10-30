@@ -112,6 +112,26 @@ export const productSchema = z.object({
 });
 export type ProductInput = z.infer<typeof productSchema>;
 
+/** Rider vehicle details. A plate is required for motor vehicles. */
+export const riderVehicleSchema = z
+  .object({
+    vehicleType: z.enum(['motorbike', 'scooter', 'bicycle', 'car', 'on_foot'], {
+      error: 'Choose your vehicle type',
+    }),
+    vehiclePlate: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .max(20, 'Plate number is too long')
+      .regex(/^[A-Z0-9 -]*$/, 'Use letters, numbers, spaces or dashes')
+      .optional(),
+  })
+  .refine(
+    (v) => !['motorbike', 'scooter', 'car'].includes(v.vehicleType) || Boolean(v.vehiclePlate),
+    { message: 'Enter your plate number', path: ['vehiclePlate'] },
+  );
+export type RiderVehicleInput = z.infer<typeof riderVehicleSchema>;
+
 /** Upload restrictions, mirrored by storage bucket configuration. */
 export const UPLOAD_LIMITS = {
   image: { maxBytes: 5 * 1024 * 1024, mimeTypes: ['image/jpeg', 'image/png', 'image/webp'] },

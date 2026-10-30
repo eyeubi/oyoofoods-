@@ -70,3 +70,6 @@ export type SupportTicketStatus = (typeof SUPPORT_TICKET_STATUSES)[number];
 /** Who performed a status change. 'system' covers webhooks, timeouts and scheduled jobs. */
 export const ACTOR_TYPES = ['customer', 'merchant', 'rider', 'admin', 'system'] as const;
 export type ActorType = (typeof ACTOR_TYPES)[number];
+
+export const VEHICLE_TYPES = ['motorbike', 'scooter', 'bicycle', 'car', 'on_foot'] as const;
+export type VehicleType = (typeof VEHICLE_TYPES)[number];

@@ -2,8 +2,10 @@ import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { AuthProvider, ConfigErrorScreen, useAuth } from '@oyoo/ui';
+import { theme } from '@oyoo/theme';
+import { AccessGate, AuthProvider, ConfigErrorScreen, useAuth } from '@oyoo/ui';
 import { publicEnv } from '@/lib/env';
+import { RiderProvider, useRider } from '@/state/rider';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -14,14 +16,17 @@ export default function RootLayout() {
   }
   return (
     <AuthProvider env={publicEnv.env}>
-      <StatusBar style="dark" />
-      <RootNavigator />
+      <RiderProvider>
+        <StatusBar style="dark" />
+        <RootNavigator />
+      </RiderProvider>
     </AuthProvider>
   );
 }
 
 function RootNavigator() {
   const { status } = useAuth();
+  const { approved } = useRider();
 
   useEffect(() => {
     if (status !== 'loading') void SplashScreen.hideAsync();
@@ -29,14 +34,40 @@ function RootNavigator() {
 
   if (status === 'loading') return null; // Splash screen stays visible.
 
-  return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={status === 'signedIn'} redirectTo="/sign-in">
-        <Stack.Screen name="(app)" />
+  const signedIn = status === 'signedIn';
+
+  // Every route is declared and gated (Expo Router renders undeclared route files too).
+  // Approved riders get the delivery tabs; everyone else signed in gets onboarding.
+  const stack = (
+    <Stack
+      screenOptions={{
+        headerTintColor: theme.colors.primaryPressed,
+        headerTitleStyle: { color: theme.colors.text },
+        headerStyle: { backgroundColor: theme.colors.surface },
+        contentStyle: { backgroundColor: theme.colors.background },
+        headerBackButtonDisplayMode: 'minimal',
+      }}
+    >
+      <Stack.Protected
+        guard={signedIn && approved}
+        redirectTo={signedIn ? '/onboarding' : '/sign-in'}
+      >
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="delivery" options={{ title: 'Delivery' }} />
       </Stack.Protected>
-      <Stack.Protected guard={status === 'signedOut'}>
-        <Stack.Screen name="(auth)" />
+      <Stack.Protected guard={signedIn && !approved} redirectTo={signedIn ? '/' : '/sign-in'}>
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn} redirectTo="/sign-in">
+        <Stack.Screen name="vehicle" options={{ title: 'Vehicle details' }} />
+        <Stack.Screen name="documents" options={{ title: 'Documents' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       </Stack.Protected>
     </Stack>
   );
+
+  if (!signedIn) return stack;
+  return <AccessGate role="rider">{stack}</AccessGate>;
 }

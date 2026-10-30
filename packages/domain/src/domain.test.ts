@@ -5,6 +5,7 @@ import {
   calculateDeliveryFee,
   calculateOrderTotals,
   calculatePromoDiscount,
+  calculateRiderFee,
   canTransition,
   formatMoney,
   haversineMeters,
@@ -106,6 +107,13 @@ describe('pricing', () => {
       commission: 270,
       merchantNet: 1530,
     });
+  });
+
+  it('computes rider pay from base and per-km fees, rounding half-up', () => {
+    expect(calculateRiderFee(150, 30, 0)).toBe(150);
+    expect(calculateRiderFee(150, 30, 2550)).toBe(227); // 76.5 -> 77
+    expect(calculateRiderFee(0, 0, 9000)).toBe(0);
+    expect(() => calculateRiderFee(150, 30, -1)).toThrow(RangeError);
   });
 });
 

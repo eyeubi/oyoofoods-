@@ -35,7 +35,13 @@
           "backgroundColor": "#FF322E"
         }
       ],
-      "expo-image"
+      "expo-image",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Oyoo Rider uses your location while you are online to offer you nearby deliveries and to show customers where their order is."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -94,6 +94,21 @@ export function calculateCommission(
   return { base, commission, merchantNet: base - commission };
 }
 
+/**
+ * Rider pay for one delivery: base fee plus a per-km fee on the store-to-customer distance,
+ * rounded half-up. Mirrors private.rider_fee in SQL.
+ */
+export function calculateRiderFee(
+  baseFee: MinorUnits,
+  perKmFee: MinorUnits,
+  distanceMeters: number,
+): MinorUnits {
+  assertNonNegativeInt(baseFee, 'baseFee');
+  assertNonNegativeInt(perKmFee, 'perKmFee');
+  assertNonNegativeInt(distanceMeters, 'distanceMeters');
+  return baseFee + Math.floor((perKmFee * distanceMeters + 500) / 1000);
+}
+
 function assertNonNegativeInt(value: number, name: string): void {
   if (!Number.isSafeInteger(value) || value < 0) {
     throw new RangeError(`${name} must be a non-negative safe integer, got ${value}`);

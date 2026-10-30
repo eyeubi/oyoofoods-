@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 const LINKS = [
   { href: '/dashboard', label: 'Overview' },
   { href: '/dashboard/stores', label: 'Stores' },
+  { href: '/dashboard/riders', label: 'Riders' },
 ];
 
 // Modules are listed only once they exist; see docs/IMPLEMENTATION_PLAN.md for the roadmap.
@@ -26,7 +27,7 @@ export function Nav() {
           {l.label}
         </Link>
       ))}
-      <p className="soon">Riders, orders, finance and settings arrive in Phase 5.</p>
+      <p className="soon">Orders, finance and settings arrive in Phase 5.</p>
     </nav>
   );
 }

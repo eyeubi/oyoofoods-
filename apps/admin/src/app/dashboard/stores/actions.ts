@@ -43,6 +43,8 @@ export async function reviewDocument(_prev: ActionState, form: FormData): Promis
     p_note: note,
   });
   if (error) return { error: error.message, ok: null };
+  // Rider and store documents share this action.
   revalidatePath('/dashboard/stores');
+  revalidatePath('/dashboard/riders');
   return { error: null, ok: `Document ${status}.` };
 }

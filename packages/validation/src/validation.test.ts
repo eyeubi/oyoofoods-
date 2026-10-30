@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { placeOrderSchema, passwordSchema, phoneSchema, signUpSchema } from './index';
+import {
+  placeOrderSchema,
+  passwordSchema,
+  phoneSchema,
+  riderVehicleSchema,
+  signUpSchema,
+} from './index';
 
 describe('validation', () => {
   it('rejects admin as a self-selected sign-up role', () => {
@@ -47,5 +53,13 @@ describe('validation', () => {
       placeOrderSchema.safeParse({ ...base, items: [{ ...base.items[0], quantity: 0 }] }).success,
     ).toBe(false);
     expect(placeOrderSchema.safeParse({ ...base, items: [] }).success).toBe(false);
+  });
+
+  it('requires a plate for motor vehicles and normalizes it', () => {
+    expect(riderVehicleSchema.safeParse({ vehicleType: 'motorbike' }).success).toBe(false);
+    expect(riderVehicleSchema.safeParse({ vehicleType: 'bicycle' }).success).toBe(true);
+    const r = riderVehicleSchema.safeParse({ vehicleType: 'car', vehiclePlate: ' lea-1234 ' });
+    expect(r.success && r.data.vehiclePlate).toBe('LEA-1234');
+    expect(riderVehicleSchema.safeParse({ vehicleType: 'jetpack' }).success).toBe(false);
   });
 });

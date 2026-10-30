@@ -109,3 +109,4 @@ export type { Session, User, AuthChangeEvent, SupportedStorage } from '@supabase
 
 export * from './customer';
 export * from './merchant';
+export * from './rider';
