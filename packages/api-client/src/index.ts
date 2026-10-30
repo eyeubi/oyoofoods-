@@ -194,3 +194,14 @@ export async function markNotificationsRead(client: OyooClient, ids: string[]): 
   if (!ids.length) return;
   await client.from('notifications').update({ read_at: new Date().toISOString() }).in('id', ids);
 }
+
+/**
+ * Permanently deletes the signed-in user's account (personal data removed, order records kept
+ * anonymized). `confirm` must be the word DELETE. Signs out locally afterwards.
+ */
+export async function deleteMyAccount(client: OyooClient, confirm: string): Promise<Result<null>> {
+  const { error } = await client.rpc('delete_my_account', { p_confirm: confirm });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  await client.auth.signOut({ scope: 'local' });
+  return { ok: true, data: null };
+}

@@ -43,6 +43,10 @@ function RootNavigator() {
   usePushNotifications({
     app: 'merchant',
     onOpen: (data) => {
+      if (typeof data.ticket_id === 'string') {
+        router.push({ pathname: '/support/[id]', params: { id: data.ticket_id } });
+        return;
+      }
       if (typeof data.order_id === 'string') router.push(`/orders/${data.order_id}`);
     },
   });
@@ -78,15 +82,16 @@ function RootNavigator() {
         <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
         <Stack.Screen name="store/team" options={{ title: 'Team' }} />
         <Stack.Screen name="store/reviews" options={{ title: 'Reviews' }} />
-        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
-        <Stack.Screen name="store/team" options={{ title: 'Team' }} />
-        <Stack.Screen name="store/reviews" options={{ title: 'Reviews' }} />
         <Stack.Screen name="menu/product" options={{ title: 'Menu item', presentation: 'modal' }} />
         <Stack.Screen name="menu/categories" options={{ title: 'Menu categories' }} />
         <Stack.Screen name="store/hours" options={{ title: 'Opening hours' }} />
         <Stack.Screen name="store/documents" options={{ title: 'Business documents' }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn} redirectTo="/sign-in">
+        <Stack.Screen name="support/index" options={{ title: 'Help & support' }} />
+        <Stack.Screen name="support/new" options={{ title: 'Contact support' }} />
+        <Stack.Screen name="support/[id]" options={{ title: 'Support' }} />
+        <Stack.Screen name="account-delete" options={{ title: 'Delete account' }} />
         <Stack.Screen
           name="register-store"
           options={{ title: 'Register your store', headerShown: hasStore }}

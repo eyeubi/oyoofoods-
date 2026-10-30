@@ -23,18 +23,18 @@ Status on 2026-10-30, at the end of Phase 7. ✅ done and verified · 🟡 built
 
 ## Needs your accounts before launch
 
-| Item                          | Why                                                                      | Where documented         |
-| ----------------------------- | ------------------------------------------------------------------------ | ------------------------ |
-| Safepay sandbox → live keys   | Online payments; verify amount units and webhook format in sandbox first | docs/API_INTEGRATIONS.md |
-| `supabase login`              | Deploy the payment Edge Functions and set secrets                        | docs/DEPLOYMENT.md       |
-| Expo account + `eas init`     | Push tokens, development and store builds                                | docs/API_INTEGRATIONS.md |
-| Firebase (FCM) / Apple (APNs) | Push delivery on Android / iOS                                           | docs/API_INTEGRATIONS.md |
-| Google Play / Apple Developer | Store listings (US$25 one-time / US$99 per year)                         | docs/DEPLOYMENT.md       |
-| Custom SMTP                   | Supabase's built-in email sender is rate-limited to a few emails/hour    | docs/SECURITY.md         |
-| Supabase Pro (prod project)   | Daily backups (7 days), no auto-pause; PITR optional                     | docs/DEPLOYMENT.md       |
-| Sentry (optional)             | Native crash symbolication; in-house error reports already work          | below                    |
-| Google Maps key (optional)    | In-app map view; geocoding already works with the phone's geocoder       | docs/API_INTEGRATIONS.md |
-| Privacy policy and terms      | Required by both stores; covers location and KYC documents               | —                        |
+| Item                          | Why                                                                                                     | Where documented         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------ |
+| Safepay sandbox → live keys   | Online payments; verify amount units and webhook format in sandbox first                                | docs/API_INTEGRATIONS.md |
+| `supabase login`              | Deploy the payment Edge Functions and set secrets                                                       | docs/DEPLOYMENT.md       |
+| Expo account + `eas init`     | Push tokens, development and store builds                                                               | docs/API_INTEGRATIONS.md |
+| Firebase (FCM) / Apple (APNs) | Push delivery on Android / iOS                                                                          | docs/API_INTEGRATIONS.md |
+| Google Play / Apple Developer | Store listings (US$25 one-time / US$99 per year)                                                        | docs/DEPLOYMENT.md       |
+| Custom SMTP                   | Supabase's built-in email sender is rate-limited to a few emails/hour                                   | docs/SECURITY.md         |
+| Supabase Pro (prod project)   | Daily backups (7 days), no auto-pause; PITR optional                                                    | docs/DEPLOYMENT.md       |
+| Sentry (optional)             | Native crash symbolication; in-house error reports already work                                         | below                    |
+| Google Maps key (optional)    | In-app map view; geocoding already works with the phone's geocoder                                      | docs/API_INTEGRATIONS.md |
+| Privacy policy and terms      | Required by both stores; publish the pages, then enter the URLs in admin → Settings (shown in all apps) | —                        |
 
 ## Production checklist
 

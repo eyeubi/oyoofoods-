@@ -11,6 +11,7 @@ import {
   AppText,
   Button,
   Card,
+  LegalLinks,
   Chip,
   Row,
   Screen,
@@ -282,6 +283,13 @@ export default function StoreTab() {
         variant="ghost"
         onPress={() => router.push('/register-store')}
       />
+      <Button title="Help & support" variant="secondary" onPress={() => router.push('/support')} />
+      <Button
+        title="Delete account"
+        variant="ghost"
+        onPress={() => router.push('/account-delete')}
+      />
+      <LegalLinks />
       <Button title="Sign out" variant="ghost" onPress={signOut} />
     </Screen>
   );

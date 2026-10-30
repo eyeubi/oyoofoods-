@@ -10,6 +10,7 @@ import { Logo } from '../components/Logo';
 import { Alert } from '../components/States';
 import { TextField } from '../components/TextField';
 import { useAuth } from './AuthProvider';
+import { LegalLinks } from '../account/Account';
 
 export interface AuthScreenProps {
   /** Shown under the logo, e.g. "Rider" or "Merchant". */
@@ -165,6 +166,10 @@ export function SignUpScreen({
         textContentType="newPassword"
         hint="At least 8 characters with a letter and a number"
       />
+      <AppText variant="caption" muted center>
+        By creating an account you agree to our terms and privacy policy.
+      </AppText>
+      <LegalLinks compact />
       <Button title="Create account" onPress={submit} loading={busy} testID="sign-up-submit" />
       <Link href="/sign-in" asChild>
         <Pressable accessibilityRole="link" style={styles.link}>

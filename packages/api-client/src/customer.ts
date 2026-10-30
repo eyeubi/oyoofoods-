@@ -13,13 +13,16 @@ export interface PublicSettings {
   cod_enabled: boolean;
   online_payments_enabled: boolean;
   customer_cancel_window_seconds: number;
+  privacy_policy_url: string | null;
+  terms_url: string | null;
+  support_email: string | null;
 }
 
 export async function getPublicSettings(client: OyooClient): Promise<Result<PublicSettings>> {
   const { data, error } = await client
     .from('platform_settings')
     .select(
-      'currency, tax_bps, service_fee, cod_enabled, online_payments_enabled, customer_cancel_window_seconds',
+      'currency, tax_bps, service_fee, cod_enabled, online_payments_enabled, customer_cancel_window_seconds, privacy_policy_url, terms_url, support_email',
     )
     .single();
   if (error) return { ok: false, error: toErrorMessage(error) };
@@ -690,13 +693,20 @@ export async function listMyTickets(client: OyooClient): Promise<Result<TicketSu
 
 export async function createSupportTicket(
   client: OyooClient,
-  input: { category: TicketCategory; subject: string; body: string; orderId?: string | null },
+  input: {
+    category: TicketCategory;
+    subject: string;
+    body: string;
+    orderId?: string | null;
+    app?: 'customer' | 'rider' | 'merchant';
+  },
 ): Promise<Result<string>> {
   const { data, error } = await client.rpc('create_support_ticket', {
     p_category: input.category,
     p_subject: input.subject.trim(),
     p_body: input.body.trim(),
     p_order_id: input.orderId ?? null,
+    p_app: input.app ?? 'customer',
   });
   if (error) return { ok: false, error: toErrorMessage(error) };
   return { ok: true, data: data as string };

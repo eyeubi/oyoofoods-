@@ -12,6 +12,7 @@ type Tab = keyof typeof TABS;
 
 interface Ticket {
   id: string;
+  app: string;
   category: string;
   subject: string;
   status: string;
@@ -71,7 +72,7 @@ export default async function SupportPage({
     const { data, error } = await supabase
       .from('support_tickets')
       .select(
-        `id, category, subject, status, priority, created_at, updated_at,
+        `id, app, category, subject, status, priority, created_at, updated_at,
          user:profiles!support_tickets_user_id_fkey(full_name, email), order:orders(order_number)`,
       )
       .in('status', open ? ['open', 'in_progress'] : ['resolved', 'closed'])
@@ -94,7 +95,7 @@ export default async function SupportPage({
             <tr>
               <th>Subject</th>
               <th>From</th>
-              <th>Category</th>
+              <th>App · topic</th>
               <th>Priority</th>
               <th>Status</th>
               <th>{open ? 'Opened' : 'Updated'}</th>
@@ -111,7 +112,9 @@ export default async function SupportPage({
                   {t.user?.full_name ?? '—'}
                   <div className="muted">{t.user?.email}</div>
                 </td>
-                <td>{label(t.category)}</td>
+                <td>
+                  {t.app} · {label(t.category)}
+                </td>
                 <td>
                   <span className={`badge ${PRIORITY_TONE[t.priority] ?? ''}`}>{t.priority}</span>
                 </td>

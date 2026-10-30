@@ -39,7 +39,11 @@ function RootNavigator() {
   // Offer and cancellation alerts open the Deliveries tab, which re-reads the latest state.
   usePushNotifications({
     app: 'rider',
-    onOpen: () => {
+    onOpen: (data) => {
+      if (typeof data.ticket_id === 'string') {
+        router.push({ pathname: '/support/[id]', params: { id: data.ticket_id } });
+        return;
+      }
       void refreshWork();
       router.navigate('/');
     },
@@ -72,7 +76,6 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="delivery" options={{ title: 'Delivery' }} />
         <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
-        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !approved} redirectTo={signedIn ? '/' : '/sign-in'}>
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
@@ -80,6 +83,10 @@ function RootNavigator() {
       <Stack.Protected guard={signedIn} redirectTo="/sign-in">
         <Stack.Screen name="vehicle" options={{ title: 'Vehicle details' }} />
         <Stack.Screen name="documents" options={{ title: 'Documents' }} />
+        <Stack.Screen name="support/index" options={{ title: 'Help & support' }} />
+        <Stack.Screen name="support/new" options={{ title: 'Contact support' }} />
+        <Stack.Screen name="support/[id]" options={{ title: 'Support' }} />
+        <Stack.Screen name="account-delete" options={{ title: 'Delete account' }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />

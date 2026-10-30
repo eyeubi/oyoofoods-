@@ -20,3 +20,12 @@ export {
   useUnreadNotifications,
   type NotificationApp,
 } from './notifications/Notifications';
+export {
+  NewSupportRequestScreen,
+  SupportConversationScreen,
+  SupportListScreen,
+  SUPPORT_TOPICS,
+  TICKET_STATUS,
+  type SupportTopic,
+} from './support/Support';
+export { DeleteAccountScreen, LegalLinks } from './account/Account';

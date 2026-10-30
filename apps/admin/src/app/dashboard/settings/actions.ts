@@ -72,3 +72,25 @@ export async function saveCategory(
   revalidatePath('/dashboard/settings');
   return done(categoryId ? 'Category saved.' : 'Category added.');
 }
+
+const HTTPS = /^https:\/\/\S+$/;
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+/** Links shown in every app (sign-up, account and delete-account screens). Empty clears a link. */
+export async function saveLegal(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const privacy = text(form, 'privacy_policy_url');
+  const terms = text(form, 'terms_url');
+  const email = text(form, 'support_email');
+  if ((privacy && !HTTPS.test(privacy)) || (terms && !HTTPS.test(terms))) {
+    return fail('Links must start with https://');
+  }
+  if (email && !EMAIL.test(email)) return fail('Enter a valid support email.');
+  const { error } = await supabase
+    .from('platform_settings')
+    .update({ privacy_policy_url: privacy, terms_url: terms, support_email: email })
+    .eq('id', true);
+  if (error) return fail(error.message);
+  revalidatePath('/dashboard/settings');
+  return done('Links saved. The apps show them right away.');
+}

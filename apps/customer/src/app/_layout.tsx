@@ -46,6 +46,10 @@ function RootNavigator() {
   usePushNotifications({
     app: 'customer',
     onOpen: (data) => {
+      if (typeof data.ticket_id === 'string') {
+        router.push({ pathname: '/support/[id]', params: { id: data.ticket_id } });
+        return;
+      }
       if (typeof data.order_id === 'string') router.push(`/orders/${data.order_id}`);
     },
   });
@@ -83,10 +87,10 @@ function RootNavigator() {
         <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />
         <Stack.Screen name="payment-result" options={{ headerShown: false }} />
         <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
-        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
         <Stack.Screen name="support/index" options={{ title: 'Help & support' }} />
         <Stack.Screen name="support/new" options={{ title: 'Contact support' }} />
         <Stack.Screen name="support/[id]" options={{ title: 'Support' }} />
+        <Stack.Screen name="account-delete" options={{ title: 'Delete account' }} />
         <Stack.Screen name="addresses/index" options={{ title: 'Delivery addresses' }} />
         <Stack.Screen name="addresses/new" options={{ title: 'New address' }} />
       </Stack.Protected>

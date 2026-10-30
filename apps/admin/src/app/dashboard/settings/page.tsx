@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { ActionForm } from '@/components/ActionForm';
 import { requireAdmin } from '@/lib/auth';
 import { dateTime, moneyField } from '@/lib/format';
-import { saveCategory, saveSettings } from './actions';
+import { saveCategory, saveLegal, saveSettings } from './actions';
 
 export const metadata: Metadata = { title: 'Settings' };
 
@@ -21,6 +21,9 @@ interface Settings {
   location_update_interval_seconds: number;
   location_stale_after_seconds: number;
   dispatch_radius_meters: number;
+  privacy_policy_url: string | null;
+  terms_url: string | null;
+  support_email: string | null;
   updated_at: string;
 }
 
@@ -165,6 +168,53 @@ export default async function SettingsPage() {
           <div className="action-row">
             <button className="btn" type="submit">
               Save settings
+            </button>
+          </div>
+        </ActionForm>
+      </section>
+
+      <section className="card stack">
+        <h2>Legal and contact</h2>
+        <p className="muted">
+          Required by Google Play and the App Store. The apps link to these on sign-up, in Account
+          and on the delete-account screen. Publish the policy pages on your website first.
+        </p>
+        <ActionForm action={saveLegal}>
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="privacy_policy_url">Privacy policy URL</label>
+              <input
+                id="privacy_policy_url"
+                name="privacy_policy_url"
+                type="url"
+                placeholder="https://oyoofoods.com/privacy"
+                defaultValue={s.privacy_policy_url ?? ''}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="terms_url">Terms of service URL</label>
+              <input
+                id="terms_url"
+                name="terms_url"
+                type="url"
+                placeholder="https://oyoofoods.com/terms"
+                defaultValue={s.terms_url ?? ''}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="support_email">Support email</label>
+              <input
+                id="support_email"
+                name="support_email"
+                type="email"
+                placeholder="support@oyoofoods.com"
+                defaultValue={s.support_email ?? ''}
+              />
+            </div>
+          </div>
+          <div className="action-row">
+            <button className="btn" type="submit">
+              Save links
             </button>
           </div>
         </ActionForm>

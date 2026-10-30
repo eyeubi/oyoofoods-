@@ -4,7 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { listMyDocuments } from '@oyoo/api-client';
 import { theme } from '@oyoo/theme';
-import { ApprovalBadge, AppText, Button, Card, Logo, Screen, useAuth } from '@oyoo/ui';
+import { ApprovalBadge, AppText, Button, Card, LegalLinks, Logo, Screen, useAuth } from '@oyoo/ui';
 import { useRider } from '@/state/rider';
 
 /** Shown until an admin approves the rider: vehicle details, documents and review status. */
@@ -76,6 +76,13 @@ export default function Onboarding() {
         }}
       />
       <Button title="Sign out" variant="ghost" onPress={signOut} />
+      <Button title="Help & support" variant="secondary" onPress={() => router.push('/support')} />
+      <Button
+        title="Delete account"
+        variant="ghost"
+        onPress={() => router.push('/account-delete')}
+      />
+      <LegalLinks />
     </Screen>
   );
 }

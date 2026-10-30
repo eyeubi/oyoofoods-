@@ -149,7 +149,16 @@ export default function RegisterStore() {
         />
       </Card>
       <Button title="Submit for review" onPress={submit} loading={saving} />
-      {!stores.length ? <Button title="Sign out" variant="ghost" onPress={signOut} /> : null}
+      {!stores.length ? (
+        <>
+          <Button title="Sign out" variant="ghost" onPress={signOut} />
+          <Button
+            title="Delete account"
+            variant="ghost"
+            onPress={() => router.push('/account-delete')}
+          />
+        </>
+      ) : null}
     </Screen>
   );
 }

@@ -1,7 +1,17 @@
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { fetchMyProfile, updateMyProfile } from '@oyoo/api-client';
-import { Alert, AppText, Button, Card, Logo, Screen, TextField, useAuth } from '@oyoo/ui';
+import {
+  Alert,
+  AppText,
+  Button,
+  Card,
+  LegalLinks,
+  Logo,
+  Screen,
+  TextField,
+  useAuth,
+} from '@oyoo/ui';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { useAppState } from '@/state/app';
 
@@ -90,6 +100,12 @@ export default function Account() {
         />
       </Card>
       <Button title="Sign out" variant="ghost" onPress={signOut} />
+      <Button
+        title="Delete account"
+        variant="ghost"
+        onPress={() => router.push('/account-delete')}
+      />
+      <LegalLinks />
     </Screen>
   );
 }

@@ -233,6 +233,24 @@ Features found missing after Phase 7 that need no outside accounts.
 - ⬜ Help & support in the rider and merchant apps (customers have it)
 - ⬜ Rider background location during deliveries (needs a development build and store review)
 
+### Phase 9 — Store compliance and support everywhere ✅ (2026-10-30)
+
+- ✅ In-app account deletion in all three apps (Google Play and App Store requirement), migration 019:
+  `delete_my_account('DELETE')` removes addresses, device tokens, location, notifications, team memberships and rider
+  KYC rows; anonymizes the profile, review comments, the user's support messages and contact details on their orders
+  (order totals and the ledger stay for accounting); makes sign-in impossible (anonymized email, no password, social
+  identities and sessions removed, banned). Refused with a reason while an order, delivery or refund is in progress,
+  for restaurant owners and for admins. Verified live: sign-in and the old refresh token are refused afterwards
+- ✅ Help & support in the rider and merchant apps (shared screens in `@oyoo/ui`, app-specific topics); tickets record
+  their app and replies notify that app (`rider.support_reply`, `store.support_reply`); admin support list shows the app
+- ✅ Legal links: privacy policy, terms and support email set in admin → Settings, shown on sign-up ("By creating an
+  account you agree…"), Account screens and the delete-account screen
+- ✅ Fixed duplicate screen declarations left by an earlier patch (notifications/team/reviews) in the app layouts
+- ✅ Tests: 4 database tests (deletion, refusals, anonymous calls, per-app support replies)
+- ⬜ KYC files in the private storage bucket are not removed by account deletion (SQL cannot delete storage objects);
+  remove them with the Storage API or dashboard when processing deletions, or add a scheduled Edge Function
+- ⬜ Publish the privacy policy and terms pages (legal text needed from you) and enter their URLs in admin
+
 ## Blocked / needs credentials
 
 | Item                    | Needed                                                                                   | Impact                                              |
