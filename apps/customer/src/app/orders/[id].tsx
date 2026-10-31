@@ -206,6 +206,16 @@ export default function OrderScreen() {
           </Card>
         ) : null}
 
+        {order.scheduled_for && !isTerminalStatus(order.status) ? (
+          <Alert
+            tone="info"
+            message={`Scheduled delivery: ${new Date(order.scheduled_for).toLocaleString([], {
+              weekday: 'long',
+              hour: 'numeric',
+              minute: '2-digit',
+            })}`}
+          />
+        ) : null}
         <Card>
           <AppText variant="h2">{order.store?.name ?? 'Restaurant'}</AppText>
           <OrderStatusBadge status={order.status} />

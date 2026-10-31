@@ -386,13 +386,21 @@ function toRpcItems(items: CartItemInput[]) {
 
 export async function quoteOrder(
   client: OyooClient,
-  input: { storeId: string; addressId: string; items: CartItemInput[]; promoCode?: string | null },
+  input: {
+    storeId: string;
+    addressId: string;
+    items: CartItemInput[];
+    promoCode?: string | null;
+    /** ISO time for a scheduled order; null/undefined = as soon as possible. */
+    scheduledFor?: string | null;
+  },
 ): Promise<Result<Quote>> {
   const { data, error } = await client.rpc('quote_order', {
     p_store_id: input.storeId,
     p_address_id: input.addressId,
     p_items: toRpcItems(input.items),
     p_promo_code: input.promoCode?.trim() || null,
+    p_scheduled_for: input.scheduledFor ?? null,
   });
   if (error) return { ok: false, error: toErrorMessage(error) };
   return { ok: true, data: data as Quote };
@@ -405,6 +413,7 @@ export interface PlacedOrder {
   total: MinorUnits;
   currency: string;
   payment_method: PaymentMethod;
+  scheduled_for: string | null;
   replayed: boolean;
 }
 
@@ -418,6 +427,7 @@ export async function placeOrder(
     idempotencyKey: string;
     promoCode?: string | null;
     deliveryInstructions?: string | null;
+    scheduledFor?: string | null;
   },
 ): Promise<Result<PlacedOrder>> {
   const { data, error } = await client.rpc('place_order', {
@@ -428,6 +438,7 @@ export async function placeOrder(
     p_idempotency_key: input.idempotencyKey,
     p_promo_code: input.promoCode?.trim() || null,
     p_delivery_instructions: input.deliveryInstructions?.trim() || null,
+    p_scheduled_for: input.scheduledFor ?? null,
   });
   if (error) return { ok: false, error: toErrorMessage(error) };
   return { ok: true, data: data as PlacedOrder };
@@ -483,6 +494,7 @@ export async function listMyOrders(
 export interface OrderDetail {
   id: string;
   order_number: string;
+  scheduled_for: string | null;
   status: OrderStatus;
   payment_method: 'cash' | 'online';
   payment_status: string;
@@ -537,7 +549,7 @@ export async function getOrder(client: OyooClient, orderId: string): Promise<Res
   const { data, error } = await client
     .from('orders')
     .select(
-      `id, order_number, status, payment_method, payment_status, currency, subtotal, discount_total, delivery_fee,
+      `id, order_number, scheduled_for, status, payment_method, payment_status, currency, subtotal, discount_total, delivery_fee,
        service_fee, tax_total, total, delivery_address_line, delivery_latitude, delivery_longitude, delivery_city, delivery_instructions, cancellation_reason,
        estimated_ready_at, placed_at, delivered_at, created_at,
        store:stores(id, name, phone, logo_url),
@@ -809,4 +821,29 @@ export async function setFavoriteStore(
     : await client.from('favorite_stores').delete().eq('store_id', storeId);
   if (error) return { ok: false, error: toErrorMessage(error) };
   return { ok: true, data: null };
+}
+
+// ---------------------------------------------------------------------------
+// Home banners
+// ---------------------------------------------------------------------------
+
+export interface HomeBanner {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  image_url: string | null;
+  action: 'none' | 'store' | 'promo';
+  store_id: string | null;
+  promo_code: string | null;
+}
+
+/** Active banners in their date window (RLS hides the rest), in display order. */
+export async function listHomeBanners(client: OyooClient): Promise<Result<HomeBanner[]>> {
+  const { data, error } = await client
+    .from('home_banners')
+    .select('id, title, subtitle, image_url, action, store_id, promo_code')
+    .order('sort_order')
+    .limit(10);
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: (data ?? []) as HomeBanner[] };
 }

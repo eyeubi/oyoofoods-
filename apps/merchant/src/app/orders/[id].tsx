@@ -94,6 +94,19 @@ export default function MerchantOrder() {
             Placed {new Date(order.placed_at ?? order.created_at).toLocaleString()} ·{' '}
             {order.payment_method === 'cash' ? 'Cash on delivery' : 'Paid online'}
           </AppText>
+          {order.scheduled_for ? (
+            <Alert
+              tone="info"
+              message={`Scheduled order: deliver at ${new Date(order.scheduled_for).toLocaleString(
+                [],
+                {
+                  weekday: 'short',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                },
+              )}. A rider is assigned shortly before; you get a reminder when it is time to start cooking.`}
+            />
+          ) : null}
           {order.estimated_ready_at ? (
             <AppText muted>
               Ready by{' '}

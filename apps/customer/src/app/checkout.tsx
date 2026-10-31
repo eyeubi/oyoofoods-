@@ -16,6 +16,7 @@ import {
   TextField,
   useAuth,
 } from '@oyoo/ui';
+import { DeliveryTimePicker } from '@/components/DeliveryTimePicker';
 import { PriceBreakdown } from '@/components/PriceBreakdown';
 import { payOnline } from '@/lib/payments';
 import { useAppState } from '@/state/app';
@@ -37,6 +38,7 @@ export default function Checkout() {
   const [placing, setPlacing] = useState(false);
   const [placeError, setPlaceError] = useState<string | null>(null);
   const [method, setMethod] = useState<'cash' | 'online'>('cash');
+  const [scheduledFor, setScheduledFor] = useState<string | null>(null);
   // One key per checkout session: retries after a network failure cannot create a second order.
   const idempotencyKey = useRef(Crypto.randomUUID());
 
@@ -55,6 +57,7 @@ export default function Checkout() {
       addressId,
       items: cart.toCheckoutItems(),
       promoCode: promo,
+      scheduledFor,
     }).then((r) => {
       if (cancelled) return;
       setQuoting(false);
@@ -65,7 +68,7 @@ export default function Checkout() {
       cancelled = true;
     };
     // itemsSignature captures cart contents, so the quote refreshes whenever the cart changes.
-  }, [client, cart.store?.id, addressId, promo, itemsSignature]);
+  }, [client, cart.store?.id, addressId, promo, itemsSignature, scheduledFor]);
 
   if (!cart.lines.length || !cart.store) {
     return (
@@ -92,6 +95,7 @@ export default function Checkout() {
       idempotencyKey: idempotencyKey.current,
       promoCode: promo,
       deliveryInstructions: instructions,
+      scheduledFor,
     });
     if (!r.ok) {
       setPlacing(false);
@@ -158,6 +162,15 @@ export default function Checkout() {
             maxLength={500}
             placeholder="Gate code, floor, landmark…"
             multiline
+          />
+        </Card>
+
+        <Card>
+          <AppText variant="h3">Delivery time</AppText>
+          <DeliveryTimePicker
+            storeId={cart.store.id}
+            value={scheduledFor}
+            onChange={setScheduledFor}
           />
         </Card>
 
@@ -248,7 +261,9 @@ export default function Checkout() {
                 }}
               />
               <AppText variant="small" muted>
-                Estimated delivery in about {quote.estimated_minutes} minutes.
+                {scheduledFor
+                  ? `Scheduled for ${new Date(scheduledFor).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}.`
+                  : `Estimated delivery in about ${quote.estimated_minutes} minutes.`}
               </AppText>
               {otherErrors.map((e) => (
                 <Alert key={`${e.code}-${e.item ?? ''}`} message={e.message} />
@@ -262,7 +277,7 @@ export default function Checkout() {
         <Button
           title={
             quote?.ok
-              ? `${method === 'online' ? 'Pay' : 'Place order'} · ${formatMoney(quote.total, quote.currency)}`
+              ? `${method === 'online' ? 'Pay' : scheduledFor ? 'Schedule order' : 'Place order'} · ${formatMoney(quote.total, quote.currency)}`
               : 'Place order'
           }
           onPress={submit}

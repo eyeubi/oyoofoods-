@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
     '@oyoo/validation',
   ],
   poweredByHeader: false,
+  // Banner images (max 2 MB) are uploaded through a server action.
+  experimental: { serverActions: { bodySizeLimit: '3mb' } },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

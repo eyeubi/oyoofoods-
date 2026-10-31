@@ -396,6 +396,7 @@ export interface StoreOrderSummary {
   placed_at: string | null;
   estimated_ready_at: string | null;
   contact_name: string | null;
+  scheduled_for: string | null;
   item_count: number;
 }
 
@@ -408,7 +409,7 @@ export async function listStoreOrders(
   let q = client
     .from('orders')
     .select(
-      'id, order_number, status, total, currency, created_at, placed_at, estimated_ready_at, contact_name, order_items(quantity)',
+      'id, order_number, status, total, currency, created_at, placed_at, estimated_ready_at, scheduled_for, contact_name, order_items(quantity)',
     )
     .eq('store_id', storeId)
     .in('status', statuses)

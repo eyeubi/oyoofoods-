@@ -72,6 +72,8 @@ test.describe('signed in as admin', () => {
     ['/dashboard/settings', 'Settings'],
     ['/dashboard/errors', 'Errors'],
     ['/dashboard/security', 'Security'],
+    ['/dashboard/reports', 'Reports'],
+    ['/dashboard/banners', 'Home banners'],
     ['/dashboard/audit', 'Audit log'],
   ] as const;
 
@@ -85,6 +87,24 @@ test.describe('signed in as admin', () => {
       expect(pageErrors).toEqual([]);
     });
   }
+
+  test('downloads report CSVs and refuses bad parameters', async () => {
+    const res = await page.request.get(
+      '/dashboard/reports/export?kind=orders&from=2026-01-01&to=2026-12-31',
+    );
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toContain('text/csv');
+    const csv = await res.text();
+    expect(csv.replace(/^﻿/, '').split('\r\n')[0]).toMatch(/^Order,Placed,Scheduled for,Delivered/);
+    for (const kind of ['stores', 'riders', 'payouts']) {
+      const r = await page.request.get(
+        `/dashboard/reports/export?kind=${kind}&from=2026-01-01&to=2026-12-31`,
+      );
+      expect(r.status()).toBe(200);
+    }
+    const bad = await page.request.get('/dashboard/reports/export?kind=secrets&from=x&to=y');
+    expect(bad.status()).toBe(400);
+  });
 
   test('opens an order from the list and shows its history and payment', async () => {
     await page.goto('/dashboard/orders?status=all');

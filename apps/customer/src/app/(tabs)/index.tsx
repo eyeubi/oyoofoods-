@@ -24,6 +24,7 @@ import {
   useAuth,
 } from '@oyoo/ui';
 import { CartBar } from '@/components/CartBar';
+import { HomeBanners } from '@/components/HomeBanners';
 import { useAppState } from '@/state/app';
 import { useFavorites } from '@/state/favorites';
 
@@ -172,6 +173,8 @@ export default function Home() {
                 ))}
               </ScrollView>
             ) : null}
+
+            <HomeBanners />
 
             {favorites.length ? (
               <View style={{ gap: theme.spacing.sm }}>

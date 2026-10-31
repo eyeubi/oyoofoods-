@@ -462,3 +462,16 @@ h3 {
   padding: 0;
   accent-color: var(--color-primary);
 }
+.banner-placeholder {
+  width: 200px;
+  height: 84px;
+  border-radius: 8px;
+  background: var(--color-primarySoft);
+  color: var(--color-primaryPressed);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  text-align: center;
+  padding: 8px;
+}

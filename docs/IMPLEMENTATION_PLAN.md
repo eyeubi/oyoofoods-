@@ -264,6 +264,21 @@ Features found missing after Phase 7 that need no outside accounts.
   location); private per customer, only public stores, throttled
 - ✅ Tests: 3 database tests (cleanup queue, admin-only file deletion, favourites)
 
+### Phase 11 — Scheduled orders, home banners, reports ✅ (2026-10-30)
+
+- ✅ Scheduled orders (migration 021): customers choose "as soon as possible" or a time 45 minutes to 7 days ahead
+  (slots follow opening hours, `@oyoo/domain` `deliverySlots`/`isOpenAt` mirror `is_store_open`); a closed-now store
+  can take orders for an open time; `quote_order`/`place_order` gain `p_scheduled_for`; the restaurant sees the due
+  time, gets a "start preparing" reminder (due − prep time − 15 min, pg_cron every minute) and a rider is offered the
+  order 25 minutes before it is due
+- ✅ Home banners: admin → Home banners (image upload to `public-media/banners`, open a restaurant or show a promo
+  code, start/end time, order, show/hide); customer home carousel; audited, admin-only writes
+- ✅ Reports: admin → Reports with preview and CSV downloads for orders, restaurant earnings, rider earnings and
+  payouts (admin timezone, major-unit amounts, UTF-8 BOM for Excel, CSV-injection safe)
+- ✅ Tests: 4 database tests (schedule window, closed-now vs closed-then, delayed dispatch and reminder, banner
+  visibility/permissions), 3 domain tests (opening hours, slots); admin E2E 22 tests incl. CSV downloads
+- ⬜ Urdu language — Phase 12
+
 ## Blocked / needs credentials
 
 | Item                    | Needed                                                                                   | Impact                                              |

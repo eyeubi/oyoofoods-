@@ -177,6 +177,16 @@ export default function OrdersTab() {
                     minute: '2-digit',
                   })}
                 </AppText>
+                {item.scheduled_for ? (
+                  <AppText variant="small" color={theme.colors.info}>
+                    Scheduled · due{' '}
+                    {new Date(item.scheduled_for).toLocaleString([], {
+                      weekday: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </AppText>
+                ) : null}
                 <OrderStatusBadge status={item.status} />
               </View>
               <AppText variant="bodyStrong">{formatMoney(item.total, item.currency)}</AppText>
