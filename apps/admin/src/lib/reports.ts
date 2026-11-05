@@ -89,7 +89,7 @@ export async function buildReport(
   to: string,
 ): Promise<Report> {
   const { data: settings } = await supabase.from('platform_settings').select('currency').single();
-  const currency = (settings?.currency as string | undefined) ?? 'USD';
+  const currency = (settings?.currency as string | undefined) ?? 'PKR';
   const m = (minor: number | string | null | undefined) =>
     formatMoneyInput(Number(minor ?? 0), currency);
 

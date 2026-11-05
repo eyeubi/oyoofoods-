@@ -69,7 +69,7 @@ export function RiderProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<RiderProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(true);
   const [work, setWork] = useState<RiderWork | null>(null);
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState('PKR');
   const [error, setError] = useState<string | null>(null);
   const [switching, setSwitching] = useState(false);
   const lastOfferId = useRef<string | null>(null);

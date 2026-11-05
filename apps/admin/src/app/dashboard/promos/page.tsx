@@ -35,7 +35,7 @@ export default async function PromosPage() {
       .limit(100),
     supabase.from('stores').select('id, name').eq('status', 'approved').order('name'),
   ]);
-  const currency = (settings?.currency as string | undefined) ?? 'USD';
+  const currency = (settings?.currency as string | undefined) ?? 'PKR';
   const promos = (data ?? []) as unknown as Promo[];
   const now = Date.now();
 

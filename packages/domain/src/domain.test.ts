@@ -121,6 +121,11 @@ describe('formatting and geo', () => {
   it('formats minor units', () => {
     expect(formatMoney(12345, 'USD', 'en-US')).toBe('$123.45');
     expect(formatMoney(500, 'JPY', 'en-US')).toBe('¥500');
+    // Rupees are stored in paisa but shown whole unless there are paisa.
+    // Intl puts a non-breaking space after the symbol.
+    expect(formatMoney(119900, 'PKR', 'en-PK').replace(/\s/, ' ')).toBe('Rs 1,199');
+    expect(formatMoney(119950, 'PKR', 'en-PK').replace(/\s/, ' ')).toBe('Rs 1,199.50');
+    expect(formatMoney(-50000, 'PKR', 'en-US')).toBe('-Rs 500');
   });
 
   it('computes haversine distance', () => {

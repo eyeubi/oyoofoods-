@@ -68,7 +68,7 @@ export async function Refunds() {
                   requested {dateTime(r.created_at)} · charged to {r.charged_to}
                 </div>
               </td>
-              <td className="num">{money(r.amount, r.order?.currency ?? 'USD')}</td>
+              <td className="num">{money(r.amount, r.order?.currency ?? 'PKR')}</td>
               <td>
                 <span
                   className={`badge ${r.status === 'succeeded' ? 'badge-good' : r.status === 'pending' ? 'badge-warn' : 'badge-bad'}`}

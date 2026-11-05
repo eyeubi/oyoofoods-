@@ -402,7 +402,7 @@ describe('place_order', () => {
       status: 'placed',
       payment_method: 'cash',
       payment_status: 'pending',
-      currency: 'USD',
+      currency: 'PKR',
       delivery_instructions: 'Ring the bell',
       contact_name: 'Casey Customer',
       commission_bps: 1500,

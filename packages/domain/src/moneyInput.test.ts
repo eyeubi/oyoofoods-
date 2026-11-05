@@ -24,5 +24,8 @@ describe('money input', () => {
       expect(parseMoneyInput(formatMoneyInput(v, 'USD'), 'USD')).toBe(v);
     }
     expect(formatMoneyInput(5, 'USD')).toBe('0.05');
+    expect(formatMoneyInput(119900, 'PKR')).toBe('1199');
+    expect(formatMoneyInput(119950, 'PKR')).toBe('1199.50');
+    expect(parseMoneyInput('1,199', 'PKR')).toBe(119900);
   });
 });

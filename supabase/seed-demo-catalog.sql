@@ -7,11 +7,11 @@
 insert into public.service_areas (id, name, city, center_lat, center_lng, radius_meters, base_fee, per_km_fee,
                                   included_meters, max_distance_meters, free_delivery_threshold)
 values ('b0000000-0000-4000-8000-000000000001', 'Demo City Central', 'Demo City', 24.8607, 67.0011,
-        20000, 199, 49, 2000, 12000, 5000)
+        20000, 19900, 4900, 2000, 12000, 500000)
 on conflict (id) do nothing;
 
-update public.platform_settings set currency = 'USD', tax_bps = 800, service_fee = 49,
-       default_commission_bps = 1500, rider_base_fee = 250;
+update public.platform_settings set currency = 'PKR', tax_bps = 800, service_fee = 4900,
+       default_commission_bps = 1500, rider_base_fee = 25000;
 
 insert into public.store_categories (id, name, slug, icon, sort_order) values
   ('c0000000-0000-4000-8000-000000000001', 'Burgers', 'burgers', 'hamburger', 1),
@@ -57,32 +57,32 @@ on conflict do nothing;
 
 insert into public.products (id, store_id, category_id, name, description, price, sort_order, is_available) values
   ('f0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000001',
-   'Classic Smash Burger', 'Two smashed beef patties, cheddar, pickles, house sauce.', 899, 1, true),
+   'Classic Smash Burger', 'Two smashed beef patties, cheddar, pickles, house sauce.', 89900, 1, true),
   ('f0000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000001',
-   'Crispy Chicken Burger', 'Buttermilk fried chicken, slaw, chilli mayo.', 849, 2, true),
+   'Crispy Chicken Burger', 'Buttermilk fried chicken, slaw, chilli mayo.', 84900, 2, true),
   ('f0000000-0000-4000-8000-000000000003', 'd0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000002',
-   'Loaded Fries', 'Fries with cheese sauce and jalapeños.', 499, 1, true),
+   'Loaded Fries', 'Fries with cheese sauce and jalapeños.', 49900, 1, true),
   ('f0000000-0000-4000-8000-000000000004', 'd0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000003',
-   'Fresh Lemonade', 'Made to order.', 299, 1, true),
+   'Fresh Lemonade', 'Made to order.', 29900, 1, true),
   ('f0000000-0000-4000-8000-000000000005', 'd0000000-0000-4000-8000-000000000002', 'e0000000-0000-4000-8000-000000000004',
-   'Chicken Biryani', 'Fragrant basmati rice layered with spiced chicken.', 1199, 1, true),
+   'Chicken Biryani', 'Fragrant basmati rice layered with spiced chicken.', 119900, 1, true),
   ('f0000000-0000-4000-8000-000000000006', 'd0000000-0000-4000-8000-000000000002', 'e0000000-0000-4000-8000-000000000004',
-   'Daal Makhani', 'Black lentils simmered overnight with butter and cream.', 799, 2, true),
+   'Daal Makhani', 'Black lentils simmered overnight with butter and cream.', 79900, 2, true),
   ('f0000000-0000-4000-8000-000000000007', 'd0000000-0000-4000-8000-000000000002', 'e0000000-0000-4000-8000-000000000005',
-   'Garlic Naan', 'Tandoor-baked with garlic butter.', 199, 1, true),
+   'Garlic Naan', 'Tandoor-baked with garlic butter.', 19900, 1, true),
   ('f0000000-0000-4000-8000-000000000008', 'd0000000-0000-4000-8000-000000000002', 'e0000000-0000-4000-8000-000000000004',
-   'Lamb Karahi (sold out)', 'Seasonal — currently unavailable.', 1599, 3, false),
+   'Lamb Karahi (sold out)', 'Seasonal — currently unavailable.', 159900, 3, false),
   ('f0000000-0000-4000-8000-000000000009', 'd0000000-0000-4000-8000-000000000003', 'e0000000-0000-4000-8000-000000000006',
-   'Margherita', 'Tomato, fior di latte, basil.', 1099, 1, true),
+   'Margherita', 'Tomato, fior di latte, basil.', 109900, 1, true),
   ('f0000000-0000-4000-8000-000000000010', 'd0000000-0000-4000-8000-000000000003', 'e0000000-0000-4000-8000-000000000006',
-   'Pepperoni', 'Tomato, mozzarella, pepperoni.', 1299, 2, true)
+   'Pepperoni', 'Tomato, mozzarella, pepperoni.', 129900, 2, true)
 on conflict (id) do nothing;
 
 insert into public.product_variants (product_id, name, price, sort_order) values
-  ('f0000000-0000-4000-8000-000000000009', 'Medium (10")', 1099, 1),
-  ('f0000000-0000-4000-8000-000000000009', 'Large (14")', 1499, 2),
-  ('f0000000-0000-4000-8000-000000000010', 'Medium (10")', 1299, 1),
-  ('f0000000-0000-4000-8000-000000000010', 'Large (14")', 1749, 2)
+  ('f0000000-0000-4000-8000-000000000009', 'Medium (10")', 109900, 1),
+  ('f0000000-0000-4000-8000-000000000009', 'Large (14")', 149900, 2),
+  ('f0000000-0000-4000-8000-000000000010', 'Medium (10")', 129900, 1),
+  ('f0000000-0000-4000-8000-000000000010', 'Large (14")', 174900, 2)
 on conflict do nothing;
 
 insert into public.product_addon_groups (id, product_id, name, min_select, max_select, sort_order) values
@@ -91,14 +91,14 @@ insert into public.product_addon_groups (id, product_id, name, min_select, max_s
 on conflict do nothing;
 
 insert into public.product_addons (group_id, name, price, sort_order) values
-  ('aa000000-0000-4000-8000-000000000001', 'Extra cheese', 99, 1),
-  ('aa000000-0000-4000-8000-000000000001', 'Bacon', 149, 2),
-  ('aa000000-0000-4000-8000-000000000001', 'Fried egg', 99, 3),
+  ('aa000000-0000-4000-8000-000000000001', 'Extra cheese', 9900, 1),
+  ('aa000000-0000-4000-8000-000000000001', 'Bacon', 14900, 2),
+  ('aa000000-0000-4000-8000-000000000001', 'Fried egg', 9900, 3),
   ('aa000000-0000-4000-8000-000000000002', 'Mild', 0, 1),
   ('aa000000-0000-4000-8000-000000000002', 'Medium', 0, 2),
   ('aa000000-0000-4000-8000-000000000002', 'Hot', 0, 3)
 on conflict do nothing;
 
 insert into public.promo_codes (code, description, discount_type, value, max_discount, min_subtotal, per_user_limit)
-values ('WELCOME10', '10% off your first order (max 3.00)', 'percent', 1000, 300, 1000, 1)
+values ('WELCOME10', '10% off your first order (max Rs 300)', 'percent', 1000, 30000, 100000, 1)
 on conflict (code) do nothing;

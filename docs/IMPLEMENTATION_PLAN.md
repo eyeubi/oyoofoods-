@@ -14,27 +14,27 @@ Last updated: 2026-10-30 (end of Phase 3)
 
 ## Decisions taken (change via a documented decision, not ad hoc)
 
-| Topic                    | Decision                                                                                                 | Where                                   |
-| ------------------------ | -------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Monorepo                 | pnpm workspaces + Turborepo; shared packages consumed as TypeScript source                               | `pnpm-workspace.yaml`, `turbo.json`     |
-| Money                    | Integer minor units (`bigint` in SQL, safe integers in TS); half-up rounding via `apply_bps`             | `@oyoo/domain`, `*_foundation.sql`      |
-| Currency                 | Single platform currency in `platform_settings.currency` (default `USD` until a launch market is chosen) | `platform_settings`                     |
-| Tax                      | `tax_bps` applied to (subtotal − discount); fees untaxed                                                 | `calculateOrderTotals`                  |
-| Commission               | `default_commission_bps` (15%) with per-store admin-only override; charged on (subtotal − discount)      | `store_commission_overrides`            |
-| Order state              | Explicit transition table enforced in SQL; payment and delivery states are separate enums                | `order_status_transitions`              |
-| Customer cancellation    | Only in `placed` (or `pending_payment`), within `customer_cancel_window_seconds` (120 s)                 | `customer_cancel_order`                 |
-| Dispatch policy          | One live assignment per order; one active delivery per rider                                             | unique partial indexes                  |
-| Opening hours            | Store-local timezone; a store with no hours rows is open whenever `is_open` is on                        | `is_store_open`                         |
-| Rider location           | Latest position only, no history retained                                                                | `rider_locations`                       |
-| Service areas            | Circles (center + radius) carrying the delivery-fee rule; PostGIS not required                           | `service_areas`                         |
-| Session storage (mobile) | Supabase session chunked into Expo SecureStore (Keychain/Keystore)                                       | `packages/ui/src/auth/secureStorage.ts` |
-| Admin auth               | `@supabase/ssr` cookies; `requireAdmin()` in every page/action; proxy only refreshes sessions            | `apps/admin/src/lib/auth.ts`            |
+| Topic                    | Decision                                                                                                                          | Where                                   |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Monorepo                 | pnpm workspaces + Turborepo; shared packages consumed as TypeScript source                                                        | `pnpm-workspace.yaml`, `turbo.json`     |
+| Money                    | Integer minor units (`bigint` in SQL, safe integers in TS); half-up rounding via `apply_bps`                                      | `@oyoo/domain`, `*_foundation.sql`      |
+| Currency                 | Pakistan launch: PKR, stored in paisa (minor units), shown as whole rupees ("Rs 1,199"); migration 022 converted earlier USD data | `platform_settings`                     |
+| Tax                      | `tax_bps` applied to (subtotal − discount); fees untaxed                                                                          | `calculateOrderTotals`                  |
+| Commission               | `default_commission_bps` (15%) with per-store admin-only override; charged on (subtotal − discount)                               | `store_commission_overrides`            |
+| Order state              | Explicit transition table enforced in SQL; payment and delivery states are separate enums                                         | `order_status_transitions`              |
+| Customer cancellation    | Only in `placed` (or `pending_payment`), within `customer_cancel_window_seconds` (120 s)                                          | `customer_cancel_order`                 |
+| Dispatch policy          | One live assignment per order; one active delivery per rider                                                                      | unique partial indexes                  |
+| Opening hours            | Store-local timezone; a store with no hours rows is open whenever `is_open` is on                                                 | `is_store_open`                         |
+| Rider location           | Latest position only, no history retained                                                                                         | `rider_locations`                       |
+| Service areas            | Circles (center + radius) carrying the delivery-fee rule; PostGIS not required                                                    | `service_areas`                         |
+| Session storage (mobile) | Supabase session chunked into Expo SecureStore (Keychain/Keystore)                                                                | `packages/ui/src/auth/secureStorage.ts` |
+| Admin auth               | `@supabase/ssr` cookies; `requireAdmin()` in every page/action; proxy only refreshes sessions                                     | `apps/admin/src/lib/auth.ts`            |
 
 ## Open business decisions (needed before the phases noted)
 
-1. **Launch country and currency** — determines payment gateway, tax rules, SMS/OTP provider and maps pricing (Phase 2 checkout display, Phase 6).
+1. ~~**Launch country and currency**~~ — decided: Pakistan, PKR (2026-11-05). Tax rate (`tax_bps`, currently 8%) still needs confirming for the province.
 2. **Online payment provider** for that country (Phase 6). COD works without one.
-3. **Rider pay model** — implemented as `rider_base_fee` + `rider_per_km_fee` × store-to-customer distance (dev project: $2.50 flat, per-km 0). Incentives, tips and peak pay are undecided.
+3. **Rider pay model** — implemented as `rider_base_fee` + `rider_per_km_fee` × store-to-customer distance (dev project: Rs 250 flat, per-km 0). Incentives, tips and peak pay are undecided.
 4. **Merchant payout schedule** (weekly/bi-weekly) and minimum payout (Phase 5).
 5. **Apple/Google developer accounts** and final bundle IDs (`com.oyoofoods.*` are placeholders) (Phase 7).
 

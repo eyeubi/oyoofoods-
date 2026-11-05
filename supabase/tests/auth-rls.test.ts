@@ -496,7 +496,9 @@ describe('suspension and admin operations', () => {
     const logs = await queryAs(
       db,
       admin,
-      `select 1 from public.audit_logs where action = 'platform_settings.update'`,
+      // Migrations can also update settings (e.g. the PKR switch); count only this admin's change.
+      `select 1 from public.audit_logs where action = 'platform_settings.update' and actor_id = $1`,
+      [admin],
     );
     expect(logs).toHaveLength(1);
   });

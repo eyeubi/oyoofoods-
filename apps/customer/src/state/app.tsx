@@ -135,7 +135,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       onboarded,
       completeOnboarding,
       settings,
-      currency: settings?.currency ?? 'USD',
+      currency: settings?.currency ?? 'PKR',
       addresses,
       refreshAddresses,
       deliveryPoint,

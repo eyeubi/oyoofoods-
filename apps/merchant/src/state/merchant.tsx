@@ -31,7 +31,7 @@ export function MerchantProvider({ children }: { children: ReactNode }) {
   const userId = session?.user.id;
   const [stores, setStores] = useState<MerchantStore[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState('PKR');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 

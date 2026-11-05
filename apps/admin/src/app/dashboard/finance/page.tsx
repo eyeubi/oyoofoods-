@@ -50,7 +50,7 @@ export default async function FinancePage({
   const params = await searchParams;
   const tab: Tab = params.tab && params.tab in TABS ? (params.tab as Tab) : 'merchant';
   const { data: settings } = await supabase.from('platform_settings').select('currency').single();
-  const currency = (settings?.currency as string | undefined) ?? 'USD';
+  const currency = (settings?.currency as string | undefined) ?? 'PKR';
   const period = lastWeek();
 
   return (

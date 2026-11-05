@@ -28,7 +28,7 @@ export default async function AreasPage() {
     supabase.from('service_areas').select('*').order('name'),
     supabase.from('stores').select('service_area_id').eq('status', 'approved'),
   ]);
-  const currency = (settings?.currency as string | undefined) ?? 'USD';
+  const currency = (settings?.currency as string | undefined) ?? 'PKR';
   const areas = (data ?? []) as Area[];
   const storeCount = new Map<string, number>();
   for (const s of stores ?? []) {

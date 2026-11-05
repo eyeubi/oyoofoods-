@@ -1,5 +1,5 @@
 import type { MinorUnits } from '@oyoo/types';
-import { minorDigits } from './money';
+import { minorDigits, showsWholeUnits } from './money';
 
 /**
  * Parses a price typed by a person ("12", "12.5", "1,250.00") into integer minor units using
@@ -20,6 +20,7 @@ export function parseMoneyInput(text: string, currency: string): MinorUnits | nu
 export function formatMoneyInput(amount: MinorUnits, currency: string): string {
   const digits = minorDigits(currency);
   if (digits === 0) return String(amount);
+  if (showsWholeUnits(amount, currency)) return String(amount / 10 ** digits);
   const s = String(amount).padStart(digits + 1, '0');
   return `${s.slice(0, -digits)}.${s.slice(-digits)}`;
 }
