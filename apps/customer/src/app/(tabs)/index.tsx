@@ -15,7 +15,6 @@ import {
   AppText,
   Button,
   Card,
-  Chip,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -25,6 +24,7 @@ import {
   useT,
 } from '@oyoo/ui';
 import { CartBar } from '@/components/CartBar';
+import { CategoryTile } from '@/components/CategoryTile';
 import { HomeBanners } from '@/components/HomeBanners';
 import { useAppState } from '@/state/app';
 import { useFavorites } from '@/state/favorites';
@@ -165,9 +165,9 @@ export default function Home() {
                 contentContainerStyle={styles.chips}
               >
                 {categories.map((c) => (
-                  <Chip
+                  <CategoryTile
                     key={c.id}
-                    label={c.name}
+                    category={c}
                     onPress={() =>
                       router.push({ pathname: '/search', params: { category: c.slug } })
                     }
