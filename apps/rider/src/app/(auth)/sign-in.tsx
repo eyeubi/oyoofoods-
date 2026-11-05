@@ -1,5 +1,6 @@
-import { SignInScreen } from '@oyoo/ui';
+import { SignInScreen, useT } from '@oyoo/ui';
 
 export default function SignIn() {
-  return <SignInScreen appLabel="Rider" />;
+  const t = useT();
+  return <SignInScreen appLabel={t('app.label')} />;
 }

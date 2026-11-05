@@ -22,21 +22,29 @@ import {
   Screen,
   TextField,
   useAuth,
+  useT,
 } from '@oyoo/ui';
+import { EN, type RiderKey } from '@/i18n/en';
 import { deliveryStage } from '@/components/stage';
 import { callPhone, formatDistance, openDirections } from '@/lib/links';
 import { useRider } from '@/state/rider';
 
-const RELEASE_REASONS = ['Vehicle problem', 'Restaurant closed', 'Wait is too long', 'Emergency'];
-const FAIL_REASONS = [
-  'Customer not reachable',
-  'Wrong address',
-  'Customer refused the order',
-  'Unsafe location',
+const RELEASE_REASONS: RiderKey[] = [
+  'reason.vehicle',
+  'reason.storeClosed',
+  'reason.longWait',
+  'reason.emergency',
+];
+const FAIL_REASONS: RiderKey[] = [
+  'reason.unreachable',
+  'reason.wrongAddress',
+  'reason.refused',
+  'reason.unsafe',
 ];
 
 export default function Delivery() {
   const { work, error } = useRider();
+  const t = useT();
   const [done, setDone] = useState<string | null>(null);
   const active = work?.active ?? null;
 
@@ -44,9 +52,9 @@ export default function Delivery() {
     return (
       <Screen>
         <EmptyState
-          title="Delivered!"
-          message={`Great job. ${done} is complete and your earnings have been added.`}
-          actionLabel="Back to deliveries"
+          title={t('delivery.delivered')}
+          message={t('delivery.deliveredBody', { number: done })}
+          actionLabel={t('delivery.backToList')}
           onAction={() => router.back()}
         />
       </Screen>
@@ -57,9 +65,9 @@ export default function Delivery() {
       <Screen>
         {error ? <Alert tone="error" message={error} /> : null}
         <EmptyState
-          title="No active delivery"
-          message="This delivery was completed, cancelled or reassigned."
-          actionLabel="Back to deliveries"
+          title={t('delivery.noneActive')}
+          message={t('delivery.noneActiveBody')}
+          actionLabel={t('delivery.backToList')}
           onAction={() => router.back()}
         />
       </Screen>
@@ -77,6 +85,7 @@ function ActiveDeliveryView({
 }) {
   const { client } = useAuth();
   const { apply, error, clearError, refreshWork } = useRider();
+  const t = useT();
   const [busy, setBusy] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -96,7 +105,7 @@ function ActiveDeliveryView({
 
   async function submitCode() {
     if (!/^\d{4}$/.test(code.trim())) {
-      setCodeError('Enter the 4-digit code');
+      setCodeError(t('delivery.enterCode'));
       return;
     }
     setBusy('complete');
@@ -109,7 +118,7 @@ function ActiveDeliveryView({
     }
     if (!r.data.ok) {
       setCodeError(
-        `${r.data.error ?? 'Wrong code.'}${r.data.attempts_left > 0 ? ` ${r.data.attempts_left} attempts left.` : ''}`,
+        `${r.data.error ?? t('delivery.wrongCode')}${r.data.attempts_left > 0 ? ` ${t('delivery.attemptsLeft', { count: r.data.attempts_left })}` : ''}`,
       );
       setCode('');
       return;
@@ -120,7 +129,9 @@ function ActiveDeliveryView({
 
   async function reportProblem() {
     if (!reason.trim()) return;
-    await step(pickedUp ? 'failed' : 'release', reason.trim());
+    // A preset reason goes to support and the admin dashboard in English, whatever the app language.
+    const preset = [...RELEASE_REASONS, ...FAIL_REASONS].find((r) => t(r) === reason);
+    await step(pickedUp ? 'failed' : 'release', preset ? EN[preset] : reason.trim());
     setProblem(false);
     setReason('');
   }
@@ -130,30 +141,33 @@ function ActiveDeliveryView({
       {error ? (
         <View>
           <Alert tone="error" message={error} />
-          <Button title="Dismiss" variant="ghost" onPress={clearError} />
+          <Button title={t('common.dismiss')} variant="ghost" onPress={clearError} />
         </View>
       ) : null}
 
       <Card style={styles.stageCard}>
         <AppText variant="small" muted>
-          {order.order_number} · You earn {formatMoney(active.rider_fee, currency)}
+          {t('delivery.youEarn', {
+            number: order.order_number,
+            amount: formatMoney(active.rider_fee, currency),
+          })}
         </AppText>
-        <AppText variant="h2">{stage.title}</AppText>
-        <AppText muted>{stage.hint}</AppText>
+        <AppText variant="h2">{t(stage.title)}</AppText>
+        <AppText muted>{t(stage.hint)}</AppText>
         <Progress pickedUp={pickedUp} onTheWay={order.status === 'on_the_way'} />
       </Card>
 
       {order.cash_to_collect > 0 ? (
         <Alert
           tone="warning"
-          message={`Cash order: collect ${formatMoney(order.cash_to_collect, currency)} from the customer.`}
+          message={t('offer.cashOrder', { amount: formatMoney(order.cash_to_collect, currency) })}
         />
       ) : (
-        <Alert tone="info" message="Paid online. Do not collect any money." />
+        <Alert tone="info" message={t('delivery.paidOnline')} />
       )}
 
       <PlaceCard
-        label="PICKUP"
+        label={t('delivery.pickup')}
         icon="storefront-outline"
         title={active.store.name}
         address={`${active.store.address_line}, ${active.store.city}`}
@@ -162,9 +176,9 @@ function ActiveDeliveryView({
         highlighted={stage.leg === 'pickup'}
       />
       <PlaceCard
-        label="DROP-OFF"
+        label={t('delivery.dropoff')}
         icon="home-outline"
-        title={order.contact_name ?? 'Customer'}
+        title={order.contact_name ?? t('delivery.customer')}
         address={`${order.delivery_address_line}, ${order.delivery_city} · ${formatDistance(order.distance_meters)}`}
         note={order.delivery_instructions}
         phone={order.contact_phone}
@@ -173,7 +187,7 @@ function ActiveDeliveryView({
       />
 
       <Card>
-        <AppText variant="h3">Items</AppText>
+        <AppText variant="h3">{t('delivery.items')}</AppText>
         {order.items.map((item, i) => (
           <View key={i}>
             <AppText>
@@ -194,24 +208,24 @@ function ActiveDeliveryView({
         <Card>
           {active.status !== 'arrived_at_customer' ? (
             <Button
-              title="I've arrived"
+              title={t('delivery.arrived')}
               variant="secondary"
               onPress={() => void step('arrived_at_customer')}
               loading={busy === 'arrived_at_customer'}
             />
           ) : null}
           <TextField
-            label="Delivery code from the customer"
+            label={t('delivery.codeLabel')}
             value={code}
-            onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 4))}
+            onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 4))}
             keyboardType="number-pad"
             maxLength={4}
             error={codeError}
-            placeholder="4 digits"
+            placeholder={t('delivery.codePlaceholder')}
             testID="delivery-code"
           />
           <Button
-            title="Complete delivery"
+            title={t('delivery.complete')}
             onPress={() => void submitCode()}
             loading={busy === 'complete'}
             testID="complete-delivery"
@@ -219,49 +233,57 @@ function ActiveDeliveryView({
         </Card>
       ) : order.status === 'picked_up' ? (
         <Button
-          title="Start delivery"
+          title={t('delivery.startTrip')}
           onPress={() => void step('on_the_way')}
           loading={busy === 'on_the_way'}
         />
       ) : order.status === 'ready_for_pickup' ? (
         <Button
-          title="Confirm pickup"
+          title={t('delivery.confirmPickup')}
           onPress={() => void step('picked_up')}
           loading={busy === 'picked_up'}
         />
       ) : active.status === 'accepted' ? (
         <Button
-          title="I've arrived at the restaurant"
+          title={t('delivery.arrivedAtStore')}
           onPress={() => void step('arrived_at_store')}
           loading={busy === 'arrived_at_store'}
         />
       ) : (
-        <Alert tone="info" message="The restaurant is preparing the order." />
+        <Alert tone="info" message={t('delivery.preparing')} />
       )}
 
       {problem ? (
         <Card>
           <AppText variant="h3">
-            {pickedUp ? 'Report a problem' : "Can't do this delivery?"}
+            {pickedUp ? t('delivery.reportProblem') : t('delivery.cantDo')}
           </AppText>
           <AppText variant="caption" muted>
-            {pickedUp
-              ? 'Only report a failed delivery after trying to reach the customer. Support will follow up.'
-              : 'The order will be offered to another rider.'}
+            {pickedUp ? t('delivery.failHint') : t('delivery.releaseHint')}
           </AppText>
           <View style={styles.chips}>
             {(pickedUp ? FAIL_REASONS : RELEASE_REASONS).map((r) => (
-              <Chip key={r} label={r} selected={reason === r} onPress={() => setReason(r)} />
+              <Chip
+                key={r}
+                label={t(r)}
+                selected={reason === t(r)}
+                onPress={() => setReason(t(r))}
+              />
             ))}
           </View>
-          <TextField label="Reason" value={reason} onChangeText={setReason} maxLength={200} />
+          <TextField
+            label={t('delivery.reason')}
+            value={reason}
+            onChangeText={setReason}
+            maxLength={200}
+          />
           <Row gap="md">
             <View style={{ flex: 1 }}>
-              <Button title="Back" variant="ghost" onPress={() => setProblem(false)} />
+              <Button title={t('common.back')} variant="ghost" onPress={() => setProblem(false)} />
             </View>
             <View style={{ flex: 1 }}>
               <Button
-                title={pickedUp ? 'Report' : 'Release'}
+                title={pickedUp ? t('delivery.report') : t('delivery.release')}
                 variant="danger"
                 disabled={!reason.trim()}
                 loading={busy === 'failed' || busy === 'release'}
@@ -272,7 +294,7 @@ function ActiveDeliveryView({
         </Card>
       ) : (
         <Button
-          title={pickedUp ? 'Report a problem' : "Can't do this delivery"}
+          title={pickedUp ? t('delivery.reportProblem') : t('delivery.cantDoButton')}
           variant="ghost"
           onPress={() => setProblem(true)}
         />
@@ -282,10 +304,11 @@ function ActiveDeliveryView({
 }
 
 function Progress({ pickedUp, onTheWay }: { pickedUp: boolean; onTheWay: boolean }) {
+  const t = useT();
   const steps = [
-    { label: 'Pickup', done: pickedUp },
-    { label: 'On the way', done: onTheWay },
-    { label: 'Delivered', done: false },
+    { label: t('progress.pickup'), done: pickedUp },
+    { label: t('progress.onTheWay'), done: onTheWay },
+    { label: t('progress.delivered'), done: false },
   ];
   return (
     <View style={styles.progress} accessibilityRole="progressbar">
@@ -325,6 +348,7 @@ function PlaceCard({
   onNavigate: () => void;
   highlighted: boolean;
 }) {
+  const t = useT();
   return (
     <Card style={highlighted ? styles.highlighted : undefined}>
       <AppText variant="small" muted>
@@ -339,15 +363,19 @@ function PlaceCard({
           </AppText>
         </View>
       </Row>
-      {note ? <Alert tone="info" message={`Note: ${note}`} /> : null}
+      {note ? <Alert tone="info" message={t('delivery.note', { note })} /> : null}
       <Divider />
       <Row gap="md">
         <View style={{ flex: 1 }}>
-          <Button title="Directions" variant="secondary" onPress={onNavigate} />
+          <Button title={t('delivery.directions')} variant="secondary" onPress={onNavigate} />
         </View>
         {phone ? (
           <View style={{ flex: 1 }}>
-            <Button title="Call" variant="secondary" onPress={() => callPhone(phone)} />
+            <Button
+              title={t('delivery.call')}
+              variant="secondary"
+              onPress={() => callPhone(phone)}
+            />
           </View>
         ) : null}
       </Row>

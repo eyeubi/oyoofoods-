@@ -6,6 +6,7 @@ import { Logo } from '../components/Logo';
 import { AppText } from '../components/AppText';
 import { ErrorState, LoadingState } from '../components/States';
 import { useAuth } from './AuthProvider';
+import { useT } from '../i18n/I18nProvider';
 
 /**
  * Shows the app only to accounts holding `role` with an active status.
@@ -22,15 +23,15 @@ export function AccessGate({
   onMissingRole?: { label: string; run: () => Promise<void> };
 }) {
   const { access, accessError, refreshAccess, signOut } = useAuth();
+  const t = useT();
 
   if (accessError) return <ErrorState message={accessError} onRetry={refreshAccess} />;
-  if (!access) return <LoadingState label="Checking your account…" />;
+  if (!access) return <LoadingState label={t('access.checking')} />;
 
   if (access.status !== 'active') {
     return (
-      <Blocked title="Account unavailable" signOut={signOut}>
-        This account has been {access.status}. Please contact Oyoo Foods support if you believe this
-        is a mistake.
+      <Blocked title={t('access.unavailable')} signOut={signOut}>
+        {t('access.unavailableBody', { status: t(`access.status.${access.status}`) })}
       </Blocked>
     );
   }
@@ -38,7 +39,7 @@ export function AccessGate({
   if (!access.roles.includes(role)) {
     return (
       <Blocked
-        title="Wrong app for this account"
+        title={t('access.wrongApp')}
         signOut={signOut}
         action={
           onMissingRole ? (
@@ -52,10 +53,8 @@ export function AccessGate({
           ) : null
         }
       >
-        This account isn&apos;t registered as a {role}.
-        {onMissingRole
-          ? ''
-          : ' Sign in with a different account or download the matching Oyoo Foods app.'}
+        {t(`access.notRegistered.${role}`)}
+        {onMissingRole ? '' : ` ${t('access.otherApp')}`}
       </Blocked>
     );
   }
@@ -74,13 +73,14 @@ function Blocked({
   signOut: () => Promise<void>;
   action?: ReactNode;
 }) {
+  const t = useT();
   return (
     <Screen>
       <Logo size={56} />
       <AppText variant="h2">{title}</AppText>
       <AppText muted>{children}</AppText>
       {action}
-      <Button title="Sign out" variant="secondary" onPress={signOut} />
+      <Button title={t('common.signOut')} variant="secondary" onPress={signOut} />
     </Screen>
   );
 }

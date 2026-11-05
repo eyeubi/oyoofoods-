@@ -14,12 +14,14 @@ import {
   LoadingState,
   Row,
   useAuth,
+  useT,
 } from '@oyoo/ui';
 import { useCurrentStore } from '@/state/merchant';
 
 export default function MenuTab() {
   const { client } = useAuth();
   const { store, currency, canEditMenu } = useCurrentStore();
+  const t = useT();
   const [menu, setMenu] = useState<StoreDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -92,31 +94,23 @@ export default function MenuTab() {
           {canEditMenu ? (
             <Row>
               <Button
-                title="Add item"
+                title={t('menu.addItem')}
                 fullWidth={false}
                 onPress={() => router.push('/menu/product')}
               />
               <Button
-                title="Categories"
+                title={t('menu.categories')}
                 variant="secondary"
                 fullWidth={false}
                 onPress={() => router.push('/menu/categories')}
               />
             </Row>
           ) : (
-            <Alert
-              tone="info"
-              message="Staff accounts can view the menu. Ask the store owner or a manager to change items or availability."
-            />
+            <Alert tone="info" message={t('menu.staffNote')} />
           )}
         </View>
       }
-      ListEmptyComponent={
-        <EmptyState
-          title="Your menu is empty"
-          message="Add your first dish to start receiving orders."
-        />
-      }
+      ListEmptyComponent={<EmptyState title={t('menu.empty')} message={t('menu.emptyBody')} />}
       renderSectionHeader={({ section }) => (
         <AppText variant="h3" style={styles.section} accessibilityRole="header">
           {section.title}
@@ -129,7 +123,7 @@ export default function MenuTab() {
             disabled={!canEditMenu}
             onPress={() => router.push({ pathname: '/menu/product', params: { id: item.id } })}
             accessibilityRole="button"
-            accessibilityLabel={`Edit ${item.name}`}
+            accessibilityLabel={t('menu.editA11y', { name: item.name })}
           >
             {item.image_url ? (
               <Image source={item.image_url} style={styles.thumb} contentFit="cover" />
@@ -138,15 +132,21 @@ export default function MenuTab() {
               <AppText variant="bodyStrong">{item.name}</AppText>
               <AppText variant="caption" muted>
                 {formatMoney(item.price, currency)}
-                {item.variants.length ? ` · ${item.variants.length} options` : ''}
-                {item.addon_groups.length ? ` · ${item.addon_groups.length} extras groups` : ''}
-                {item.stock_quantity !== null ? ` · ${item.stock_quantity} in stock` : ''}
+                {item.variants.length
+                  ? ` · ${t('menu.optionsCount', { count: item.variants.length })}`
+                  : ''}
+                {item.addon_groups.length
+                  ? ` · ${t('menu.extrasCount', { count: item.addon_groups.length })}`
+                  : ''}
+                {item.stock_quantity !== null
+                  ? ` · ${t('menu.stockCount', { count: item.stock_quantity })}`
+                  : ''}
               </AppText>
             </View>
           </Pressable>
           <View style={styles.toggle}>
             <AppText variant="small" muted>
-              {item.is_available ? 'In stock' : 'Sold out'}
+              {item.is_available ? t('menu.inStock') : t('menu.soldOut')}
             </AppText>
             <Switch
               value={item.is_available}
@@ -154,7 +154,7 @@ export default function MenuTab() {
               disabled={!canEditMenu}
               trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
               thumbColor={theme.colors.surface}
-              accessibilityLabel={`${item.name} available`}
+              accessibilityLabel={t('menu.availableA11y', { name: item.name })}
             />
           </View>
         </View>

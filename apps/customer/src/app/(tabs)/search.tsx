@@ -19,21 +19,24 @@ import {
   StoreCard,
   TextField,
   useAuth,
+  useT,
 } from '@oyoo/ui';
 import { CartBar } from '@/components/CartBar';
 import { useAppState } from '@/state/app';
+import { placeLabel } from '@/i18n/helpers';
 
-const SORTS: Array<{ value: StoreSort; label: string; needsLocation?: boolean }> = [
-  { value: 'recommended', label: 'Recommended' },
-  { value: 'rating', label: 'Top rated' },
-  { value: 'distance', label: 'Nearest', needsLocation: true },
-  { value: 'delivery_time', label: 'Fastest' },
+const SORTS: Array<{ value: StoreSort; needsLocation?: boolean }> = [
+  { value: 'recommended' },
+  { value: 'rating' },
+  { value: 'distance', needsLocation: true },
+  { value: 'delivery_time' },
 ];
 
 export default function Search() {
   const params = useLocalSearchParams<{ category?: string }>();
   const { client } = useAuth();
   const { deliveryPoint, currency } = useAppState();
+  const t = useT();
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
   const [category, setCategory] = useState<string | null>(params.category ?? null);
@@ -53,8 +56,8 @@ export default function Search() {
   }, [client]);
 
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(query), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDebounced(query), 300);
+    return () => clearTimeout(timer);
   }, [query]);
 
   useEffect(() => {
@@ -92,10 +95,10 @@ export default function Search() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.controls}>
         <TextField
-          label="Search"
+          label={t('search.label')}
           value={query}
           onChangeText={setQuery}
-          placeholder="Restaurants or dishes"
+          placeholder={t('search.placeholder')}
           returnKeyType="search"
           autoCorrect={false}
         />
@@ -104,11 +107,15 @@ export default function Search() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.chips}
         >
-          <Chip label="Open now" selected={openOnly} onPress={() => setOpenOnly(!openOnly)} />
+          <Chip
+            label={t('search.openNow')}
+            selected={openOnly}
+            onPress={() => setOpenOnly(!openOnly)}
+          />
           {SORTS.filter((s) => !s.needsLocation || deliveryPoint).map((s) => (
             <Chip
               key={s.value}
-              label={s.label}
+              label={t(`search.sort.${s.value}`)}
               selected={sort === s.value}
               onPress={() => setSort(s.value)}
             />
@@ -120,7 +127,7 @@ export default function Search() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.chips}
           >
-            <Chip label="All" selected={!category} onPress={() => setCategory(null)} />
+            <Chip label={t('search.all')} selected={!category} onPress={() => setCategory(null)} />
             {categories.map((c) => (
               <Chip
                 key={c.id}
@@ -135,7 +142,7 @@ export default function Search() {
       {error ? (
         <ErrorState message={error} onRetry={() => setAttempt((n) => n + 1)} />
       ) : !shown ? (
-        <LoadingState label="Searching…" />
+        <LoadingState label={t('search.searching')} />
       ) : (
         <FlatList
           data={shown}
@@ -144,15 +151,13 @@ export default function Search() {
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
             <AppText variant="caption" muted>
-              {shown.length} {shown.length === 1 ? 'restaurant' : 'restaurants'}
-              {deliveryPoint ? ` delivering to ${deliveryPoint.label}` : ''}
+              {deliveryPoint
+                ? t('search.countAt', { count: shown.length, place: placeLabel(t, deliveryPoint) })
+                : t('search.count', { count: shown.length })}
             </AppText>
           }
           ListEmptyComponent={
-            <EmptyState
-              title="No matches"
-              message="Try a different dish, restaurant or category."
-            />
+            <EmptyState title={t('search.noMatches')} message={t('search.noMatchesBody')} />
           }
           renderItem={({ item }) => (
             <StoreCard

@@ -3,11 +3,13 @@ import { Alert as NativeAlert, FlatList, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { deleteAddress, setDefaultAddress } from '@oyoo/api-client';
 import { theme } from '@oyoo/theme';
-import { Alert, AppText, Badge, Button, EmptyState, useAuth } from '@oyoo/ui';
+import { Alert, AppText, Badge, Button, EmptyState, useAuth, useT } from '@oyoo/ui';
+import { addressLabel } from '@/i18n/helpers';
 import { useAppState } from '@/state/app';
 
 export default function Addresses() {
   const { client, session } = useAuth();
+  const t = useT();
   const { addresses, refreshAddresses, deliveryPoint, selectAddress } = useAppState();
   const [error, setError] = useState<string | null>(null);
 
@@ -19,18 +21,22 @@ export default function Addresses() {
   }
 
   function remove(id: string, label: string) {
-    NativeAlert.alert(`Delete "${label}"?`, 'Past orders keep their own copy of the address.', [
-      { text: 'Keep', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          const r = await deleteAddress(client, id);
-          if (!r.ok) setError(r.error);
-          await refreshAddresses();
+    NativeAlert.alert(
+      t('addresses.deleteTitle', { label: addressLabel(t, label) }),
+      t('addresses.deleteBody'),
+      [
+        { text: t('addresses.keep'), style: 'cancel' },
+        {
+          text: t('addresses.delete'),
+          style: 'destructive',
+          onPress: async () => {
+            const r = await deleteAddress(client, id);
+            if (!r.ok) setError(r.error);
+            await refreshAddresses();
+          },
         },
-      },
-    ]);
+      ],
+    );
   }
 
   return (
@@ -41,10 +47,7 @@ export default function Addresses() {
         contentContainerStyle={styles.list}
         ListHeaderComponent={error ? <Alert message={error} /> : undefined}
         ListEmptyComponent={
-          <EmptyState
-            title="No saved addresses"
-            message="Add an address to see restaurants that deliver to you."
-          />
+          <EmptyState title={t('addresses.empty')} message={t('addresses.emptyBody')} />
         }
         renderItem={({ item }) => {
           const selected = deliveryPoint?.addressId === item.id;
@@ -52,9 +55,9 @@ export default function Addresses() {
             <View style={[styles.card, selected && { borderColor: theme.colors.primary }]}>
               <View style={styles.titleRow}>
                 <AppText variant="bodyStrong" style={{ flex: 1 }}>
-                  {item.label}
+                  {addressLabel(t, item.label)}
                 </AppText>
-                {item.is_default ? <Badge label="Default" tone="brand" /> : null}
+                {item.is_default ? <Badge label={t('addresses.default')} tone="brand" /> : null}
               </View>
               <AppText muted>
                 {[item.line1, item.line2, item.city].filter(Boolean).join(', ')}
@@ -66,7 +69,7 @@ export default function Addresses() {
               ) : null}
               <View style={styles.actions}>
                 <Button
-                  title={selected ? 'Delivering here' : 'Deliver here'}
+                  title={selected ? t('addresses.deliveringHere') : t('addresses.deliverHere')}
                   fullWidth={false}
                   variant={selected ? 'primary' : 'secondary'}
                   disabled={selected}
@@ -77,14 +80,14 @@ export default function Addresses() {
                 />
                 {!item.is_default ? (
                   <Button
-                    title="Make default"
+                    title={t('addresses.makeDefault')}
                     variant="ghost"
                     fullWidth={false}
                     onPress={() => makeDefault(item.id)}
                   />
                 ) : null}
                 <Button
-                  title="Delete"
+                  title={t('addresses.delete')}
                   variant="ghost"
                   fullWidth={false}
                   onPress={() => remove(item.id, item.label)}
@@ -94,7 +97,7 @@ export default function Addresses() {
           );
         }}
         ListFooterComponent={
-          <Button title="Add new address" onPress={() => router.push('/addresses/new')} />
+          <Button title={t('addresses.addNew')} onPress={() => router.push('/addresses/new')} />
         }
       />
     </View>

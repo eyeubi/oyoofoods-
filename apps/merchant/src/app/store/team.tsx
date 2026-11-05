@@ -20,17 +20,14 @@ import {
   Screen,
   TextField,
   useAuth,
+  useT,
 } from '@oyoo/ui';
 import { useCurrentStore } from '@/state/merchant';
-
-const ROLE_HELP = {
-  manager: 'Can edit the menu, store settings and see sales.',
-  staff: 'Can see and process orders only.',
-} as const;
 
 export default function Team() {
   const { client, session } = useAuth();
   const { store } = useCurrentStore();
+  const t = useT();
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [invites, setInvites] = useState<StoreInvitation[]>([]);
   const [email, setEmail] = useState('');
@@ -55,7 +52,7 @@ export default function Team() {
   if (!isOwner) {
     return (
       <Screen>
-        <Alert tone="info" message="Only the store owner can manage the team." />
+        <Alert tone="info" message={t('team.ownerOnly')} />
       </Screen>
     );
   }
@@ -71,7 +68,7 @@ export default function Team() {
     }
     setMessage({
       tone: 'success',
-      text: `Invitation saved. Ask them to sign in to Oyoo Merchant with ${email.trim()} to accept it (valid 7 days).`,
+      text: t('team.invited', { email: email.trim() }),
     });
     setEmail('');
     await load();
@@ -79,12 +76,12 @@ export default function Team() {
 
   function confirmRemove(m: TeamMember) {
     NativeAlert.alert(
-      'Remove team member?',
-      `${m.full_name ?? m.email} will lose access to ${store.name}.`,
+      t('team.removeTitle'),
+      t('team.removeBody', { name: m.full_name ?? m.email ?? t('team.member'), store: store.name }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Remove',
+          text: t('common.remove'),
           style: 'destructive',
           onPress: async () => {
             const r = await updateTeamMember(client, {
@@ -104,9 +101,9 @@ export default function Team() {
     <Screen scroll>
       {message ? <Alert tone={message.tone} message={message.text} /> : null}
       <Card>
-        <AppText variant="h3">Invite someone</AppText>
+        <AppText variant="h3">{t('team.inviteTitle')}</AppText>
         <TextField
-          label="Email"
+          label={t('auth.email')}
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"
@@ -114,32 +111,40 @@ export default function Team() {
           autoCorrect={false}
         />
         <Row>
-          <Chip label="Staff" selected={role === 'staff'} onPress={() => setRole('staff')} />
-          <Chip label="Manager" selected={role === 'manager'} onPress={() => setRole('manager')} />
+          <Chip
+            label={t('role.staff')}
+            selected={role === 'staff'}
+            onPress={() => setRole('staff')}
+          />
+          <Chip
+            label={t('role.manager')}
+            selected={role === 'manager'}
+            onPress={() => setRole('manager')}
+          />
         </Row>
         <AppText variant="caption" muted>
-          {ROLE_HELP[role]}
+          {t(`team.help.${role}`)}
         </AppText>
         <Button
-          title="Send invitation"
+          title={t('team.send')}
           onPress={invite}
           loading={busy}
           disabled={!email.includes('@')}
         />
       </Card>
 
-      <AppText variant="h3">Team</AppText>
+      <AppText variant="h3">{t('nav.team')}</AppText>
       {members.map((m) => (
         <Card key={m.user_id}>
-          <AppText variant="bodyStrong">{m.full_name ?? m.email ?? 'Team member'}</AppText>
+          <AppText variant="bodyStrong">{m.full_name ?? m.email ?? t('team.member')}</AppText>
           <AppText variant="caption" muted>
             {m.email}
           </AppText>
-          <Badge label={m.role} tone={m.role === 'owner' ? 'brand' : 'neutral'} />
+          <Badge label={t(`role.${m.role}`)} tone={m.role === 'owner' ? 'brand' : 'neutral'} />
           {m.role !== 'owner' && m.user_id !== session?.user.id ? (
             <Row>
               <Chip
-                label={m.role === 'manager' ? 'Make staff' : 'Make manager'}
+                label={m.role === 'manager' ? t('team.makeStaff') : t('team.makeManager')}
                 onPress={async () => {
                   const r = await updateTeamMember(client, {
                     storeId: store.id,
@@ -150,23 +155,26 @@ export default function Team() {
                   await load();
                 }}
               />
-              <Chip label="Remove" onPress={() => confirmRemove(m)} />
+              <Chip label={t('common.remove')} onPress={() => confirmRemove(m)} />
             </Row>
           ) : null}
         </Card>
       ))}
 
-      {invites.length ? <AppText variant="h3">Pending invitations</AppText> : null}
+      {invites.length ? <AppText variant="h3">{t('team.pending')}</AppText> : null}
       {invites.map((i) => (
         <Card key={i.id}>
           <View style={{ gap: theme.spacing.xs }}>
             <AppText variant="bodyStrong">{i.email}</AppText>
             <AppText variant="caption" muted>
-              {i.role} · expires {new Date(i.expires_at).toLocaleDateString()}
+              {t('team.inviteMeta', {
+                role: t(`role.${i.role}`),
+                date: new Date(i.expires_at).toLocaleDateString(),
+              })}
             </AppText>
           </View>
           <Button
-            title="Cancel invitation"
+            title={t('team.cancelInvite')}
             variant="ghost"
             onPress={async () => {
               const r = await revokeInvitation(client, i.id);

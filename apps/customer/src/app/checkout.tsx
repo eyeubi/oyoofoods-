@@ -15,15 +15,18 @@ import {
   LoadingState,
   TextField,
   useAuth,
+  useT,
 } from '@oyoo/ui';
 import { DeliveryTimePicker } from '@/components/DeliveryTimePicker';
 import { PriceBreakdown } from '@/components/PriceBreakdown';
 import { payOnline } from '@/lib/payments';
 import { useAppState } from '@/state/app';
 import { useCart } from '@/state/cart';
+import { addressLabel } from '@/i18n/helpers';
 
 export default function Checkout() {
   const { client } = useAuth();
+  const t = useT();
   const { addresses, deliveryPoint, selectAddress, settings } = useAppState();
   const cart = useCart();
   const [addressId, setAddressId] = useState<string | null>(
@@ -73,8 +76,8 @@ export default function Checkout() {
   if (!cart.lines.length || !cart.store) {
     return (
       <EmptyState
-        title="Your cart is empty"
-        actionLabel="Browse restaurants"
+        title={t('cart.empty')}
+        actionLabel={t('cart.browse')}
         onAction={() => router.navigate('/(tabs)')}
       />
     );
@@ -121,9 +124,9 @@ export default function Checkout() {
     <View style={styles.fill}>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Card>
-          <AppText variant="h3">Deliver to</AppText>
+          <AppText variant="h3">{t('home.deliverTo')}</AppText>
           {addresses.length === 0 ? (
-            <AppText muted>Add a delivery address to continue.</AppText>
+            <AppText muted>{t('checkout.addAddressFirst')}</AppText>
           ) : (
             addresses.map((a) => (
               <Pressable
@@ -142,7 +145,7 @@ export default function Checkout() {
                   color={addressId === a.id ? theme.colors.primary : theme.colors.textMuted}
                 />
                 <View style={{ flex: 1 }}>
-                  <AppText variant="bodyStrong">{a.label}</AppText>
+                  <AppText variant="bodyStrong">{addressLabel(t, a.label)}</AppText>
                   <AppText variant="caption" muted>
                     {[a.line1, a.line2, a.city].filter(Boolean).join(', ')}
                   </AppText>
@@ -151,22 +154,22 @@ export default function Checkout() {
             ))
           )}
           <Button
-            title="Add new address"
+            title={t('addresses.addNew')}
             variant="secondary"
             onPress={() => router.push('/addresses/new')}
           />
           <TextField
-            label="Instructions for the rider (optional)"
+            label={t('addresses.instructions')}
             value={instructions}
             onChangeText={setInstructions}
             maxLength={500}
-            placeholder="Gate code, floor, landmark…"
+            placeholder={t('checkout.instructionsPlaceholder')}
             multiline
           />
         </Card>
 
         <Card>
-          <AppText variant="h3">Delivery time</AppText>
+          <AppText variant="h3">{t('checkout.deliveryTime')}</AppText>
           <DeliveryTimePicker
             storeId={cart.store.id}
             value={scheduledFor}
@@ -175,11 +178,11 @@ export default function Checkout() {
         </Card>
 
         <Card>
-          <AppText variant="h3">Promo code</AppText>
+          <AppText variant="h3">{t('checkout.promo')}</AppText>
           <View style={styles.promoRow}>
             <View style={{ flex: 1 }}>
               <TextField
-                label="Code"
+                label={t('checkout.code')}
                 value={promoInput}
                 onChangeText={setPromoInput}
                 autoCapitalize="characters"
@@ -188,7 +191,7 @@ export default function Checkout() {
               />
             </View>
             <Button
-              title={promo ? 'Remove' : 'Apply'}
+              title={promo ? t('checkout.remove') : t('checkout.apply')}
               variant="secondary"
               fullWidth={false}
               style={{ marginTop: 22 }}
@@ -203,39 +206,42 @@ export default function Checkout() {
           {promo && quote && !promoError && quote.discount > 0 ? (
             <Alert
               tone="success"
-              message={`${promo} applied: −${formatMoney(quote.discount, quote.currency)}`}
+              message={t('checkout.promoApplied', {
+                code: promo,
+                amount: formatMoney(quote.discount, quote.currency),
+              })}
             />
           ) : null}
         </Card>
 
         <Card>
-          <AppText variant="h3">Payment</AppText>
+          <AppText variant="h3">{t('checkout.payment')}</AppText>
           <PaymentOption
             selected={method === 'cash'}
             onPress={() => setMethod('cash')}
-            title="Cash on delivery"
-            detail="Pay the rider when your order arrives."
+            title={t('checkout.cash')}
+            detail={t('checkout.cashDetail')}
           />
           {settings?.online_payments_enabled ? (
             <PaymentOption
               selected={method === 'online'}
               onPress={() => setMethod('online')}
-              title="Card or wallet"
-              detail="Pay securely with Safepay (cards, JazzCash, Easypaisa)."
+              title={t('checkout.online')}
+              detail={t('checkout.onlineDetail')}
             />
           ) : (
             <AppText variant="small" muted>
-              Card and wallet payments are not available yet.
+              {t('checkout.onlineUnavailable')}
             </AppText>
           )}
         </Card>
 
         <Card>
-          <AppText variant="h3">Order summary · {cart.store.name}</AppText>
+          <AppText variant="h3">{t('checkout.summary', { store: cart.store.name })}</AppText>
           {!addressId ? (
-            <AppText muted>Choose an address to see delivery fee and total.</AppText>
+            <AppText muted>{t('checkout.chooseAddress')}</AppText>
           ) : quoting && !quote ? (
-            <LoadingState label="Calculating total…" />
+            <LoadingState label={t('checkout.calculating')} />
           ) : quoteError ? (
             <Alert message={quoteError} />
           ) : quote ? (
@@ -262,8 +268,14 @@ export default function Checkout() {
               />
               <AppText variant="small" muted>
                 {scheduledFor
-                  ? `Scheduled for ${new Date(scheduledFor).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}.`
-                  : `Estimated delivery in about ${quote.estimated_minutes} minutes.`}
+                  ? t('checkout.scheduledFor', {
+                      time: new Date(scheduledFor).toLocaleString([], {
+                        weekday: 'short',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      }),
+                    })
+                  : t('checkout.eta', { minutes: quote.estimated_minutes })}
               </AppText>
               {otherErrors.map((e) => (
                 <Alert key={`${e.code}-${e.item ?? ''}`} message={e.message} />
@@ -277,8 +289,15 @@ export default function Checkout() {
         <Button
           title={
             quote?.ok
-              ? `${method === 'online' ? 'Pay' : scheduledFor ? 'Schedule order' : 'Place order'} · ${formatMoney(quote.total, quote.currency)}`
-              : 'Place order'
+              ? t(
+                  method === 'online'
+                    ? 'checkout.pay'
+                    : scheduledFor
+                      ? 'checkout.schedule'
+                      : 'checkout.placeTotal',
+                  { amount: formatMoney(quote.total, quote.currency) },
+                )
+              : t('checkout.place')
           }
           onPress={submit}
           loading={placing}

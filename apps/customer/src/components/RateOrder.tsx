@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { submitReview, type OrderDetail } from '@oyoo/api-client';
 import { theme } from '@oyoo/theme';
-import { Alert, AppText, Button, Card, TextField, useAuth } from '@oyoo/ui';
+import { Alert, AppText, Button, Card, TextField, useAuth, useT } from '@oyoo/ui';
 
 function Stars({
   value,
@@ -14,10 +14,11 @@ function Stars({
   onChange?: (n: number) => void;
   label: string;
 }) {
+  const t = useT();
   return (
     <View
       style={{ flexDirection: 'row', gap: theme.spacing.xs }}
-      accessibilityLabel={`${label}: ${value} of 5`}
+      accessibilityLabel={t('rate.stars', { label, value })}
     >
       {[1, 2, 3, 4, 5].map((n) => (
         <Pressable
@@ -25,7 +26,7 @@ function Stars({
           disabled={!onChange}
           onPress={() => onChange?.(n)}
           accessibilityRole="button"
-          accessibilityLabel={`${n} star${n === 1 ? '' : 's'}`}
+          accessibilityLabel={t('rate.star', { count: n })}
           hitSlop={6}
         >
           <Ionicons
@@ -45,6 +46,7 @@ function Stars({
  */
 export function RateOrder({ order, onDone }: { order: OrderDetail; onDone: () => Promise<void> }) {
   const { client } = useAuth();
+  const t = useT();
   const [rating, setRating] = useState(0);
   const [riderRating, setRiderRating] = useState(0);
   const [comment, setComment] = useState('');
@@ -54,12 +56,15 @@ export function RateOrder({ order, onDone }: { order: OrderDetail; onDone: () =>
   if (order.review) {
     return (
       <Card>
-        <AppText variant="h3">Your review</AppText>
-        <Stars value={order.review.rating} label="Restaurant rating" />
+        <AppText variant="h3">{t('rate.yours')}</AppText>
+        <Stars value={order.review.rating} label={t('rate.restaurant')} />
         {order.review.comment ? <AppText>{order.review.comment}</AppText> : null}
         {order.review.merchant_reply ? (
           <AppText variant="caption" muted>
-            Reply from {order.store?.name ?? 'the restaurant'}: {order.review.merchant_reply}
+            {t('rate.replyFrom', {
+              store: order.store?.name ?? t('rate.theRestaurant'),
+              reply: order.review.merchant_reply,
+            })}
           </AppText>
         ) : null}
       </Card>
@@ -88,24 +93,24 @@ export function RateOrder({ order, onDone }: { order: OrderDetail; onDone: () =>
 
   return (
     <Card>
-      <AppText variant="h3">How was your order?</AppText>
+      <AppText variant="h3">{t('rate.title')}</AppText>
       {error ? <Alert message={error} /> : null}
       <AppText variant="caption" muted>
-        Food from {order.store?.name ?? 'the restaurant'}
+        {t('rate.foodFrom', { store: order.store?.name ?? t('rate.theRestaurant') })}
       </AppText>
-      <Stars value={rating} onChange={setRating} label="Restaurant rating" />
+      <Stars value={rating} onChange={setRating} label={t('rate.restaurant')} />
       <AppText variant="caption" muted>
-        Delivery (optional)
+        {t('rate.delivery')}
       </AppText>
-      <Stars value={riderRating} onChange={setRiderRating} label="Rider rating" />
+      <Stars value={riderRating} onChange={setRiderRating} label={t('rate.rider')} />
       <TextField
-        label="Comment (optional)"
+        label={t('rate.comment')}
         value={comment}
         onChangeText={setComment}
         maxLength={1000}
         multiline
       />
-      <Button title="Submit review" onPress={submit} loading={busy} disabled={rating === 0} />
+      <Button title={t('rate.submit')} onPress={submit} loading={busy} disabled={rating === 0} />
     </Card>
   );
 }

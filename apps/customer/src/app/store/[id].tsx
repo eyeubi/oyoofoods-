@@ -6,18 +6,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { getStoreMenu, type MenuProduct, type StoreDetail } from '@oyoo/api-client';
 import { formatMoney } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
-import { Alert, AppText, Badge, ErrorState, LoadingState, useAuth } from '@oyoo/ui';
+import { Alert, AppText, Badge, ErrorState, LoadingState, useAuth, useT } from '@oyoo/ui';
 import { CartBar } from '@/components/CartBar';
 import { StoreReviews } from '@/components/StoreReviews';
 import { useAppState } from '@/state/app';
 import { useFavorites } from '@/state/favorites';
 import { menuCache } from '@/state/menuCache';
 
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
 export default function StoreScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { client, status } = useAuth();
+  const t = useT();
   const { currency } = useAppState();
   const { isFavorite, toggle } = useFavorites();
   const [store, setStore] = useState<StoreDetail | null>(menuCache.get(id) ?? null);
@@ -56,7 +55,9 @@ export default function StoreScreen() {
                     onPress={() => void toggle(store.id)}
                     accessibilityRole="button"
                     accessibilityLabel={
-                      isFavorite(store.id) ? 'Remove from favourites' : 'Save to favourites'
+                      isFavorite(store.id)
+                        ? t('storePage.removeFavourite')
+                        : t('storePage.saveFavourite')
                     }
                     hitSlop={12}
                   >
@@ -96,29 +97,28 @@ export default function StoreScreen() {
               {store.rating_count > 0
                 ? `★ ${store.rating_avg.toFixed(1)} (${store.rating_count}) · `
                 : ''}
-              {store.prep_time_minutes} min prep · {store.address_line}, {store.city}
+              {t('storePage.prep', { minutes: store.prep_time_minutes })} · {store.address_line},{' '}
+              {store.city}
             </AppText>
             {store.min_order_amount > 0 ? (
               <AppText variant="caption" muted>
-                Minimum order {formatMoney(store.min_order_amount, currency)}
+                {t('storePage.minOrder', {
+                  amount: formatMoney(store.min_order_amount, currency),
+                })}
               </AppText>
             ) : null}
-            {!store.is_open ? (
-              <Alert
-                tone="warning"
-                message="This restaurant is closed right now. You can browse the menu, but ordering is unavailable until it opens."
-              />
-            ) : null}
+            {!store.is_open ? <Alert tone="warning" message={t('storePage.closedBody')} /> : null}
             {store.hours.length ? (
               <AppText variant="small" muted>
-                Hours:{' '}
-                {[...store.hours]
-                  .sort((a, b) => a.day_of_week - b.day_of_week)
-                  .map(
-                    (h) =>
-                      `${DAYS[h.day_of_week]} ${h.opens_at.slice(0, 5)}–${h.closes_at.slice(0, 5)}`,
-                  )
-                  .join(', ')}
+                {t('storePage.hours', {
+                  hours: [...store.hours]
+                    .sort((a, b) => a.day_of_week - b.day_of_week)
+                    .map(
+                      (h) =>
+                        `${t(`storePage.day.${h.day_of_week}`)} ${h.opens_at.slice(0, 5)}–${h.closes_at.slice(0, 5)}`,
+                    )
+                    .join(', '),
+                })}
               </AppText>
             ) : null}
           </View>
@@ -128,7 +128,7 @@ export default function StoreScreen() {
             {section.title}
           </AppText>
         )}
-        ListEmptyComponent={<AppText muted>This menu is empty for now.</AppText>}
+        ListEmptyComponent={<AppText muted>{t('storePage.menuEmpty')}</AppText>}
         ListFooterComponent={<StoreReviews storeId={store.id} />}
         renderItem={({ item }) => {
           const disabled = !item.is_available || !store.is_open;
@@ -143,7 +143,7 @@ export default function StoreScreen() {
               disabled={disabled}
               accessibilityRole="button"
               accessibilityState={{ disabled }}
-              accessibilityLabel={`${item.name}, ${formatMoney(fromPrice(item), currency)}${item.is_available ? '' : ', unavailable'}`}
+              accessibilityLabel={`${item.name}, ${formatMoney(fromPrice(item), currency)}${item.is_available ? '' : `, ${t('product.unavailable')}`}`}
               style={({ pressed }) => [
                 styles.product,
                 pressed && { opacity: 0.8 },
@@ -158,10 +158,13 @@ export default function StoreScreen() {
                   </AppText>
                 ) : null}
                 <AppText variant="bodyStrong" color={theme.colors.primaryPressed}>
-                  {item.variants.length ? 'from ' : ''}
-                  {formatMoney(fromPrice(item), currency)}
+                  {item.variants.length
+                    ? t('storePage.from', { price: formatMoney(fromPrice(item), currency) })
+                    : formatMoney(fromPrice(item), currency)}
                 </AppText>
-                {!item.is_available ? <Badge label="Sold out" tone="neutral" /> : null}
+                {!item.is_available ? (
+                  <Badge label={t('storePage.soldOut')} tone="neutral" />
+                ) : null}
               </View>
               {item.image_url ? (
                 <Image

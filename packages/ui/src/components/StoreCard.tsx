@@ -5,6 +5,7 @@ import { formatMoney } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
 import { AppText } from './AppText';
 import { Badge } from './StatusBadge';
+import { useT } from '../i18n/I18nProvider';
 
 export function StoreCard({
   store,
@@ -15,17 +16,22 @@ export function StoreCard({
   currency: string;
   onPress: () => void;
 }) {
+  const t = useT();
   const meta = [
-    store.rating_count > 0 ? `★ ${store.rating_avg.toFixed(1)} (${store.rating_count})` : 'New',
-    `${store.eta_minutes}–${store.eta_minutes + 10} min`,
-    store.delivery_fee !== null ? `${formatMoney(store.delivery_fee, currency)} delivery` : null,
+    store.rating_count > 0
+      ? `★ ${store.rating_avg.toFixed(1)} (${store.rating_count})`
+      : t('store.new'),
+    t('store.eta', { from: store.eta_minutes, to: store.eta_minutes + 10 }),
+    store.delivery_fee !== null
+      ? t('store.deliveryFee', { fee: formatMoney(store.delivery_fee, currency) })
+      : null,
   ].filter(Boolean);
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${store.name}${store.is_open ? '' : ', closed'}. ${meta.join(', ')}`}
+      accessibilityLabel={`${store.name}${store.is_open ? '' : `, ${t('store.closedNow')}`}. ${meta.join(', ')}`}
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
     >
       <View>
@@ -45,7 +51,7 @@ export function StoreCard({
         )}
         {!store.is_open ? (
           <View style={styles.closedOverlay}>
-            <Badge label="Closed now" tone="neutral" />
+            <Badge label={t('store.closedNow')} tone="neutral" />
           </View>
         ) : null}
       </View>

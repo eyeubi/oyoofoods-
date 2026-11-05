@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { acceptInvitation, listMyInvitations, type MyInvitation } from '@oyoo/api-client';
-import { Alert, AppText, Button, Card, useAuth } from '@oyoo/ui';
+import { Alert, AppText, Button, Card, useAuth, useT } from '@oyoo/ui';
 import { useMerchant } from '@/state/merchant';
 
 /** Invitations to join an existing restaurant's team, for the signed-in email address. */
 export function Invitations() {
   const { client, refreshAccess } = useAuth();
   const { refresh, selectStore } = useMerchant();
+  const t = useT();
   const [invites, setInvites] = useState<MyInvitation[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -42,12 +43,10 @@ export function Invitations() {
       {error ? <Alert message={error} /> : null}
       {invites.map((i) => (
         <Card key={i.id}>
-          <AppText variant="h3">Join {i.store_name}</AppText>
-          <AppText muted>
-            You have been invited as {i.role}. Accept to see this restaurant&apos;s orders.
-          </AppText>
+          <AppText variant="h3">{t('invite.join', { store: i.store_name })}</AppText>
+          <AppText muted>{t('invite.body', { role: t(`role.${i.role}`) })}</AppText>
           <Button
-            title="Accept invitation"
+            title={t('invite.accept')}
             onPress={() => void accept(i.id)}
             loading={busy === i.id}
           />

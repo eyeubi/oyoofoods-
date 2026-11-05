@@ -1,8 +1,10 @@
 import type { ActiveDelivery } from '@oyoo/api-client';
+import type { RiderKey } from '@/i18n/en';
 
 export interface Stage {
-  title: string;
-  hint: string;
+  /** Translation keys; render with t(). */
+  title: RiderKey;
+  hint: RiderKey;
   /** Which leg the rider is on, for showing the right address and directions. */
   leg: 'pickup' | 'dropoff';
 }
@@ -13,32 +15,32 @@ export function deliveryStage(active: ActiveDelivery): Stage {
   if (order === 'on_the_way') {
     return active.status === 'arrived_at_customer'
       ? {
-          title: 'Hand over the order',
-          hint: 'Ask the customer for the 4-digit code shown in their app.',
+          title: 'stage.handOver',
+          hint: 'stage.handOverHint',
           leg: 'dropoff',
         }
-      : { title: 'Deliver to the customer', hint: 'Head to the drop-off address.', leg: 'dropoff' };
+      : { title: 'stage.deliver', hint: 'stage.deliverHint', leg: 'dropoff' };
   }
   if (order === 'picked_up') {
     return {
-      title: 'Start the delivery',
-      hint: 'Check the bag, then start the trip.',
+      title: 'stage.start',
+      hint: 'stage.startHint',
       leg: 'dropoff',
     };
   }
   if (order === 'ready_for_pickup') {
     return {
-      title: 'Pick up the order',
-      hint: 'The order is ready. Confirm once it is in your bag.',
+      title: 'stage.pickUp',
+      hint: 'stage.pickUpHint',
       leg: 'pickup',
     };
   }
   if (active.status === 'arrived_at_store') {
     return {
-      title: 'Waiting for the order',
-      hint: 'The restaurant is still preparing it. This screen updates automatically.',
+      title: 'stage.waiting',
+      hint: 'stage.waitingHint',
       leg: 'pickup',
     };
   }
-  return { title: 'Head to the restaurant', hint: 'Go to the pickup address.', leg: 'pickup' };
+  return { title: 'stage.toRestaurant', hint: 'stage.toRestaurantHint', leg: 'pickup' };
 }

@@ -3,7 +3,7 @@ import { Alert as NativeAlert, RefreshControl, ScrollView, StyleSheet, View } fr
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { cancelMyOrder, getOrder, type OrderDetail } from '@oyoo/api-client';
-import { formatMoney, isTerminalStatus, ORDER_STATUS_LABELS } from '@oyoo/domain';
+import { formatMoney, isTerminalStatus } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
 import type { OrderStatus } from '@oyoo/types';
 import {
@@ -15,6 +15,7 @@ import {
   LoadingState,
   OrderStatusBadge,
   useAuth,
+  useT,
 } from '@oyoo/ui';
 import { PriceBreakdown } from '@/components/PriceBreakdown';
 import { RateOrder } from '@/components/RateOrder';
@@ -40,6 +41,7 @@ export default function OrderScreen() {
     payment?: PaymentOutcome;
   }>();
   const { client } = useAuth();
+  const t = useT();
   const cart = useCart();
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -102,14 +104,12 @@ export default function OrderScreen() {
 
   function confirmCancel() {
     NativeAlert.alert(
-      'Cancel this order?',
-      order!.status === 'pending_payment'
-        ? 'You have not paid for this order yet, so you will not be charged.'
-        : 'The restaurant has not accepted it yet, so you will not be charged.',
+      t('order.cancelTitle'),
+      order!.status === 'pending_payment' ? t('order.cancelUnpaid') : t('order.cancelNotAccepted'),
       [
-        { text: 'Keep order', style: 'cancel' },
+        { text: t('order.keep'), style: 'cancel' },
         {
-          text: 'Cancel order',
+          text: t('order.cancel'),
           style: 'destructive',
           onPress: async () => {
             setCancelling(true);
@@ -149,9 +149,7 @@ export default function OrderScreen() {
       }
     }
     if (blocked) {
-      setNotice(
-        `Your cart has items from another restaurant. Clear it first to reorder from ${store.name}.`,
-      );
+      setNotice(t('order.reorderBlocked', { store: store.name }));
       return;
     }
     // Prices and availability are re-checked at checkout.
@@ -175,30 +173,25 @@ export default function OrderScreen() {
           />
         }
       >
-        {placed ? (
-          <Alert tone="success" message="Order placed! The restaurant will confirm it shortly." />
-        ) : null}
+        {placed ? <Alert tone="success" message={t('order.placed')} /> : null}
         {notice ? <Alert message={notice} /> : null}
         {outcome && !(outcome === 'pending' && order.payment_status === 'succeeded') ? (
           <Alert
             tone={order.payment_status === 'succeeded' ? 'success' : PAYMENT_MESSAGES[outcome].tone}
             message={
               order.payment_status === 'succeeded'
-                ? PAYMENT_MESSAGES.paid.text
-                : PAYMENT_MESSAGES[outcome].text
+                ? t(PAYMENT_MESSAGES.paid.key)
+                : t(PAYMENT_MESSAGES[outcome].key)
             }
           />
         ) : null}
 
         {order.status === 'pending_payment' ? (
           <Card>
-            <AppText variant="h3">Payment needed</AppText>
-            <AppText muted>
-              Complete the payment so the restaurant receives your order. Unpaid orders are
-              cancelled automatically after 30 minutes.
-            </AppText>
+            <AppText variant="h3">{t('order.paymentNeeded')}</AppText>
+            <AppText muted>{t('order.paymentNeededBody')}</AppText>
             <Button
-              title={`Pay ${formatMoney(order.total, order.currency)}`}
+              title={t('order.payAmount', { amount: formatMoney(order.total, order.currency) })}
               onPress={() => void pay()}
               loading={paying}
               testID="pay-now"
@@ -209,25 +202,28 @@ export default function OrderScreen() {
         {order.scheduled_for && !isTerminalStatus(order.status) ? (
           <Alert
             tone="info"
-            message={`Scheduled delivery: ${new Date(order.scheduled_for).toLocaleString([], {
-              weekday: 'long',
-              hour: 'numeric',
-              minute: '2-digit',
-            })}`}
+            message={t('order.scheduled', {
+              time: new Date(order.scheduled_for).toLocaleString([], {
+                weekday: 'long',
+                hour: 'numeric',
+                minute: '2-digit',
+              }),
+            })}
           />
         ) : null}
         <Card>
-          <AppText variant="h2">{order.store?.name ?? 'Restaurant'}</AppText>
+          <AppText variant="h2">{order.store?.name ?? t('orders.restaurant')}</AppText>
           <OrderStatusBadge status={order.status} />
           {order.cancellation_reason && failed ? (
-            <AppText muted>Reason: {order.cancellation_reason}</AppText>
+            <AppText muted>{t('order.reason', { reason: order.cancellation_reason })}</AppText>
           ) : null}
           {order.estimated_ready_at && !isTerminalStatus(order.status) ? (
             <AppText muted>
-              Estimated ready at{' '}
-              {new Date(order.estimated_ready_at).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
+              {t('order.readyAt', {
+                time: new Date(order.estimated_ready_at).toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }),
               })}
             </AppText>
           ) : null}
@@ -235,7 +231,7 @@ export default function OrderScreen() {
 
         {!failed ? (
           <Card>
-            <AppText variant="h3">Progress</AppText>
+            <AppText variant="h3">{t('order.progress')}</AppText>
             {STEPS.map((step, i) => {
               const done = i <= currentStep;
               const at = reachedAt.get(step);
@@ -243,7 +239,11 @@ export default function OrderScreen() {
                 <View
                   key={step}
                   style={styles.step}
-                  accessibilityLabel={`${ORDER_STATUS_LABELS[step]}${done ? ', done' : ''}`}
+                  accessibilityLabel={
+                    done
+                      ? t('order.stepDone', { step: t(`status.order.${step}`) })
+                      : t(`status.order.${step}`)
+                  }
                 >
                   <Ionicons
                     name={done ? 'checkmark-circle' : 'ellipse-outline'}
@@ -254,7 +254,7 @@ export default function OrderScreen() {
                     style={{ flex: 1 }}
                     color={done ? theme.colors.text : theme.colors.textMuted}
                   >
-                    {ORDER_STATUS_LABELS[step]}
+                    {t(`status.order.${step}`)}
                   </AppText>
                   {at ? (
                     <AppText variant="small" muted>
@@ -280,21 +280,23 @@ export default function OrderScreen() {
 
         {order.delivery_code && !isTerminalStatus(order.status) ? (
           <Card>
-            <AppText variant="h3">Delivery code</AppText>
+            <AppText variant="h3">{t('order.deliveryCode')}</AppText>
             <AppText
               variant="display"
-              accessibilityLabel={`Delivery code ${order.delivery_code.split('').join(' ')}`}
+              accessibilityLabel={t('order.deliveryCodeLabel', {
+                code: order.delivery_code.split('').join(' '),
+              })}
             >
               {order.delivery_code}
             </AppText>
             <AppText variant="caption" muted>
-              Share this code with your rider only when you receive your order.
+              {t('order.deliveryCodeNote')}
             </AppText>
           </Card>
         ) : null}
 
         <Card>
-          <AppText variant="h3">Items</AppText>
+          <AppText variant="h3">{t('order.items')}</AppText>
           {order.items.map((item) => (
             <View key={item.id} style={styles.item}>
               <View style={{ flex: 1 }}>
@@ -328,13 +330,15 @@ export default function OrderScreen() {
             }}
           />
           <AppText variant="small" muted>
-            {paymentLabel(order.payment_method, order.payment_status)} · placed{' '}
-            {new Date(order.created_at).toLocaleString()}
+            {t('order.placedAt', {
+              payment: t(paymentLabel(order.payment_method, order.payment_status)),
+              time: new Date(order.created_at).toLocaleString(),
+            })}
           </AppText>
         </Card>
 
         <Card>
-          <AppText variant="h3">Delivery address</AppText>
+          <AppText variant="h3">{t('order.address')}</AppText>
           <AppText>
             {order.delivery_address_line}, {order.delivery_city}
           </AppText>
@@ -345,7 +349,7 @@ export default function OrderScreen() {
 
         {order.status === 'placed' || order.status === 'pending_payment' ? (
           <Button
-            title="Cancel order"
+            title={t('order.cancel')}
             variant="danger"
             onPress={confirmCancel}
             loading={cancelling}
@@ -353,10 +357,10 @@ export default function OrderScreen() {
         ) : null}
         {order.status === 'delivered' ? <RateOrder order={order} onDone={load} /> : null}
         {isTerminalStatus(order.status) ? (
-          <Button title="Order again" variant="secondary" onPress={reorder} />
+          <Button title={t('order.again')} variant="secondary" onPress={reorder} />
         ) : null}
         <Button
-          title="Get help with this order"
+          title={t('order.help')}
           variant="ghost"
           onPress={() =>
             router.push({
@@ -370,16 +374,17 @@ export default function OrderScreen() {
   );
 }
 
+/** Translation key for the payment line under the order total. */
 function paymentLabel(method: 'cash' | 'online', status: string): string {
-  if (status === 'refund_pending') return 'Refund in progress';
-  if (status === 'refunded') return 'Refunded';
-  if (status === 'partially_refunded') return 'Partly refunded';
-  if (method === 'cash') return status === 'succeeded' ? 'Paid in cash' : 'Cash on delivery';
+  if (status === 'refund_pending') return 'order.pay.refundPending';
+  if (status === 'refunded') return 'order.pay.refunded';
+  if (status === 'partially_refunded') return 'order.pay.partlyRefunded';
+  if (method === 'cash') return status === 'succeeded' ? 'order.pay.paidCash' : 'checkout.cash';
   return status === 'succeeded'
-    ? 'Paid online'
+    ? 'order.pay.paidOnline'
     : status === 'cancelled'
-      ? 'Payment not completed'
-      : 'Awaiting online payment';
+      ? 'order.pay.notCompleted'
+      : 'order.pay.awaiting';
 }
 
 const styles = StyleSheet.create({

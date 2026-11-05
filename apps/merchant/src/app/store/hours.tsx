@@ -3,10 +3,20 @@ import { StyleSheet, Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import { getStoreHours, setStoreHours, type HoursSlot } from '@oyoo/api-client';
 import { theme } from '@oyoo/theme';
-import { Alert, AppText, Button, Card, LoadingState, Screen, TextField, useAuth } from '@oyoo/ui';
+import {
+  Alert,
+  AppText,
+  Button,
+  Card,
+  LoadingState,
+  Screen,
+  TextField,
+  useAuth,
+  useT,
+} from '@oyoo/ui';
 import { useCurrentStore } from '@/state/merchant';
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DAYS = [0, 1, 2, 3, 4, 5, 6];
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 interface DayForm {
@@ -18,6 +28,8 @@ interface DayForm {
 export default function Hours() {
   const { client } = useAuth();
   const { store, canEditMenu } = useCurrentStore();
+  const t = useT();
+  const dayName = (d: number) => t(`day.${d}`);
   const [days, setDays] = useState<DayForm[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -44,9 +56,7 @@ export default function Hours() {
     for (const [d, f] of days!.entries()) {
       if (!f.open) continue;
       if (!TIME.test(f.opens) || !TIME.test(f.closes) || f.opens === f.closes) {
-        setError(
-          `${DAYS[d]}: use 24-hour HH:MM times, e.g. 09:00 and 23:30, and make them different.`,
-        );
+        setError(t('hours.invalid', { day: dayName(d) }));
         return;
       }
       slots.push({ day_of_week: d, opens_at: f.opens, closes_at: f.closes });
@@ -61,19 +71,16 @@ export default function Hours() {
 
   return (
     <Screen scroll>
-      <AppText muted>
-        Times are in your store&apos;s time zone ({store.timezone}). A closing time earlier than the
-        opening time means you close after midnight.
-      </AppText>
+      <AppText muted>{t('hours.intro', { tz: store.timezone })}</AppText>
       {error ? <Alert message={error} /> : null}
       {days.map((f, d) => (
-        <Card key={DAYS[d]}>
+        <Card key={d}>
           <View style={styles.row}>
             <AppText variant="bodyStrong" style={{ flex: 1 }}>
-              {DAYS[d]}
+              {dayName(d)}
             </AppText>
             <AppText variant="small" muted>
-              {f.open ? 'Open' : 'Closed'}
+              {f.open ? t('hours.open') : t('hours.closed')}
             </AppText>
             <Switch
               value={f.open}
@@ -81,17 +88,17 @@ export default function Hours() {
               onValueChange={(v) => setDays(days.map((x, i) => (i === d ? { ...x, open: v } : x)))}
               trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
               thumbColor={theme.colors.surface}
-              accessibilityLabel={`${DAYS[d]} open`}
+              accessibilityLabel={t('hours.dayOpenA11y', { day: dayName(d) })}
             />
           </View>
           {f.open ? (
             <View style={styles.row}>
               <View style={{ flex: 1 }}>
                 <TextField
-                  label="Opens"
+                  label={t('hours.opens')}
                   value={f.opens}
-                  onChangeText={(t) =>
-                    setDays(days.map((x, i) => (i === d ? { ...x, opens: t } : x)))
+                  onChangeText={(v) =>
+                    setDays(days.map((x, i) => (i === d ? { ...x, opens: v } : x)))
                   }
                   placeholder="09:00"
                   maxLength={5}
@@ -100,10 +107,10 @@ export default function Hours() {
               </View>
               <View style={{ flex: 1 }}>
                 <TextField
-                  label="Closes"
+                  label={t('hours.closes')}
                   value={f.closes}
-                  onChangeText={(t) =>
-                    setDays(days.map((x, i) => (i === d ? { ...x, closes: t } : x)))
+                  onChangeText={(v) =>
+                    setDays(days.map((x, i) => (i === d ? { ...x, closes: v } : x)))
                   }
                   placeholder="23:00"
                   maxLength={5}
@@ -114,7 +121,7 @@ export default function Hours() {
           ) : null}
         </Card>
       ))}
-      {canEditMenu ? <Button title="Save opening hours" onPress={save} loading={saving} /> : null}
+      {canEditMenu ? <Button title={t('hours.save')} onPress={save} loading={saving} /> : null}
     </Screen>
   );
 }

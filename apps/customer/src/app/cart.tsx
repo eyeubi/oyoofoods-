@@ -2,7 +2,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { formatMoney } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
-import { AppText, Button, EmptyState, QuantityStepper, useAuth } from '@oyoo/ui';
+import { AppText, Button, EmptyState, QuantityStepper, useAuth, useT } from '@oyoo/ui';
 import { useAppState } from '@/state/app';
 import { useCart } from '@/state/cart';
 
@@ -10,14 +10,15 @@ export default function CartScreen() {
   const { lines, store, estimatedSubtotal, setQuantity, clear } = useCart();
   const { currency } = useAppState();
   const { status } = useAuth();
+  const t = useT();
 
   if (!lines.length) {
     return (
       <View style={styles.fill}>
         <EmptyState
-          title="Your cart is empty"
-          message="Add dishes from a restaurant to get started."
-          actionLabel="Browse restaurants"
+          title={t('cart.empty')}
+          message={t('cart.emptyBody')}
+          actionLabel={t('cart.browse')}
           onAction={() => router.navigate('/(tabs)')}
         />
       </View>
@@ -34,7 +35,7 @@ export default function CartScreen() {
           <View style={{ gap: theme.spacing.xs }}>
             <AppText variant="h2">{store?.name}</AppText>
             <Button
-              title="Add more items"
+              title={t('cart.addMore')}
               variant="ghost"
               fullWidth={false}
               onPress={() =>
@@ -71,7 +72,7 @@ export default function CartScreen() {
                 value={item.quantity}
                 min={0}
                 onChange={(q) => setQuantity(item.key, q)}
-                label={`${item.productName} quantity`}
+                label={t('cart.lineQuantity', { name: item.productName })}
               />
             </View>
           </View>
@@ -79,17 +80,17 @@ export default function CartScreen() {
         ListFooterComponent={
           <View style={styles.footer}>
             <View style={styles.total}>
-              <AppText variant="bodyStrong">Estimated subtotal</AppText>
+              <AppText variant="bodyStrong">{t('cart.subtotal')}</AppText>
               <AppText variant="bodyStrong">{formatMoney(estimatedSubtotal, currency)}</AppText>
             </View>
             <AppText variant="small" muted>
-              Delivery fee, service fee, tax and any discount are calculated at checkout.
+              {t('cart.feesNote')}
             </AppText>
             <Button
-              title={status === 'signedIn' ? 'Go to checkout' : 'Sign in to check out'}
+              title={status === 'signedIn' ? t('cart.goCheckout') : t('cart.signInCheckout')}
               onPress={() => router.push(status === 'signedIn' ? '/checkout' : '/sign-in')}
             />
-            <Button title="Clear cart" variant="ghost" onPress={clear} />
+            <Button title={t('cart.clear')} variant="ghost" onPress={clear} />
           </View>
         }
       />

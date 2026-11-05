@@ -5,12 +5,23 @@ import { Ionicons } from '@expo/vector-icons';
 import { fetchMyProfile } from '@oyoo/api-client';
 import { theme } from '@oyoo/theme';
 import type { Profile } from '@oyoo/types';
-import { ApprovalBadge, AppText, Button, Card, LegalLinks, Screen, useAuth } from '@oyoo/ui';
+import {
+  ApprovalBadge,
+  AppText,
+  Button,
+  Card,
+  LanguageSwitch,
+  LegalLinks,
+  Screen,
+  useAuth,
+  useT,
+} from '@oyoo/ui';
 import { useRider } from '@/state/rider';
 
 export default function Account() {
   const { client, access, signOut } = useAuth();
   const { profile: rider, refreshProfile, work, setOnline } = useRider();
+  const t = useT();
   const [profile, setProfile] = useState<Profile | null>(null);
 
   useFocusEffect(
@@ -23,7 +34,7 @@ export default function Account() {
   return (
     <Screen scroll>
       <Card>
-        <AppText variant="h3">{profile?.full_name ?? 'Rider'}</AppText>
+        <AppText variant="h3">{profile?.full_name ?? t('app.label')}</AppText>
         <AppText muted>{profile?.email}</AppText>
         {profile?.phone ? <AppText muted>{profile.phone}</AppText> : null}
         <ApprovalBadge status={access?.rider_approval ?? 'pending'} />
@@ -31,7 +42,7 @@ export default function Account() {
           <AppText variant="bodyStrong" color={theme.colors.warning}>
             ★ {Number(rider.rating_avg).toFixed(1)}{' '}
             <AppText variant="caption" muted>
-              from {rider.rating_count} customer rating{rider.rating_count === 1 ? '' : 's'}
+              {t('account.ratings', { count: rider.rating_count })}
             </AppText>
           </AppText>
         ) : null}
@@ -39,30 +50,37 @@ export default function Account() {
       <Card>
         <Link
           icon="bicycle-outline"
-          title="Vehicle details"
+          title={t('nav.vehicle')}
           detail={
             rider?.vehicle_type
-              ? `${rider.vehicle_type.replace('_', ' ')}${rider.vehicle_plate ? ` · ${rider.vehicle_plate}` : ''}`
-              : 'Not added yet'
+              ? `${t(`vehicle.${rider.vehicle_type}`)}${rider.vehicle_plate ? ` · ${rider.vehicle_plate}` : ''}`
+              : t('account.notAdded')
           }
           onPress={() => router.push('/vehicle')}
         />
         <Link
           icon="document-text-outline"
-          title="Documents"
-          detail="ID, licence and vehicle papers"
+          title={t('nav.documents')}
+          detail={t('account.documentsHint')}
           onPress={() => router.push('/documents')}
         />
       </Card>
-      <Button title="Help & support" variant="secondary" onPress={() => router.push('/support')} />
+      <Card>
+        <LanguageSwitch />
+      </Card>
       <Button
-        title="Delete account"
+        title={t('nav.support')}
+        variant="secondary"
+        onPress={() => router.push('/support')}
+      />
+      <Button
+        title={t('nav.deleteAccount')}
         variant="ghost"
         onPress={() => router.push('/account-delete')}
       />
       <LegalLinks />
       <Button
-        title="Sign out"
+        title={t('common.signOut')}
         variant="ghost"
         onPress={async () => {
           // Stop receiving offers before leaving; an active delivery stays assigned.

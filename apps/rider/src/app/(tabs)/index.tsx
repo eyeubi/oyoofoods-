@@ -5,13 +5,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { respondToOffer, type DeliveryOffer } from '@oyoo/api-client';
 import { formatMoney } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
-import { Alert, AppText, Button, Card, Divider, EmptyState, Row, useAuth } from '@oyoo/ui';
+import { Alert, AppText, Button, Card, Divider, EmptyState, Row, useAuth, useT } from '@oyoo/ui';
 import { deliveryStage } from '@/components/stage';
 import { formatDistance } from '@/lib/links';
 import { useRider } from '@/state/rider';
 
 export default function Deliveries() {
   const { work, profile, error, switching, setOnline, refreshWork, clearError } = useRider();
+  const t = useT();
   const [refreshing, setRefreshing] = useState(false);
 
   useFocusEffect(
@@ -42,13 +43,13 @@ export default function Deliveries() {
       <Card style={online ? styles.onlineCard : undefined}>
         <Row gap="md">
           <View style={{ flex: 1 }}>
-            <AppText variant="h3">{online ? 'You are online' : 'You are offline'}</AppText>
+            <AppText variant="h3">{online ? t('work.online') : t('work.offline')}</AppText>
             <AppText variant="caption" muted>
               {online
                 ? active
-                  ? 'Finish your current delivery to get new offers.'
-                  : 'Waiting for delivery offers near you.'
-                : 'Go online to start receiving delivery offers.'}
+                  ? t('work.finishCurrent')
+                  : t('work.waiting')
+                : t('work.goOnlineHint')}
             </AppText>
           </View>
           <Switch
@@ -57,7 +58,7 @@ export default function Deliveries() {
             onValueChange={(v) => void setOnline(v)}
             trackColor={{ true: theme.colors.success, false: theme.colors.border }}
             thumbColor={theme.colors.surface}
-            accessibilityLabel={online ? 'Go offline' : 'Go online'}
+            accessibilityLabel={online ? t('work.goOffline') : t('work.goOnline')}
           />
         </Row>
       </Card>
@@ -65,14 +66,18 @@ export default function Deliveries() {
       {error ? (
         <View>
           <Alert tone="error" message={error} />
-          <Button title="Dismiss" variant="ghost" onPress={clearError} />
+          <Button title={t('common.dismiss')} variant="ghost" onPress={clearError} />
         </View>
       ) : null}
 
       {profile && !profile.vehicle_type ? (
         <Card>
-          <AppText>Add your vehicle details before going online.</AppText>
-          <Button title="Add vehicle" variant="secondary" onPress={() => router.push('/vehicle')} />
+          <AppText>{t('work.addVehicleFirst')}</AppText>
+          <Button
+            title={t('work.addVehicle')}
+            variant="secondary"
+            onPress={() => router.push('/vehicle')}
+          />
         </Card>
       ) : null}
 
@@ -81,21 +86,18 @@ export default function Deliveries() {
       {active ? (
         <Card>
           <AppText variant="small" muted>
-            CURRENT DELIVERY · {active.order.order_number}
+            {t('work.currentDelivery', { number: active.order.order_number })}
           </AppText>
-          <AppText variant="h3">{deliveryStage(active).title}</AppText>
+          <AppText variant="h3">{t(deliveryStage(active).title)}</AppText>
           <AppText muted>
             {active.store.name} → {active.order.delivery_city}
           </AppText>
-          <Button title="Open delivery" onPress={() => router.push('/delivery')} />
+          <Button title={t('work.openDelivery')} onPress={() => router.push('/delivery')} />
         </Card>
       ) : null}
 
       {!offer && !active && online ? (
-        <EmptyState
-          title="No offers yet"
-          message="Stay in busy areas near restaurants. New offers appear here and your phone will vibrate."
-        />
+        <EmptyState title={t('work.noOffers')} message={t('work.noOffersHint')} />
       ) : null}
     </ScrollView>
   );
@@ -104,6 +106,7 @@ export default function Deliveries() {
 function OfferCard({ offer }: { offer: DeliveryOffer }) {
   const { client } = useAuth();
   const { apply, refreshWork } = useRider();
+  const t = useT();
   const [busy, setBusy] = useState<'accept' | 'decline' | null>(null);
   const seconds = useCountdown(offer.expires_at);
 
@@ -123,12 +126,12 @@ function OfferCard({ offer }: { offer: DeliveryOffer }) {
       <Row>
         <Ionicons name="flash" size={20} color={theme.colors.primary} />
         <AppText variant="bodyStrong" style={{ flex: 1 }}>
-          New delivery offer
+          {t('offer.title')}
         </AppText>
         <AppText
           variant="bodyStrong"
           color={seconds <= 10 ? theme.colors.error : theme.colors.text}
-          accessibilityLabel={`${seconds} seconds left`}
+          accessibilityLabel={t('offer.secondsLeft', { seconds })}
         >
           {seconds}s
         </AppText>
@@ -142,25 +145,30 @@ function OfferCard({ offer }: { offer: DeliveryOffer }) {
         title={offer.store.name}
         detail={`${offer.store.address_line}${
           offer.pickup_distance_meters != null
-            ? ` · ${formatDistance(offer.pickup_distance_meters)} away`
+            ? ` · ${t('offer.away', { distance: formatDistance(offer.pickup_distance_meters) })}`
             : ''
         }`}
       />
       <Leg
         icon="location-outline"
-        title={`Drop-off in ${offer.dropoff_city}`}
-        detail={`${formatDistance(offer.distance_meters)} from the restaurant · ${offer.item_count} item${offer.item_count === 1 ? '' : 's'}`}
+        title={t('offer.dropoffIn', { city: offer.dropoff_city })}
+        detail={t('offer.fromRestaurant', {
+          distance: formatDistance(offer.distance_meters),
+          count: offer.item_count,
+        })}
       />
       {offer.cash_to_collect > 0 ? (
         <Alert
           tone="warning"
-          message={`Cash order: collect ${formatMoney(offer.cash_to_collect, offer.currency)} from the customer.`}
+          message={t('offer.cashOrder', {
+            amount: formatMoney(offer.cash_to_collect, offer.currency),
+          })}
         />
       ) : null}
       <Row gap="md">
         <View style={{ flex: 1 }}>
           <Button
-            title="Decline"
+            title={t('offer.decline')}
             variant="secondary"
             onPress={() => void respond(false)}
             loading={busy === 'decline'}
@@ -169,7 +177,7 @@ function OfferCard({ offer }: { offer: DeliveryOffer }) {
         </View>
         <View style={{ flex: 2 }}>
           <Button
-            title="Accept"
+            title={t('offer.accept')}
             onPress={() => void respond(true)}
             loading={busy === 'accept'}
             disabled={busy !== null || seconds === 0}

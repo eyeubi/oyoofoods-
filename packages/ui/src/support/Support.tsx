@@ -27,6 +27,7 @@ import { Card, Screen } from '../components/Layout';
 import { Alert, EmptyState, ErrorState, LoadingState } from '../components/States';
 import { Badge } from '../components/StatusBadge';
 import { TextField } from '../components/TextField';
+import { useT } from '../i18n/I18nProvider';
 
 export const TICKET_STATUS: Record<
   TicketSummary['status'],
@@ -75,6 +76,7 @@ export function SupportListScreen({
   onOpen: (ticketId: string) => void;
 }) {
   const { client } = useAuth();
+  const t = useT();
   const [tickets, setTickets] = useState<TicketSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -113,15 +115,12 @@ export function SupportListScreen({
       ListHeaderComponent={
         <View style={{ gap: theme.spacing.md }}>
           <AppText muted>{intro}</AppText>
-          <Button title="New request" onPress={onNew} />
+          <Button title={t('support.newRequest')} onPress={onNew} />
         </View>
       }
       ListEmptyComponent={
         tickets ? (
-          <EmptyState
-            title="No requests yet"
-            message="Your conversations with support appear here."
-          />
+          <EmptyState title={t('support.emptyTitle')} message={t('support.emptyBody')} />
         ) : undefined
       }
       renderItem={({ item }) => (
@@ -129,12 +128,12 @@ export function SupportListScreen({
           <Card>
             <AppText variant="bodyStrong">{item.subject}</AppText>
             <Badge
-              label={TICKET_STATUS[item.status].label}
+              label={t(`support.status.${item.status}`)}
               tone={TICKET_STATUS[item.status].tone}
             />
             <AppText variant="caption" muted>
-              {item.order ? `${item.order.order_number} · ` : ''}updated{' '}
-              {new Date(item.updated_at).toLocaleString()}
+              {item.order ? `${item.order.order_number} · ` : ''}
+              {t('support.updated', { time: new Date(item.updated_at).toLocaleString() })}
             </AppText>
           </Card>
         </Pressable>
@@ -155,10 +154,18 @@ export function NewSupportRequestScreen({
   onCreated: (ticketId: string) => void;
 }) {
   const { client } = useAuth();
+  const t = useT();
+  // Topics without a translation (custom ones from an app) keep their own label.
+  const tr = (key: string, fallback: string) => {
+    const v = t(key);
+    return v === key ? fallback : v;
+  };
   const [category, setCategory] = useState<TicketCategory>(
     order ? (topics.find((t) => t.value === 'order_issue')?.value ?? topics[0]!.value) : 'other',
   );
-  const [subject, setSubject] = useState(order ? `Help with ${order.number}` : '');
+  const [subject, setSubject] = useState(
+    order ? t('support.helpWith', { number: order.number }) : '',
+  );
   const [body, setBody] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -184,32 +191,39 @@ export function NewSupportRequestScreen({
   return (
     <Screen scroll>
       {error ? <Alert message={error} /> : null}
-      {order ? <Alert tone="info" message={`About order ${order.number}`} /> : null}
+      {order ? (
+        <Alert tone="info" message={t('support.aboutOrder', { number: order.number })} />
+      ) : null}
       <Card>
-        <AppText variant="h3">What is it about?</AppText>
+        <AppText variant="h3">{t('support.whatAbout')}</AppText>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-          {topics.map((t) => (
+          {topics.map((topic) => (
             <Chip
-              key={t.value}
-              label={t.label}
-              selected={category === t.value}
-              onPress={() => setCategory(t.value)}
+              key={topic.value}
+              label={tr(`support.topic.${app}.${topic.value}`, topic.label)}
+              selected={category === topic.value}
+              onPress={() => setCategory(topic.value)}
             />
           ))}
         </View>
-        <TextField label="Subject" value={subject} onChangeText={setSubject} maxLength={150} />
         <TextField
-          label="Message"
+          label={t('support.subject')}
+          value={subject}
+          onChangeText={setSubject}
+          maxLength={150}
+        />
+        <TextField
+          label={t('support.message')}
           value={body}
           onChangeText={setBody}
           maxLength={5000}
           multiline
-          placeholder="Tell us what happened. Please don't share card numbers or passwords."
+          placeholder={t('support.messagePlaceholder')}
           style={{ minHeight: 120, textAlignVertical: 'top' }}
         />
       </Card>
       <Button
-        title="Send"
+        title={t('common.send')}
         onPress={send}
         loading={sending}
         disabled={subject.trim().length < 3 || !body.trim()}
@@ -230,6 +244,7 @@ export function SupportConversationScreen({
   onTitle?: (title: string) => void;
 }) {
   const { client, session } = useAuth();
+  const t = useT();
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reply, setReply] = useState('');
@@ -290,12 +305,12 @@ export function SupportConversationScreen({
     >
       <ScrollView contentContainerStyle={styles.body}>
         <Badge
-          label={TICKET_STATUS[ticket.status].label}
+          label={t(`support.status.${ticket.status}`)}
           tone={TICKET_STATUS[ticket.status].tone}
         />
         {ticket.order ? (
           <AppText variant="caption" muted>
-            Order {ticket.order.order_number}
+            {t('support.order', { number: ticket.order.order_number })}
           </AppText>
         ) : null}
         {ticket.messages.map((m) => {
@@ -303,7 +318,8 @@ export function SupportConversationScreen({
           return (
             <View key={m.id} style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
               <AppText variant="small" muted>
-                {mine ? 'You' : 'Oyoo support'} · {new Date(m.created_at).toLocaleString()}
+                {mine ? t('support.you') : t('support.agent')} ·{' '}
+                {new Date(m.created_at).toLocaleString()}
               </AppText>
               <AppText>{m.body}</AppText>
             </View>
@@ -313,19 +329,22 @@ export function SupportConversationScreen({
       <View style={styles.composer}>
         {sendError ? <Alert message={sendError} /> : null}
         {closed ? (
-          <AppText muted>
-            This conversation is closed. Start a new request if you still need help.
-          </AppText>
+          <AppText muted>{t('support.closedNote')}</AppText>
         ) : (
           <>
             <TextField
-              label="Reply"
+              label={t('support.reply')}
               value={reply}
               onChangeText={setReply}
               maxLength={5000}
               multiline
             />
-            <Button title="Send" onPress={send} loading={sending} disabled={!reply.trim()} />
+            <Button
+              title={t('common.send')}
+              onPress={send}
+              loading={sending}
+              disabled={!reply.trim()}
+            />
           </>
         )}
       </View>

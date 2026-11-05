@@ -1,9 +1,6 @@
-import { DeleteAccountScreen } from '@oyoo/ui';
+import { DeleteAccountScreen, useT } from '@oyoo/ui';
 
 export default function DeleteAccount() {
-  return (
-    <DeleteAccountScreen
-      extraNotes={['If you own a restaurant, ask support to transfer or close it first.']}
-    />
-  );
+  const t = useT();
+  return <DeleteAccountScreen extraNotes={[t('delete.ownerNote')]} />;
 }

@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { formatMoney } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
-import { AppText, Divider } from '@oyoo/ui';
+import { AppText, Divider, useT } from '@oyoo/ui';
 
 export interface Breakdown {
   subtotal: number;
@@ -13,12 +13,15 @@ export interface Breakdown {
 }
 
 export function PriceBreakdown({ value, currency }: { value: Breakdown; currency: string }) {
+  const t = useT();
   const rows: Array<[string, number]> = [
-    ['Subtotal', value.subtotal],
-    ...(value.discount ? ([['Discount', -value.discount]] as Array<[string, number]>) : []),
-    ['Delivery fee', value.deliveryFee],
-    ['Service fee', value.serviceFee],
-    ['Tax', value.tax],
+    [t('price.subtotal'), value.subtotal],
+    ...(value.discount
+      ? ([[t('price.discount'), -value.discount]] as Array<[string, number]>)
+      : []),
+    [t('price.deliveryFee'), value.deliveryFee],
+    [t('price.serviceFee'), value.serviceFee],
+    [t('price.tax'), value.tax],
   ];
   return (
     <View style={{ gap: theme.spacing.xs }}>
@@ -32,7 +35,7 @@ export function PriceBreakdown({ value, currency }: { value: Breakdown; currency
       ))}
       <Divider />
       <View style={styles.row}>
-        <AppText variant="bodyStrong">Total</AppText>
+        <AppText variant="bodyStrong">{t('price.total')}</AppText>
         <AppText variant="bodyStrong">{formatMoney(value.total, currency)}</AppText>
       </View>
     </View>

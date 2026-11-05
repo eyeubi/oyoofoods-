@@ -3,15 +3,15 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { getStoreMenu } from '@oyoo/api-client';
 import { deliverySlots, SCHEDULE_MAX_DAYS, type OpeningSlot } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
-import { AppText, Chip, useAuth } from '@oyoo/ui';
+import { AppText, Chip, useAuth, useT } from '@oyoo/ui';
 import { menuCache } from '@/state/menuCache';
 
 const time = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-const dayLabel = (d: Date, i: number) =>
+const dayLabel = (d: Date, i: number, t: ReturnType<typeof useT>) =>
   i === 0
-    ? 'Today'
+    ? t('schedule.today')
     : i === 1
-      ? 'Tomorrow'
+      ? t('schedule.tomorrow')
       : d.toLocaleDateString([], { weekday: 'short', day: 'numeric' });
 
 /**
@@ -28,6 +28,7 @@ export function DeliveryTimePicker({
   onChange: (iso: string | null) => void;
 }) {
   const { client } = useAuth();
+  const t = useT();
   const [hours, setHours] = useState<OpeningSlot[] | null>(menuCache.get(storeId)?.hours ?? null);
   const [dayIndex, setDayIndex] = useState(0);
 
@@ -55,9 +56,9 @@ export function DeliveryTimePicker({
   return (
     <View style={{ gap: theme.spacing.sm }}>
       <View style={styles.row}>
-        <Chip label="As soon as possible" selected={!scheduled} onPress={() => onChange(null)} />
+        <Chip label={t('schedule.asap')} selected={!scheduled} onPress={() => onChange(null)} />
         <Chip
-          label="Schedule for later"
+          label={t('schedule.later')}
           selected={scheduled}
           onPress={() => {
             const first = selectedDay?.slots[0];
@@ -76,7 +77,7 @@ export function DeliveryTimePicker({
               {days.map((d, i) => (
                 <Chip
                   key={d.date.toISOString()}
-                  label={dayLabel(d.date, d.offset)}
+                  label={dayLabel(d.date, d.offset, t)}
                   selected={i === dayIndex}
                   onPress={() => {
                     setDayIndex(i);
@@ -98,7 +99,7 @@ export function DeliveryTimePicker({
           </>
         ) : (
           <AppText variant="small" muted>
-            This restaurant has no open times in the next {SCHEDULE_MAX_DAYS} days.
+            {t('schedule.none', { days: SCHEDULE_MAX_DAYS })}
           </AppText>
         )
       ) : null}

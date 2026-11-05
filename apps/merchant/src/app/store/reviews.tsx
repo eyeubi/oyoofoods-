@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { listStoreReviews, replyToReview, type StoreReview } from '@oyoo/api-client';
 import { theme } from '@oyoo/theme';
-import { Alert, AppText, Button, Card, EmptyState, TextField, useAuth } from '@oyoo/ui';
+import { Alert, AppText, Button, Card, EmptyState, TextField, useAuth, useT } from '@oyoo/ui';
 import { useCurrentStore } from '@/state/merchant';
 
 const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n);
@@ -10,6 +10,7 @@ const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n);
 export default function Reviews() {
   const { client } = useAuth();
   const { store, canEditMenu } = useCurrentStore();
+  const t = useT();
   const [reviews, setReviews] = useState<StoreReview[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -50,18 +51,13 @@ export default function Reviews() {
             <AppText variant="display" color={theme.colors.primaryPressed}>
               {Number(store.rating_avg).toFixed(1)} ★
             </AppText>
-            <AppText muted>
-              {store.rating_count} rating{store.rating_count === 1 ? '' : 's'} from delivered orders
-            </AppText>
+            <AppText muted>{t('reviews.count', { count: store.rating_count })}</AppText>
           </Card>
         </View>
       }
       ListEmptyComponent={
         reviews ? (
-          <EmptyState
-            title="No reviews yet"
-            message="Customers can rate their order after it is delivered."
-          />
+          <EmptyState title={t('reviews.empty')} message={t('reviews.emptyBody')} />
         ) : undefined
       }
       renderItem={({ item }) => (
@@ -81,6 +77,7 @@ function ReviewCard({
   onReplied: () => Promise<void>;
 }) {
   const { client } = useAuth();
+  const t = useT();
   const [editing, setEditing] = useState(false);
   const [reply, setReply] = useState(review.merchant_reply ?? '');
   const [busy, setBusy] = useState(false);
@@ -111,7 +108,7 @@ function ReviewCard({
       {review.merchant_reply && !editing ? (
         <View style={styles.reply}>
           <AppText variant="small" muted>
-            Your reply
+            {t('reviews.yourReply')}
           </AppText>
           <AppText>{review.merchant_reply}</AppText>
         </View>
@@ -120,17 +117,22 @@ function ReviewCard({
       {editing ? (
         <>
           <TextField
-            label="Reply"
+            label={t('support.reply')}
             value={reply}
             onChangeText={setReply}
             maxLength={1000}
             multiline
           />
-          <Button title="Post reply" onPress={save} loading={busy} disabled={!reply.trim()} />
+          <Button
+            title={t('reviews.post')}
+            onPress={save}
+            loading={busy}
+            disabled={!reply.trim()}
+          />
         </>
       ) : canReply ? (
         <Button
-          title={review.merchant_reply ? 'Edit reply' : 'Reply'}
+          title={review.merchant_reply ? t('reviews.edit') : t('support.reply')}
           variant="ghost"
           onPress={() => setEditing(true)}
         />

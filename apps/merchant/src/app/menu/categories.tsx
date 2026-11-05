@@ -8,12 +8,13 @@ import {
   type MenuCategoryRow,
 } from '@oyoo/api-client';
 import { theme } from '@oyoo/theme';
-import { Alert, AppText, Button, EmptyState, TextField, useAuth } from '@oyoo/ui';
+import { Alert, AppText, Button, EmptyState, TextField, useAuth, useT } from '@oyoo/ui';
 import { useCurrentStore } from '@/state/merchant';
 
 export default function Categories() {
   const { client } = useAuth();
   const { store } = useCurrentStore();
+  const t = useT();
   const [items, setItems] = useState<MenuCategoryRow[]>([]);
   const [newName, setNewName] = useState('');
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
@@ -32,7 +33,7 @@ export default function Categories() {
   async function run(p: Promise<{ ok: boolean; error?: string }>) {
     setError(null);
     const r = await p;
-    if (!r.ok) setError(r.error ?? 'Something went wrong.');
+    if (!r.ok) setError(r.error ?? t('common.somethingWrong'));
     await load();
     return r.ok;
   }
@@ -55,14 +56,14 @@ export default function Categories() {
         <View style={{ gap: theme.spacing.sm }}>
           {error ? <Alert message={error} /> : null}
           <TextField
-            label="New category"
+            label={t('cat.new')}
             value={newName}
             onChangeText={setNewName}
-            placeholder="e.g. Burgers"
+            placeholder={t('cat.placeholder')}
             maxLength={80}
           />
           <Button
-            title="Add category"
+            title={t('cat.add')}
             disabled={!newName.trim()}
             onPress={async () => {
               if (await run(createMenuCategory(client, store.id, newName))) setNewName('');
@@ -70,29 +71,24 @@ export default function Categories() {
           />
         </View>
       }
-      ListEmptyComponent={
-        <EmptyState
-          title="No categories yet"
-          message="Categories group your menu, e.g. Starters, Mains, Drinks."
-        />
-      }
+      ListEmptyComponent={<EmptyState title={t('cat.empty')} message={t('cat.emptyBody')} />}
       renderItem={({ item, index }) =>
         editing?.id === item.id ? (
           <View style={styles.card}>
             <TextField
-              label="Category name"
+              label={t('cat.name')}
               value={editing.name}
-              onChangeText={(t) => setEditing({ ...editing, name: t })}
+              onChangeText={(v) => setEditing({ ...editing, name: v })}
               maxLength={80}
             />
             <Button
-              title="Save"
+              title={t('common.save')}
               onPress={async () => {
                 if (await run(updateMenuCategory(client, item.id, { name: editing.name.trim() })))
                   setEditing(null);
               }}
             />
-            <Button title="Cancel" variant="ghost" onPress={() => setEditing(null)} />
+            <Button title={t('common.cancel')} variant="ghost" onPress={() => setEditing(null)} />
           </View>
         ) : (
           <View style={styles.card}>
@@ -101,7 +97,7 @@ export default function Categories() {
                 {item.name}
               </AppText>
               <AppText variant="small" muted>
-                {item.is_active ? 'Visible' : 'Hidden'}
+                {item.is_active ? t('cat.visible') : t('cat.hidden')}
               </AppText>
               <Switch
                 value={item.is_active}
@@ -110,7 +106,7 @@ export default function Categories() {
                 }
                 trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
                 thumbColor={theme.colors.surface}
-                accessibilityLabel={`${item.name} visible`}
+                accessibilityLabel={t('cat.visibleA11y', { name: item.name })}
               />
             </View>
             <View style={styles.row}>
@@ -120,7 +116,7 @@ export default function Categories() {
                 fullWidth={false}
                 disabled={index === 0}
                 onPress={() => move(index, -1)}
-                accessibilityHint="Move up"
+                accessibilityHint={t('cat.moveUp')}
               />
               <Button
                 title="↓"
@@ -128,26 +124,26 @@ export default function Categories() {
                 fullWidth={false}
                 disabled={index === items.length - 1}
                 onPress={() => move(index, 1)}
-                accessibilityHint="Move down"
+                accessibilityHint={t('cat.moveDown')}
               />
               <Button
-                title="Rename"
+                title={t('cat.rename')}
                 variant="ghost"
                 fullWidth={false}
                 onPress={() => setEditing({ id: item.id, name: item.name })}
               />
               <Button
-                title="Delete"
+                title={t('common.delete')}
                 variant="ghost"
                 fullWidth={false}
                 onPress={() =>
                   NativeAlert.alert(
-                    `Delete "${item.name}"?`,
-                    'Items in this category stay on your menu without a category.',
+                    t('cat.deleteTitle', { name: item.name }),
+                    t('cat.deleteBody'),
                     [
-                      { text: 'Keep', style: 'cancel' },
+                      { text: t('common.keep'), style: 'cancel' },
                       {
-                        text: 'Delete',
+                        text: t('common.delete'),
                         style: 'destructive',
                         onPress: () => void run(deleteMenuCategory(client, item.id)),
                       },

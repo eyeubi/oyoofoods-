@@ -24,19 +24,14 @@ export async function payOnline(
   return { ok: true, outcome };
 }
 
+/** Tone and translation key (see src/i18n) for each payment outcome. */
 export const PAYMENT_MESSAGES: Record<
   PaymentOutcome,
-  { tone: 'success' | 'info' | 'warning'; text: string }
+  { tone: 'success' | 'info' | 'warning'; key: string }
 > = {
-  paid: { tone: 'success', text: 'Payment received. The restaurant has your order.' },
-  pending: {
-    tone: 'info',
-    text: 'We are confirming your payment with the bank. This screen updates automatically.',
-  },
-  cancelled: { tone: 'warning', text: 'Payment was cancelled. You can try again below.' },
-  refund: {
-    tone: 'warning',
-    text: 'Your payment arrived after the order expired. A full refund has been queued.',
-  },
-  dismissed: { tone: 'info', text: 'Payment not completed. You can try again below.' },
+  paid: { tone: 'success', key: 'payment.paid' },
+  pending: { tone: 'info', key: 'payment.pending' },
+  cancelled: { tone: 'warning', key: 'payment.cancelled' },
+  refund: { tone: 'warning', key: 'payment.refund' },
+  dismissed: { tone: 'info', key: 'payment.dismissed' },
 };

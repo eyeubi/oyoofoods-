@@ -4,6 +4,12 @@ import Constants from 'expo-constants';
 import { reportClientError, type ClientErrorReport, type OyooClient } from '@oyoo/api-client';
 import { useAuth } from '../auth/AuthProvider';
 import { ErrorState } from '../components/States';
+import { useT } from '../i18n/I18nProvider';
+
+function ScreenError({ onRetry }: { onRetry: () => void }) {
+  const t = useT();
+  return <ErrorState message={t('error.screen')} onRetry={onRetry} />;
+}
 
 type App = ClientErrorReport['app'];
 
@@ -42,12 +48,7 @@ class Boundary extends Component<
 
   override render() {
     if (this.state.error) {
-      return (
-        <ErrorState
-          message="Something went wrong on this screen. We have been notified."
-          onRetry={() => this.setState({ error: null })}
-        />
-      );
+      return <ScreenError onRetry={() => this.setState({ error: null })} />;
     }
     return this.props.children;
   }

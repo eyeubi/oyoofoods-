@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { SupportListScreen } from '@oyoo/ui';
+import { SupportListScreen, useT } from '@oyoo/ui';
 
 export default function SupportList() {
+  const t = useT();
   return (
     <SupportListScreen
-      intro="Problem with an order, a payment or your account? Send us a message and our team will reply here. For an order, it is fastest to use “Get help” on the order itself."
+      intro={t('support.intro')}
       onNew={() => router.push('/support/new')}
       onOpen={(id) => router.push({ pathname: '/support/[id]', params: { id } })}
     />

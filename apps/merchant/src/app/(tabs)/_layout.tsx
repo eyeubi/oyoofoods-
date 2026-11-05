@@ -2,7 +2,7 @@ import type { ColorValue } from 'react-native';
 import { Redirect, router, Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '@oyoo/theme';
-import { NotificationBell } from '@oyoo/ui';
+import { NotificationBell, useT } from '@oyoo/ui';
 import { useMerchant } from '@/state/merchant';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -15,6 +15,7 @@ const icon =
 
 export default function TabsLayout() {
   const { store } = useMerchant();
+  const t = useT();
   if (!store) return <Redirect href="/register-store" />;
   return (
     <Tabs
@@ -30,19 +31,19 @@ export default function TabsLayout() {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: 'Orders', tabBarIcon: icon('receipt-outline') }}
+        options={{ title: t('tabs.orders'), tabBarIcon: icon('receipt-outline') }}
       />
       <Tabs.Screen
         name="menu"
-        options={{ title: 'Menu', tabBarIcon: icon('restaurant-outline') }}
+        options={{ title: t('tabs.menu'), tabBarIcon: icon('restaurant-outline') }}
       />
       <Tabs.Screen
         name="store"
-        options={{ title: 'Store', tabBarIcon: icon('storefront-outline') }}
+        options={{ title: t('tabs.store'), tabBarIcon: icon('storefront-outline') }}
       />
       <Tabs.Screen
         name="sales"
-        options={{ title: 'Sales', tabBarIcon: icon('stats-chart-outline') }}
+        options={{ title: t('tabs.sales'), tabBarIcon: icon('stats-chart-outline') }}
       />
     </Tabs>
   );

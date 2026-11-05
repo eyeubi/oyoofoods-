@@ -16,6 +16,7 @@ import {
   QuantityStepper,
   TextField,
   useAuth,
+  useT,
 } from '@oyoo/ui';
 import { useAppState } from '@/state/app';
 import { useCart } from '@/state/cart';
@@ -26,6 +27,7 @@ export default function ProductSheet() {
   const { client } = useAuth();
   const { currency } = useAppState();
   const cart = useCart();
+  const t = useT();
   const [store, setStore] = useState<StoreDetail | null>(menuCache.get(storeId) ?? null);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,7 +48,7 @@ export default function ProductSheet() {
 
   if (error) return <ErrorState message={error} />;
   if (!store) return <LoadingState />;
-  if (!product) return <ErrorState message="This item is no longer on the menu." />;
+  if (!product) return <ErrorState message={t('product.gone')} />;
   return <ProductForm store={store} product={product} currency={currency} cart={cart} />;
 }
 
@@ -69,10 +71,11 @@ function ProductForm({
   const [quantity, setQuantity] = useState(1);
   const [notes, setNotes] = useState('');
   const [showProblems, setShowProblems] = useState(false);
+  const t = useT();
 
   const selection = { variantId, addonIds };
   const problems = selectionProblems(product, selection);
-  if (!store.is_open) problems.unshift('This restaurant is closed right now.');
+  if (!store.is_open) problems.unshift(t('product.closed'));
   const unit = estimateUnitPrice(product, selection);
   const maxQty = product.stock_quantity ?? 50;
 
@@ -98,12 +101,12 @@ function ProductForm({
     const target = { id: store.id, name: store.name };
     if (cart.add(target, line) === 'different_store') {
       NativeAlert.alert(
-        'Start a new cart?',
-        `Your cart has items from ${cart.store?.name}. You can order from one restaurant at a time. Clear it and add this item from ${store.name}?`,
+        t('product.newCartTitle'),
+        t('product.newCartBody', { current: cart.store?.name ?? '', store: store.name }),
         [
-          { text: 'Keep current cart', style: 'cancel' },
+          { text: t('product.keepCart'), style: 'cancel' },
           {
-            text: 'Start new cart',
+            text: t('product.newCart'),
             style: 'destructive',
             onPress: () => {
               cart.replace(target, line);
@@ -127,7 +130,7 @@ function ProductForm({
         {product.description ? <AppText muted>{product.description}</AppText> : null}
 
         {product.variants.length ? (
-          <OptionGroup title="Choose an option" subtitle="Required">
+          <OptionGroup title={t('product.chooseOption')} subtitle={t('product.required')}>
             {product.variants.map((v) => (
               <OptionRow
                 key={v.id}
@@ -149,9 +152,9 @@ function ProductForm({
             subtitle={
               g.min_select > 0
                 ? g.min_select === g.max_select
-                  ? `Required · choose ${g.min_select}`
-                  : `Required · choose ${g.min_select}–${g.max_select}`
-                : `Optional · up to ${g.max_select}`
+                  ? t('product.requiredExact', { n: g.min_select })
+                  : t('product.requiredRange', { min: g.min_select, max: g.max_select })
+                : t('product.optional', { max: g.max_select })
             }
           >
             {g.addons.map((a) => (
@@ -169,11 +172,11 @@ function ProductForm({
         ))}
 
         <TextField
-          label="Special instructions (optional)"
+          label={t('product.instructions')}
           value={notes}
           onChangeText={setNotes}
           maxLength={300}
-          placeholder="e.g. no onions"
+          placeholder={t('product.instructionsPlaceholder')}
           multiline
         />
         <QuantityStepper
@@ -185,10 +188,13 @@ function ProductForm({
       </ScrollView>
       <View style={styles.footer}>
         <Button
-          title={`Add ${quantity} to cart · ${formatMoney(unit * quantity, currency)}`}
+          title={t('product.add', {
+            count: quantity,
+            amount: formatMoney(unit * quantity, currency),
+          })}
           onPress={add}
           disabled={!product.is_available || !store.is_open}
-          accessibilityHint="Prices are confirmed at checkout"
+          accessibilityHint={t('product.pricesHint')}
         />
       </View>
     </View>
@@ -231,6 +237,7 @@ function OptionRow({
   disabled: boolean;
   onPress: () => void;
 }) {
+  const t = useT();
   const icon =
     kind === 'radio'
       ? selected
@@ -245,7 +252,7 @@ function OptionRow({
       disabled={disabled}
       accessibilityRole={kind === 'radio' ? 'radio' : 'checkbox'}
       accessibilityState={{ checked: selected, disabled }}
-      accessibilityLabel={`${label}${price ? `, ${price}` : ''}${disabled ? ', unavailable' : ''}`}
+      accessibilityLabel={`${label}${price ? `, ${price}` : ''}${disabled ? `, ${t('product.unavailable')}` : ''}`}
       style={[styles.option, disabled && { opacity: 0.45 }]}
     >
       <Ionicons
@@ -254,7 +261,7 @@ function OptionRow({
         color={selected ? theme.colors.primary : theme.colors.textMuted}
       />
       <AppText style={{ flex: 1 }}>{label}</AppText>
-      <AppText muted>{disabled ? 'Unavailable' : price}</AppText>
+      <AppText muted>{disabled ? t('product.unavailable') : price}</AppText>
     </Pressable>
   );
 }

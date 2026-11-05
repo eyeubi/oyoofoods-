@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { listStoreReviews, type StoreReview } from '@oyoo/api-client';
 import { theme } from '@oyoo/theme';
-import { AppText, Card, useAuth } from '@oyoo/ui';
+import { AppText, Card, useAuth, useT } from '@oyoo/ui';
 
 /** The latest reviews of a store, shown under its menu. */
 export function StoreReviews({ storeId }: { storeId: string }) {
   const { client } = useAuth();
+  const t = useT();
   const [reviews, setReviews] = useState<StoreReview[]>([]);
 
   useEffect(() => {
@@ -17,7 +18,7 @@ export function StoreReviews({ storeId }: { storeId: string }) {
   return (
     <View style={{ gap: theme.spacing.sm, marginTop: theme.spacing.xl }}>
       <AppText variant="h3" accessibilityRole="header">
-        What customers say
+        {t('reviews.title')}
       </AppText>
       {reviews.map((r) => (
         <Card key={r.id}>
@@ -31,7 +32,7 @@ export function StoreReviews({ storeId }: { storeId: string }) {
           </AppText>
           {r.merchant_reply ? (
             <AppText variant="caption" muted>
-              Restaurant reply: {r.merchant_reply}
+              {t('reviews.reply', { reply: r.merchant_reply })}
             </AppText>
           ) : null}
         </Card>

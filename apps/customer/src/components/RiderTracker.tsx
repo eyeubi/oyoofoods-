@@ -4,17 +4,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { getDeliveryStatus, type DeliveryStatus } from '@oyoo/api-client';
 import { haversineMeters } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
-import { AppText, Button, useAuth } from '@oyoo/ui';
+import { AppText, Button, useAuth, useT } from '@oyoo/ui';
 
 /** How often the rider's position is re-read while the order is out for delivery. */
 const POLL_MS = 15_000;
 
-const STAGE: Record<string, string> = {
-  accepted: 'is heading to the restaurant',
-  arrived_at_store: 'is at the restaurant',
-  picked_up: 'has your order and is on the way',
-  arrived_at_customer: 'has arrived',
-};
+/** Assignment statuses with their own sentence; anything else reads "is on the job". */
+const STAGES = ['accepted', 'arrived_at_store', 'picked_up', 'arrived_at_customer'];
 
 /**
  * Shows the assigned rider and their distance from the delivery address. A map view needs a
@@ -29,6 +25,7 @@ export function RiderTracker({
   destination: { latitude: number; longitude: number };
 }) {
   const { client } = useAuth();
+  const t = useT();
   const [status, setStatus] = useState<DeliveryStatus | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -47,7 +44,7 @@ export function RiderTracker({
   if (!status) {
     return (
       <AppText variant="small" muted>
-        We are finding a rider for your order.
+        {t('rider.finding')}
       </AppText>
     );
   }
@@ -71,16 +68,31 @@ export function RiderTracker({
         <Ionicons name="bicycle" size={28} color={theme.colors.primary} />
         <View style={{ flex: 1 }}>
           <AppText variant="bodyStrong">
-            {status.rider_name} {STAGE[status.assignment_status] ?? 'is on the job'}
+            {t(
+              STAGES.includes(status.assignment_status)
+                ? `rider.stage.${status.assignment_status}`
+                : 'rider.stage.other',
+              { name: status.rider_name },
+            )}
           </AppText>
           <AppText variant="caption" muted>
             {[
-              status.vehicle_type ? status.vehicle_type.replace('_', ' ') : null,
+              status.vehicle_type ? t(`vehicle.${status.vehicle_type}`) : null,
               meters !== null
-                ? `${meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toFixed(1)} km`} from you`
+                ? t('rider.distance', {
+                    distance:
+                      meters < 1000
+                        ? `${Math.round(meters)} m`
+                        : `${(meters / 1000).toFixed(1)} km`,
+                  })
                 : null,
               ageSeconds !== null
-                ? `updated ${ageSeconds < 60 ? `${ageSeconds}s` : `${Math.round(ageSeconds / 60)} min`} ago`
+                ? t('rider.updated', {
+                    age:
+                      ageSeconds < 60
+                        ? t('rider.seconds', { n: ageSeconds })
+                        : t('rider.minutes', { n: Math.round(ageSeconds / 60) }),
+                  })
                 : null,
             ]
               .filter(Boolean)
@@ -90,7 +102,7 @@ export function RiderTracker({
       </View>
       {hasLocation ? (
         <Button
-          title="Track on map"
+          title={t('rider.track')}
           variant="secondary"
           onPress={() =>
             void Linking.openURL(

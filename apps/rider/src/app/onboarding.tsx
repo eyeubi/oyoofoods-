@@ -4,13 +4,24 @@ import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { listMyDocuments } from '@oyoo/api-client';
 import { theme } from '@oyoo/theme';
-import { ApprovalBadge, AppText, Button, Card, LegalLinks, Logo, Screen, useAuth } from '@oyoo/ui';
+import {
+  ApprovalBadge,
+  AppText,
+  Button,
+  Card,
+  LegalLinks,
+  Logo,
+  Screen,
+  useAuth,
+  useT,
+} from '@oyoo/ui';
 import { useRider } from '@/state/rider';
 
 /** Shown until an admin approves the rider: vehicle details, documents and review status. */
 export default function Onboarding() {
   const { client, access, refreshAccess, signOut } = useAuth();
   const { profile, refreshProfile } = useRider();
+  const t = useT();
   const [docCount, setDocCount] = useState(0);
   const [checking, setChecking] = useState(false);
   const approval = access?.rider_approval ?? 'pending';
@@ -26,18 +37,14 @@ export default function Onboarding() {
 
   return (
     <Screen scroll>
-      <Logo size={48} subtitle="Rider" />
+      <Logo size={48} subtitle={t('app.label')} />
       <Card>
-        <AppText variant="h3">Application status</AppText>
+        <AppText variant="h3">{t('onboarding.status')}</AppText>
         <ApprovalBadge status={approval} />
-        <AppText muted>
-          {blocked
-            ? 'Your rider account is not active. Please contact Oyoo Foods support.'
-            : 'Complete the steps below. Our team reviews new riders, usually within one working day.'}
-        </AppText>
+        <AppText muted>{blocked ? t('onboarding.blocked') : t('onboarding.steps')}</AppText>
         {profile?.approval_note ? (
           <AppText variant="caption" muted>
-            Note from our team: {profile.approval_note}
+            {t('onboarding.teamNote', { note: profile.approval_note })}
           </AppText>
         ) : null}
       </Card>
@@ -46,19 +53,21 @@ export default function Onboarding() {
         <Card>
           <StepRow
             done={Boolean(profile?.vehicle_type)}
-            title="Vehicle details"
+            title={t('nav.vehicle')}
             detail={
               profile?.vehicle_type
-                ? `${profile.vehicle_type.replace('_', ' ')}${profile.vehicle_plate ? ` · ${profile.vehicle_plate}` : ''}`
-                : 'Tell us how you deliver'
+                ? `${t(`vehicle.${profile.vehicle_type}`)}${profile.vehicle_plate ? ` · ${profile.vehicle_plate}` : ''}`
+                : t('onboarding.vehicleHint')
             }
             onPress={() => router.push('/vehicle')}
           />
           <StepRow
             done={docCount >= 2}
-            title="Identity documents"
+            title={t('onboarding.identity')}
             detail={
-              docCount ? `${docCount} uploaded` : 'National ID and driving licence (if you drive)'
+              docCount
+                ? t('onboarding.uploadedCount', { count: docCount })
+                : t('onboarding.identityHint')
             }
             onPress={() => router.push('/documents')}
           />
@@ -66,7 +75,7 @@ export default function Onboarding() {
       )}
 
       <Button
-        title="Check approval status"
+        title={t('onboarding.check')}
         variant="secondary"
         loading={checking}
         onPress={async () => {
@@ -75,10 +84,14 @@ export default function Onboarding() {
           setChecking(false);
         }}
       />
-      <Button title="Sign out" variant="ghost" onPress={signOut} />
-      <Button title="Help & support" variant="secondary" onPress={() => router.push('/support')} />
+      <Button title={t('common.signOut')} variant="ghost" onPress={signOut} />
       <Button
-        title="Delete account"
+        title={t('nav.support')}
+        variant="secondary"
+        onPress={() => router.push('/support')}
+      />
+      <Button
+        title={t('nav.deleteAccount')}
         variant="ghost"
         onPress={() => router.push('/account-delete')}
       />
@@ -98,11 +111,12 @@ function StepRow({
   detail: string;
   onPress: () => void;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${title}: ${done ? 'done' : 'to do'}`}
+      accessibilityLabel={`${title}: ${done ? t('onboarding.done') : t('onboarding.todo')}`}
       style={({ pressed }) => [styles.step, pressed && { opacity: 0.6 }]}
     >
       <Ionicons

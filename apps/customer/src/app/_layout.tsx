@@ -8,6 +8,8 @@ import {
   AccessGate,
   ErrorReporter,
   AuthProvider,
+  I18nProvider,
+  useT,
   ConfigErrorScreen,
   useAuth,
   usePushNotifications,
@@ -17,6 +19,10 @@ import { AppStateProvider, useAppState } from '@/state/app';
 import { CartProvider } from '@/state/cart';
 import { FavoritesProvider } from '@/state/favorites';
 import { Welcome } from '@/components/Welcome';
+import { EN } from '@/i18n/en';
+import { UR } from '@/i18n/ur';
+
+const DICTIONARIES = { en: EN, ur: UR };
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -26,24 +32,27 @@ export default function RootLayout() {
     return <ConfigErrorScreen missing={publicEnv.missing} />;
   }
   return (
-    <AuthProvider env={publicEnv.env}>
-      <ErrorReporter app="customer">
-        <AppStateProvider>
-          <CartProvider>
-            <FavoritesProvider>
-              <StatusBar style="dark" />
-              <RootNavigator />
-            </FavoritesProvider>
-          </CartProvider>
-        </AppStateProvider>
-      </ErrorReporter>
-    </AuthProvider>
+    <I18nProvider dictionaries={DICTIONARIES}>
+      <AuthProvider env={publicEnv.env}>
+        <ErrorReporter app="customer">
+          <AppStateProvider>
+            <CartProvider>
+              <FavoritesProvider>
+                <StatusBar style="dark" />
+                <RootNavigator />
+              </FavoritesProvider>
+            </CartProvider>
+          </AppStateProvider>
+        </ErrorReporter>
+      </AuthProvider>
+    </I18nProvider>
   );
 }
 
 function RootNavigator() {
   const { status, client } = useAuth();
   const { ready, onboarded } = useAppState();
+  const t = useT();
   const loading = status === 'loading' || !ready;
   // Tapping an order notification opens that order.
   usePushNotifications({
@@ -80,22 +89,22 @@ function RootNavigator() {
       <Stack.Screen name="store/[id]" options={{ title: '' }} />
       <Stack.Screen
         name="product/[id]"
-        options={{ presentation: 'modal', title: 'Add to order' }}
+        options={{ presentation: 'modal', title: t('nav.addToOrder') }}
       />
-      <Stack.Screen name="cart" options={{ title: 'Your cart' }} />
+      <Stack.Screen name="cart" options={{ title: t('nav.cart') }} />
 
       {/* Ordering and personal data require an account. */}
       <Stack.Protected guard={signedIn} redirectTo="/sign-in">
-        <Stack.Screen name="checkout" options={{ title: 'Checkout' }} />
-        <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />
+        <Stack.Screen name="checkout" options={{ title: t('nav.checkout') }} />
+        <Stack.Screen name="orders/[id]" options={{ title: t('nav.order') }} />
         <Stack.Screen name="payment-result" options={{ headerShown: false }} />
-        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
-        <Stack.Screen name="support/index" options={{ title: 'Help & support' }} />
-        <Stack.Screen name="support/new" options={{ title: 'Contact support' }} />
-        <Stack.Screen name="support/[id]" options={{ title: 'Support' }} />
-        <Stack.Screen name="account-delete" options={{ title: 'Delete account' }} />
-        <Stack.Screen name="addresses/index" options={{ title: 'Delivery addresses' }} />
-        <Stack.Screen name="addresses/new" options={{ title: 'New address' }} />
+        <Stack.Screen name="notifications" options={{ title: t('nav.notifications') }} />
+        <Stack.Screen name="support/index" options={{ title: t('nav.support') }} />
+        <Stack.Screen name="support/new" options={{ title: t('nav.contactSupport') }} />
+        <Stack.Screen name="support/[id]" options={{ title: t('nav.supportChat') }} />
+        <Stack.Screen name="account-delete" options={{ title: t('nav.deleteAccount') }} />
+        <Stack.Screen name="addresses/index" options={{ title: t('nav.addresses') }} />
+        <Stack.Screen name="addresses/new" options={{ title: t('nav.newAddress') }} />
       </Stack.Protected>
 
       <Stack.Protected guard={!signedIn}>
@@ -109,7 +118,7 @@ function RootNavigator() {
     <AccessGate
       role="customer"
       onMissingRole={{
-        label: 'Use this account to order food',
+        label: t('gate.useForOrdering'),
         run: async () => {
           await ensureCustomerRole(client);
         },

@@ -4,21 +4,16 @@ import { router } from 'expo-router';
 import { updateRiderVehicle } from '@oyoo/api-client';
 import { theme } from '@oyoo/theme';
 import type { VehicleType } from '@oyoo/types';
-import { Alert, AppText, Button, Card, Chip, Screen, TextField, useAuth } from '@oyoo/ui';
+import { Alert, AppText, Button, Card, Chip, Screen, TextField, useAuth, useT } from '@oyoo/ui';
 import { useRider } from '@/state/rider';
 
-const TYPES: Array<{ value: VehicleType; label: string }> = [
-  { value: 'motorbike', label: 'Motorbike' },
-  { value: 'scooter', label: 'Scooter' },
-  { value: 'bicycle', label: 'Bicycle' },
-  { value: 'car', label: 'Car' },
-  { value: 'on_foot', label: 'On foot' },
-];
+const TYPES: VehicleType[] = ['motorbike', 'scooter', 'bicycle', 'car', 'on_foot'];
 const NEEDS_PLATE: VehicleType[] = ['motorbike', 'scooter', 'car'];
 
 export default function Vehicle() {
   const { client, session } = useAuth();
   const { profile, refreshProfile } = useRider();
+  const t = useT();
   const [type, setType] = useState<VehicleType | null>(profile?.vehicle_type ?? null);
   const [plate, setPlate] = useState(profile?.vehicle_plate ?? '');
   const [saving, setSaving] = useState(false);
@@ -33,7 +28,7 @@ export default function Vehicle() {
 
   async function save() {
     if (!type) {
-      setError('Choose your vehicle type');
+      setError(t('vehicle.choose'));
       return;
     }
     setSaving(true);
@@ -55,29 +50,29 @@ export default function Vehicle() {
     <Screen scroll>
       {error ? <Alert tone="error" message={error} /> : null}
       <Card>
-        <AppText variant="h3">How do you deliver?</AppText>
+        <AppText variant="h3">{t('vehicle.how')}</AppText>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-          {TYPES.map((t) => (
+          {TYPES.map((v) => (
             <Chip
-              key={t.value}
-              label={t.label}
-              selected={type === t.value}
-              onPress={() => setType(t.value)}
+              key={v}
+              label={t(`vehicle.${v}`)}
+              selected={type === v}
+              onPress={() => setType(v)}
             />
           ))}
         </View>
         {type && NEEDS_PLATE.includes(type) ? (
           <TextField
-            label="Plate number"
+            label={t('vehicle.plate')}
             value={plate}
             onChangeText={setPlate}
             autoCapitalize="characters"
-            placeholder="e.g. LEA-1234"
+            placeholder={t('vehicle.platePlaceholder')}
             maxLength={20}
           />
         ) : null}
       </Card>
-      <Button title="Save" onPress={save} loading={saving} />
+      <Button title={t('common.save')} onPress={save} loading={saving} />
     </Screen>
   );
 }

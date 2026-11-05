@@ -2,6 +2,16 @@ import { useState, type ComponentRef, type Ref } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { theme } from '@oyoo/theme';
 import { AppText } from './AppText';
+import { useI18n } from '../i18n/I18nProvider';
+
+const LATIN_KEYBOARDS = new Set([
+  'email-address',
+  'phone-pad',
+  'number-pad',
+  'decimal-pad',
+  'numeric',
+  'url',
+]);
 
 export interface TextFieldProps extends TextInputProps {
   label: string;
@@ -21,6 +31,9 @@ export function TextField({
   ...rest
 }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
+  const { isRTL } = useI18n();
+  const rtlInput =
+    isRTL && !rest.secureTextEntry && !LATIN_KEYBOARDS.has(rest.keyboardType ?? 'default');
   const borderColor = error
     ? theme.colors.error
     : focused
@@ -44,7 +57,12 @@ export function TextField({
           setFocused(false);
           onBlur?.(e);
         }}
-        style={[styles.input, { borderColor }, style]}
+        style={[
+          styles.input,
+          { borderColor },
+          rtlInput && { textAlign: 'right', writingDirection: 'rtl' },
+          style,
+        ]}
       />
       {error ? (
         <AppText variant="small" color={theme.colors.error} accessibilityLiveRegion="polite">

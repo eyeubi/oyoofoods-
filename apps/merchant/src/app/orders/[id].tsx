@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { getOrder, merchantUpdateOrderStatus, type OrderDetail } from '@oyoo/api-client';
-import { formatMoney, nextStatusesFor, ORDER_STATUS_LABELS } from '@oyoo/domain';
+import { formatMoney, nextStatusesFor } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
 import type { OrderStatus } from '@oyoo/types';
 import {
@@ -18,18 +18,20 @@ import {
   Row,
   TextField,
   useAuth,
+  useT,
 } from '@oyoo/ui';
 
 const PREP_OPTIONS = [10, 15, 20, 30, 45, 60];
 const ACTION_LABELS: Partial<Record<OrderStatus, string>> = {
-  accepted: 'Accept order',
-  preparing: 'Start preparing',
-  ready_for_pickup: 'Mark ready for pickup',
+  accepted: 'order.action.accepted',
+  preparing: 'order.action.preparing',
+  ready_for_pickup: 'order.action.ready_for_pickup',
 };
 
 export default function MerchantOrder() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { client } = useAuth();
+  const t = useT();
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -91,38 +93,40 @@ export default function MerchantOrder() {
         <Card>
           <OrderStatusBadge status={order.status} />
           <AppText muted>
-            Placed {new Date(order.placed_at ?? order.created_at).toLocaleString()} ·{' '}
-            {order.payment_method === 'cash' ? 'Cash on delivery' : 'Paid online'}
+            {t('order.placedAt', {
+              time: new Date(order.placed_at ?? order.created_at).toLocaleString(),
+            })}{' '}
+            · {order.payment_method === 'cash' ? t('order.cash') : t('order.online')}
           </AppText>
           {order.scheduled_for ? (
             <Alert
               tone="info"
-              message={`Scheduled order: deliver at ${new Date(order.scheduled_for).toLocaleString(
-                [],
-                {
+              message={t('order.scheduled', {
+                time: new Date(order.scheduled_for).toLocaleString([], {
                   weekday: 'short',
                   hour: '2-digit',
                   minute: '2-digit',
-                },
-              )}. A rider is assigned shortly before; you get a reminder when it is time to start cooking.`}
+                }),
+              })}
             />
           ) : null}
           {order.estimated_ready_at ? (
             <AppText muted>
-              Ready by{' '}
-              {new Date(order.estimated_ready_at).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
+              {t('order.readyBy', {
+                time: new Date(order.estimated_ready_at).toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }),
               })}
             </AppText>
           ) : null}
           {order.cancellation_reason ? (
-            <AppText muted>Reason: {order.cancellation_reason}</AppText>
+            <AppText muted>{t('order.reason', { reason: order.cancellation_reason })}</AppText>
           ) : null}
         </Card>
 
         <Card>
-          <AppText variant="h3">Items</AppText>
+          <AppText variant="h3">{t('order.items')}</AppText>
           {order.items.map((item) => (
             <View key={item.id} style={styles.item}>
               <AppText variant="h3" style={styles.qty}>
@@ -140,7 +144,7 @@ export default function MerchantOrder() {
                 ) : null}
                 {item.notes ? (
                   <AppText variant="caption" color={theme.colors.warning}>
-                    Note: {item.notes}
+                    {t('order.note', { note: item.notes })}
                   </AppText>
                 ) : null}
               </View>
@@ -149,24 +153,24 @@ export default function MerchantOrder() {
           ))}
           <Divider />
           <View style={styles.row}>
-            <AppText muted>Items subtotal</AppText>
+            <AppText muted>{t('order.subtotal')}</AppText>
             <AppText>{formatMoney(order.subtotal, order.currency)}</AppText>
           </View>
           {order.discount_total ? (
             <View style={styles.row}>
-              <AppText muted>Discount</AppText>
+              <AppText muted>{t('order.discount')}</AppText>
               <AppText>−{formatMoney(order.discount_total, order.currency)}</AppText>
             </View>
           ) : null}
           <View style={styles.row}>
-            <AppText variant="bodyStrong">Customer pays</AppText>
+            <AppText variant="bodyStrong">{t('order.customerPays')}</AppText>
             <AppText variant="bodyStrong">{formatMoney(order.total, order.currency)}</AppText>
           </View>
         </Card>
 
         {order.delivery_instructions ? (
           <Card>
-            <AppText variant="h3">Delivery notes</AppText>
+            <AppText variant="h3">{t('order.deliveryNotes')}</AppText>
             <AppText>{order.delivery_instructions}</AppText>
           </Card>
         ) : null}
@@ -175,15 +179,25 @@ export default function MerchantOrder() {
 
         {order.status === 'placed' ? (
           <Card>
-            <AppText variant="h3">Preparation time</AppText>
+            <AppText variant="h3">{t('order.prepTime')}</AppText>
             <Row>
               {PREP_OPTIONS.slice(0, 3).map((m) => (
-                <Chip key={m} label={`${m} min`} selected={prep === m} onPress={() => setPrep(m)} />
+                <Chip
+                  key={m}
+                  label={t('common.minutes', { n: m })}
+                  selected={prep === m}
+                  onPress={() => setPrep(m)}
+                />
               ))}
             </Row>
             <Row>
               {PREP_OPTIONS.slice(3).map((m) => (
-                <Chip key={m} label={`${m} min`} selected={prep === m} onPress={() => setPrep(m)} />
+                <Chip
+                  key={m}
+                  label={t('common.minutes', { n: m })}
+                  selected={prep === m}
+                  onPress={() => setPrep(m)}
+                />
               ))}
             </Row>
           </Card>
@@ -192,7 +206,7 @@ export default function MerchantOrder() {
         {forward.map((to) => (
           <Button
             key={to}
-            title={ACTION_LABELS[to] ?? ORDER_STATUS_LABELS[to]}
+            title={t(ACTION_LABELS[to] ?? `status.order.${to}`)}
             onPress={() => move(to)}
             loading={busy === to}
           />
@@ -201,37 +215,33 @@ export default function MerchantOrder() {
         {reasonFor ? (
           <Card>
             <TextField
-              label={
-                reasonFor === 'rejected'
-                  ? 'Why are you rejecting this order?'
-                  : 'Why are you cancelling this order?'
-              }
+              label={reasonFor === 'rejected' ? t('order.rejectWhy') : t('order.cancelWhy')}
               value={reason}
               onChangeText={setReason}
-              placeholder="e.g. Item out of stock"
+              placeholder={t('order.reasonPlaceholder')}
               maxLength={300}
             />
             <Button
-              title="Confirm"
+              title={t('common.confirm')}
               variant="danger"
               onPress={() => move(reasonFor, reason)}
               loading={busy === reasonFor}
               disabled={!reason.trim()}
             />
-            <Button title="Back" variant="ghost" onPress={() => setReasonFor(null)} />
+            <Button title={t('common.back')} variant="ghost" onPress={() => setReasonFor(null)} />
           </Card>
         ) : (
           <>
             {next.includes('rejected') ? (
               <Button
-                title="Reject order"
+                title={t('order.reject')}
                 variant="secondary"
                 onPress={() => setReasonFor('rejected')}
               />
             ) : null}
             {next.includes('cancelled') ? (
               <Button
-                title="Cancel order"
+                title={t('order.cancel')}
                 variant="ghost"
                 onPress={() => setReasonFor('cancelled')}
               />
@@ -240,7 +250,7 @@ export default function MerchantOrder() {
         )}
         {!next.length && order.status === 'ready_for_pickup' ? (
           <AppText muted center>
-            Waiting for a rider to collect this order.
+            {t('order.waitingRider')}
           </AppText>
         ) : null}
       </ScrollView>

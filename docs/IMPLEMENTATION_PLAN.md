@@ -277,7 +277,22 @@ Features found missing after Phase 7 that need no outside accounts.
   payouts (admin timezone, major-unit amounts, UTF-8 BOM for Excel, CSV-injection safe)
 - ✅ Tests: 4 database tests (schedule window, closed-now vs closed-then, delayed dispatch and reminder, banner
   visibility/permissions), 3 domain tests (opening hours, slots); admin E2E 22 tests incl. CSV downloads
-- ⬜ Urdu language — Phase 12
+- ✅ Urdu language — Phase 12
+
+### Phase 12 — Urdu language ✅ (2026-11-04)
+
+- ✅ `@oyoo/ui` i18n: `I18nProvider` (English/اردو, first run follows the phone language, the choice is remembered
+  in SecureStore), `useT()`/`useI18n()`, `{placeholder}` and `_one`/`_other` plurals, English fallback for any
+  missing key, `LanguageSwitch` on each app's account screen
+- ✅ Urdu text aligns right (`AppText`, and `TextField` except email, phone, number and password fields, which stay
+  left-to-right); the layout itself is not mirrored, so no app restart is needed when switching
+- ✅ Shared screens translated (sign-in/up, password reset, access gate, order/approval status badges, notifications,
+  support, account deletion, legal links); each app has `src/i18n/en.ts` + `ur.ts`, with the Urdu dictionary typed
+  against the English keys so a missing translation fails the typecheck
+- ✅ Customer, merchant and rider apps fully translated; the admin dashboard stays English
+- ✅ Tests: translate helper and English/Urdu placeholder parity for the shared dictionary
+- Not translated: messages that come from the server (error texts, notification titles/bodies) and restaurant menu
+  content, which restaurants enter themselves
 
 ## Blocked / needs credentials
 

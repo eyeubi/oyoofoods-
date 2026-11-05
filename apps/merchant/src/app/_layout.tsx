@@ -10,15 +10,29 @@ import {
   AuthProvider,
   ConfigErrorScreen,
   ErrorState,
+  I18nProvider,
   useAuth,
   usePushNotifications,
+  useT,
 } from '@oyoo/ui';
+import { EN } from '@/i18n/en';
+import { UR } from '@/i18n/ur';
 import { publicEnv } from '@/lib/env';
 import { MerchantProvider, useMerchant } from '@/state/merchant';
 
 void SplashScreen.preventAutoHideAsync();
 
+const DICTIONARIES = { en: EN, ur: UR };
+
 export default function RootLayout() {
+  return (
+    <I18nProvider dictionaries={DICTIONARIES}>
+      <AppRoot />
+    </I18nProvider>
+  );
+}
+
+function AppRoot() {
   if (!publicEnv.ok) {
     void SplashScreen.hideAsync();
     return <ConfigErrorScreen missing={publicEnv.missing} />;
@@ -37,6 +51,7 @@ export default function RootLayout() {
 
 function RootNavigator() {
   const { status, client } = useAuth();
+  const t = useT();
   const { loading, error, stores, refresh } = useMerchant();
   const busy = status === 'loading' || (status === 'signedIn' && loading);
   // Tapping a new-order alert opens that order.
@@ -78,23 +93,26 @@ function RootNavigator() {
         redirectTo={signedIn ? '/register-store' : '/sign-in'}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />
-        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
-        <Stack.Screen name="store/team" options={{ title: 'Team' }} />
-        <Stack.Screen name="store/reviews" options={{ title: 'Reviews' }} />
-        <Stack.Screen name="menu/product" options={{ title: 'Menu item', presentation: 'modal' }} />
-        <Stack.Screen name="menu/categories" options={{ title: 'Menu categories' }} />
-        <Stack.Screen name="store/hours" options={{ title: 'Opening hours' }} />
-        <Stack.Screen name="store/documents" options={{ title: 'Business documents' }} />
+        <Stack.Screen name="orders/[id]" options={{ title: t('nav.order') }} />
+        <Stack.Screen name="notifications" options={{ title: t('notif.title') }} />
+        <Stack.Screen name="store/team" options={{ title: t('nav.team') }} />
+        <Stack.Screen name="store/reviews" options={{ title: t('nav.reviews') }} />
+        <Stack.Screen
+          name="menu/product"
+          options={{ title: t('nav.menuItem'), presentation: 'modal' }}
+        />
+        <Stack.Screen name="menu/categories" options={{ title: t('nav.categories') }} />
+        <Stack.Screen name="store/hours" options={{ title: t('nav.hours') }} />
+        <Stack.Screen name="store/documents" options={{ title: t('nav.documents') }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn} redirectTo="/sign-in">
-        <Stack.Screen name="support/index" options={{ title: 'Help & support' }} />
-        <Stack.Screen name="support/new" options={{ title: 'Contact support' }} />
-        <Stack.Screen name="support/[id]" options={{ title: 'Support' }} />
-        <Stack.Screen name="account-delete" options={{ title: 'Delete account' }} />
+        <Stack.Screen name="support/index" options={{ title: t('nav.support') }} />
+        <Stack.Screen name="support/new" options={{ title: t('nav.contactSupport') }} />
+        <Stack.Screen name="support/[id]" options={{ title: t('nav.supportThread') }} />
+        <Stack.Screen name="account-delete" options={{ title: t('nav.deleteAccount') }} />
         <Stack.Screen
           name="register-store"
-          options={{ title: 'Register your store', headerShown: hasStore }}
+          options={{ title: t('nav.registerStore'), headerShown: hasStore }}
         />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
@@ -111,7 +129,7 @@ function RootNavigator() {
       onMissingRole={{
         // A customer or rider invited to a restaurant team joins by accepting the invitation,
         // which adds the merchant role. Without an invitation nothing changes.
-        label: 'Join a restaurant team',
+        label: t('nav.joinTeam'),
         run: async () => {
           const r = await listMyInvitations(client);
           if (r.ok) for (const i of r.data) await acceptInvitation(client, i.id);

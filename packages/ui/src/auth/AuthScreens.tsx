@@ -11,6 +11,7 @@ import { Alert } from '../components/States';
 import { TextField } from '../components/TextField';
 import { useAuth } from './AuthProvider';
 import { LegalLinks } from '../account/Account';
+import { useT } from '../i18n/I18nProvider';
 
 export interface AuthScreenProps {
   /** Shown under the logo, e.g. "Rider" or "Merchant". */
@@ -19,6 +20,7 @@ export interface AuthScreenProps {
 
 export function SignInScreen({ appLabel }: AuthScreenProps) {
   const { client, sessionExpired } = useAuth();
+  const t = useT();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -36,13 +38,11 @@ export function SignInScreen({ appLabel }: AuthScreenProps) {
   return (
     <Screen scroll>
       <Logo size={72} subtitle={appLabel} />
-      <AppText variant="h1">Welcome back</AppText>
-      {sessionExpired ? (
-        <Alert tone="info" message="Your session has expired. Please sign in again." />
-      ) : null}
+      <AppText variant="h1">{t('auth.welcomeBack')}</AppText>
+      {sessionExpired ? <Alert tone="info" message={t('auth.sessionExpired')} /> : null}
       {error ? <Alert message={error} /> : null}
       <TextField
-        label="Email"
+        label={t('auth.email')}
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
@@ -51,7 +51,7 @@ export function SignInScreen({ appLabel }: AuthScreenProps) {
         textContentType="emailAddress"
       />
       <TextField
-        label="Password"
+        label={t('auth.password')}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
@@ -59,17 +59,17 @@ export function SignInScreen({ appLabel }: AuthScreenProps) {
         textContentType="password"
         onSubmitEditing={submit}
       />
-      <Button title="Sign in" onPress={submit} loading={busy} testID="sign-in-submit" />
+      <Button title={t('auth.signIn')} onPress={submit} loading={busy} testID="sign-in-submit" />
       <Link href="/forgot-password" asChild>
         <Pressable accessibilityRole="link" style={styles.link}>
-          <AppText color={theme.colors.primaryPressed}>Forgot your password?</AppText>
+          <AppText color={theme.colors.primaryPressed}>{t('auth.forgot')}</AppText>
         </Pressable>
       </Link>
       <Link href="/sign-up" asChild>
         <Pressable accessibilityRole="link" style={styles.link}>
           <AppText>
-            New to Oyoo Foods?{' '}
-            <AppText color={theme.colors.primaryPressed}>Create an account</AppText>
+            {t('auth.newHere')}{' '}
+            <AppText color={theme.colors.primaryPressed}>{t('auth.createAccountLink')}</AppText>
           </AppText>
         </Pressable>
       </Link>
@@ -83,6 +83,7 @@ export function SignUpScreen({
   emailRedirectTo,
 }: AuthScreenProps & { role: 'customer' | 'rider' | 'merchant'; emailRedirectTo?: string }) {
   const { client } = useAuth();
+  const t = useT();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -108,13 +109,11 @@ export function SignUpScreen({
     return (
       <Screen scroll>
         <Logo size={72} subtitle={appLabel} />
-        <AppText variant="h2">Check your email</AppText>
-        <AppText muted>
-          We sent a verification link to {email}. Open it on this device, then sign in.
-        </AppText>
+        <AppText variant="h2">{t('auth.checkEmail')}</AppText>
+        <AppText muted>{t('auth.verificationSent', { email })}</AppText>
         <Link href="/sign-in" asChild>
           <Pressable accessibilityRole="link" style={styles.link}>
-            <AppText color={theme.colors.primaryPressed}>Back to sign in</AppText>
+            <AppText color={theme.colors.primaryPressed}>{t('auth.backToSignIn')}</AppText>
           </Pressable>
         </Link>
       </Screen>
@@ -124,23 +123,18 @@ export function SignUpScreen({
   return (
     <Screen scroll>
       <Logo size={56} subtitle={appLabel} />
-      <AppText variant="h1">Create your account</AppText>
-      {role !== 'customer' ? (
-        <Alert
-          tone="info"
-          message="New rider and merchant accounts are reviewed by our team before they can go live."
-        />
-      ) : null}
+      <AppText variant="h1">{t('auth.createTitle')}</AppText>
+      {role !== 'customer' ? <Alert tone="info" message={t('auth.reviewNotice')} /> : null}
       {error ? <Alert message={error} /> : null}
       <TextField
-        label="Full name"
+        label={t('auth.fullName')}
         value={fullName}
         onChangeText={setFullName}
         autoComplete="name"
         textContentType="name"
       />
       <TextField
-        label="Email"
+        label={t('auth.email')}
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
@@ -149,32 +143,38 @@ export function SignUpScreen({
         textContentType="emailAddress"
       />
       <TextField
-        label="Phone (optional)"
+        label={t('auth.phoneOptional')}
         value={phone}
         onChangeText={setPhone}
         keyboardType="phone-pad"
         autoComplete="tel"
         textContentType="telephoneNumber"
-        hint="International format, e.g. +14155550123"
+        hint={t('auth.phoneHint')}
       />
       <TextField
-        label="Password"
+        label={t('auth.password')}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
         autoComplete="new-password"
         textContentType="newPassword"
-        hint="At least 8 characters with a letter and a number"
+        hint={t('auth.passwordHint')}
       />
       <AppText variant="caption" muted center>
-        By creating an account you agree to our terms and privacy policy.
+        {t('auth.agree')}
       </AppText>
       <LegalLinks compact />
-      <Button title="Create account" onPress={submit} loading={busy} testID="sign-up-submit" />
+      <Button
+        title={t('auth.createAccount')}
+        onPress={submit}
+        loading={busy}
+        testID="sign-up-submit"
+      />
       <Link href="/sign-in" asChild>
         <Pressable accessibilityRole="link" style={styles.link}>
           <AppText>
-            Already have an account? <AppText color={theme.colors.primaryPressed}>Sign in</AppText>
+            {t('auth.haveAccount')}{' '}
+            <AppText color={theme.colors.primaryPressed}>{t('auth.signIn')}</AppText>
           </AppText>
         </Pressable>
       </Link>
@@ -184,6 +184,7 @@ export function SignUpScreen({
 
 export function ForgotPasswordScreen({ redirectTo }: { redirectTo?: string }) {
   const { client } = useAuth();
+  const t = useT();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -200,30 +201,27 @@ export function ForgotPasswordScreen({ redirectTo }: { redirectTo?: string }) {
 
   return (
     <Screen scroll>
-      <AppText variant="h1">Reset password</AppText>
+      <AppText variant="h1">{t('auth.resetTitle')}</AppText>
       {sent ? (
-        <Alert
-          tone="success"
-          message="If an account exists for that email, a reset link is on its way."
-        />
+        <Alert tone="success" message={t('auth.resetSent')} />
       ) : (
         <>
-          <AppText muted>Enter your account email and we&apos;ll send you a reset link.</AppText>
+          <AppText muted>{t('auth.resetIntro')}</AppText>
           {error ? <Alert message={error} /> : null}
           <TextField
-            label="Email"
+            label={t('auth.email')}
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
             keyboardType="email-address"
             autoComplete="email"
           />
-          <Button title="Send reset link" onPress={submit} loading={busy} />
+          <Button title={t('auth.sendReset')} onPress={submit} loading={busy} />
         </>
       )}
       <Link href="/sign-in" asChild>
         <Pressable accessibilityRole="link" style={styles.link}>
-          <AppText color={theme.colors.primaryPressed}>Back to sign in</AppText>
+          <AppText color={theme.colors.primaryPressed}>{t('auth.backToSignIn')}</AppText>
         </Pressable>
       </Link>
     </Screen>

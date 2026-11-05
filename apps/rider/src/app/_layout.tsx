@@ -10,15 +10,29 @@ import {
   ErrorReporter,
   AuthProvider,
   ConfigErrorScreen,
+  I18nProvider,
   useAuth,
   usePushNotifications,
+  useT,
 } from '@oyoo/ui';
+import { EN } from '@/i18n/en';
+import { UR } from '@/i18n/ur';
 import { publicEnv } from '@/lib/env';
 import { RiderProvider, useRider } from '@/state/rider';
 
 void SplashScreen.preventAutoHideAsync();
 
+const DICTIONARIES = { en: EN, ur: UR };
+
 export default function RootLayout() {
+  return (
+    <I18nProvider dictionaries={DICTIONARIES}>
+      <AppRoot />
+    </I18nProvider>
+  );
+}
+
+function AppRoot() {
   if (!publicEnv.ok) {
     void SplashScreen.hideAsync();
     return <ConfigErrorScreen missing={publicEnv.missing} />;
@@ -37,6 +51,7 @@ export default function RootLayout() {
 
 function RootNavigator() {
   const { status } = useAuth();
+  const t = useT();
   const { approved, refreshWork } = useRider();
   // Offer and cancellation alerts open the Deliveries tab, which re-reads the latest state.
   usePushNotifications({
@@ -76,19 +91,19 @@ function RootNavigator() {
         redirectTo={signedIn ? '/onboarding' : '/sign-in'}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="delivery" options={{ title: 'Delivery' }} />
-        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+        <Stack.Screen name="delivery" options={{ title: t('nav.delivery') }} />
+        <Stack.Screen name="notifications" options={{ title: t('nav.notifications') }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !approved} redirectTo={signedIn ? '/' : '/sign-in'}>
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn} redirectTo="/sign-in">
-        <Stack.Screen name="vehicle" options={{ title: 'Vehicle details' }} />
-        <Stack.Screen name="documents" options={{ title: 'Documents' }} />
-        <Stack.Screen name="support/index" options={{ title: 'Help & support' }} />
-        <Stack.Screen name="support/new" options={{ title: 'Contact support' }} />
-        <Stack.Screen name="support/[id]" options={{ title: 'Support' }} />
-        <Stack.Screen name="account-delete" options={{ title: 'Delete account' }} />
+        <Stack.Screen name="vehicle" options={{ title: t('nav.vehicle') }} />
+        <Stack.Screen name="documents" options={{ title: t('nav.documents') }} />
+        <Stack.Screen name="support/index" options={{ title: t('nav.support') }} />
+        <Stack.Screen name="support/new" options={{ title: t('nav.contactSupport') }} />
+        <Stack.Screen name="support/[id]" options={{ title: t('nav.supportThread') }} />
+        <Stack.Screen name="account-delete" options={{ title: t('nav.deleteAccount') }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />

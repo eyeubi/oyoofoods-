@@ -3,13 +3,14 @@ import { router } from 'expo-router';
 import * as Location from 'expo-location';
 import { registerStore } from '@oyoo/api-client';
 import { parseMoneyInput } from '@oyoo/domain';
-import { Alert, AppText, Button, Card, Logo, Screen, TextField, useAuth } from '@oyoo/ui';
+import { Alert, AppText, Button, Card, Logo, Screen, TextField, useAuth, useT } from '@oyoo/ui';
 import { Invitations } from '@/components/Invitations';
 import { useMerchant } from '@/state/merchant';
 
 export default function RegisterStore() {
   const { client, signOut } = useAuth();
   const { refresh, selectStore, stores, currency } = useMerchant();
+  const t = useT();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [phone, setPhone] = useState('');
@@ -28,9 +29,7 @@ export default function RegisterStore() {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        setError(
-          'Location permission is needed to pin your restaurant. Allow it in settings and try again.',
-        );
+        setError(t('register.locationPermission'));
         return;
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
@@ -44,7 +43,7 @@ export default function RegisterStore() {
         if (!city) setCity(place.city ?? place.subregion ?? '');
       }
     } catch {
-      setError('Could not get your location. Please try again.');
+      setError(t('register.locationFailed'));
     } finally {
       setLocating(false);
     }
@@ -53,14 +52,12 @@ export default function RegisterStore() {
   async function submit() {
     setError(null);
     if (!coords) {
-      setError(
-        'Pin your restaurant location first. Stand at the restaurant entrance and tap "Use my current location".',
-      );
+      setError(t('register.pinFirst'));
       return;
     }
     const minOrderAmount = parseMoneyInput(minOrder || '0', currency);
     if (minOrderAmount === null) {
-      setError('Enter a valid minimum order amount.');
+      setError(t('common.invalidMinOrder'));
       return;
     }
     setSaving(true);
@@ -88,72 +85,72 @@ export default function RegisterStore() {
 
   return (
     <Screen scroll>
-      {!stores.length ? <Logo size={56} subtitle="Merchant" /> : null}
+      {!stores.length ? <Logo size={56} subtitle={t('app.label')} /> : null}
       <Invitations />
-      <AppText variant="h1">Tell us about your restaurant</AppText>
-      <AppText muted>
-        After you register, our team reviews your store. You can build your menu while you wait;
-        customers see it once you are approved.
-      </AppText>
+      <AppText variant="h1">{t('register.title')}</AppText>
+      <AppText muted>{t('register.intro')}</AppText>
       {error ? <Alert message={error} /> : null}
       <Card>
-        <TextField label="Restaurant name" value={name} onChangeText={setName} />
+        <TextField label={t('register.name')} value={name} onChangeText={setName} />
         <TextField
-          label="Short description"
+          label={t('register.shortDescription')}
           value={description}
           onChangeText={setDescription}
           maxLength={1000}
           multiline
         />
         <TextField
-          label="Contact phone"
+          label={t('register.contactPhone')}
           value={phone}
           onChangeText={setPhone}
           keyboardType="phone-pad"
-          hint="International format, e.g. +923001234567"
+          hint={t('auth.phoneHint')}
         />
       </Card>
       <Card>
-        <AppText variant="h3">Location</AppText>
+        <AppText variant="h3">{t('register.location')}</AppText>
         {coords ? (
           <Alert
             tone="success"
-            message={`Pinned at ${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`}
+            message={t('register.pinned', {
+              lat: coords.latitude.toFixed(5),
+              lng: coords.longitude.toFixed(5),
+            })}
           />
         ) : (
           <AppText variant="caption" muted>
-            Stand at your restaurant and use your device location so riders can find you.
+            {t('register.locationHint')}
           </AppText>
         )}
         <Button
-          title={coords ? 'Pin again' : 'Use my current location'}
+          title={coords ? t('register.pinAgain') : t('register.useLocation')}
           variant={coords ? 'secondary' : 'primary'}
           onPress={pin}
           loading={locating}
         />
-        <TextField label="Street address" value={addressLine} onChangeText={setAddressLine} />
-        <TextField label="City" value={city} onChangeText={setCity} />
+        <TextField label={t('register.street')} value={addressLine} onChangeText={setAddressLine} />
+        <TextField label={t('register.city')} value={city} onChangeText={setCity} />
       </Card>
       <Card>
         <TextField
-          label="Usual preparation time (minutes)"
+          label={t('register.prep')}
           value={prep}
           onChangeText={setPrep}
           keyboardType="number-pad"
         />
         <TextField
-          label={`Minimum order (${currency})`}
+          label={t('field.minOrder', { currency })}
           value={minOrder}
           onChangeText={setMinOrder}
           keyboardType="decimal-pad"
         />
       </Card>
-      <Button title="Submit for review" onPress={submit} loading={saving} />
+      <Button title={t('register.submit')} onPress={submit} loading={saving} />
       {!stores.length ? (
         <>
-          <Button title="Sign out" variant="ghost" onPress={signOut} />
+          <Button title={t('common.signOut')} variant="ghost" onPress={signOut} />
           <Button
-            title="Delete account"
+            title={t('nav.deleteAccount')}
             variant="ghost"
             onPress={() => router.push('/account-delete')}
           />

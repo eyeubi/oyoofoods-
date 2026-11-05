@@ -29,3 +29,16 @@ export {
   type SupportTopic,
 } from './support/Support';
 export { DeleteAccountScreen, LegalLinks } from './account/Account';
+export {
+  I18nProvider,
+  LANGUAGES,
+  translate,
+  useI18n,
+  useT,
+  type Dictionary,
+  type Language,
+  type Vars,
+} from './i18n/I18nProvider';
+export { LanguageSwitch } from './i18n/LanguageSwitch';
+export { UI_EN, type UiKey } from './i18n/ui-en';
+export { UI_UR } from './i18n/ui-ur';

@@ -21,13 +21,14 @@ import {
   Row,
   Screen,
   useAuth,
+  useT,
 } from '@oyoo/ui';
 import { useCurrentStore } from '@/state/merchant';
 
 const PERIODS = [
-  { key: 'today', label: 'Today' },
-  { key: '7d', label: '7 days' },
-  { key: '30d', label: '30 days' },
+  { key: 'today', label: 'sales.period.today' },
+  { key: '7d', label: 'sales.period.7d' },
+  { key: '30d', label: 'sales.period.30d' },
 ] as const;
 
 function range(key: (typeof PERIODS)[number]['key']): [Date, Date] {
@@ -42,6 +43,7 @@ function range(key: (typeof PERIODS)[number]['key']): [Date, Date] {
 export default function Sales() {
   const { client } = useAuth();
   const { store, canEditMenu } = useCurrentStore();
+  const t = useT();
   const [period, setPeriod] = useState<(typeof PERIODS)[number]['key']>('today');
   const [summary, setSummary] = useState<SalesSummary | null>(null);
   const [payouts, setPayouts] = useState<MerchantPayout[]>([]);
@@ -70,10 +72,7 @@ export default function Sales() {
   if (!canEditMenu)
     return (
       <Screen>
-        <Alert
-          tone="info"
-          message="Sales and settlements are visible to store owners and managers."
-        />
+        <Alert tone="info" message={t('sales.staffNote')} />
       </Screen>
     );
   if (error && !summary) return <ErrorState message={error} onRetry={load} />;
@@ -86,39 +85,41 @@ export default function Sales() {
         {PERIODS.map((p) => (
           <Chip
             key={p.key}
-            label={p.label}
+            label={t(p.label)}
             selected={period === p.key}
             onPress={() => setPeriod(p.key)}
           />
         ))}
       </Row>
       <View style={styles.grid}>
-        <Stat label="Orders" value={String(summary.orders_total)} />
-        <Stat label="Delivered" value={String(summary.orders_delivered)} />
-        <Stat label="In progress" value={String(summary.orders_in_progress)} />
-        <Stat label="Cancelled / rejected" value={String(summary.orders_cancelled)} />
+        <Stat label={t('sales.orders')} value={String(summary.orders_total)} />
+        <Stat label={t('sales.delivered')} value={String(summary.orders_delivered)} />
+        <Stat label={t('sales.inProgress')} value={String(summary.orders_in_progress)} />
+        <Stat label={t('sales.cancelled')} value={String(summary.orders_cancelled)} />
       </View>
       <Card>
-        <AppText variant="h3">Earnings from delivered orders</AppText>
-        <Line label="Sales (items after discounts)" value={m(summary.gross_sales)} />
-        <Line label="Oyoo Foods commission" value={`−${m(summary.commission)}`} />
-        {summary.refunds ? <Line label="Refunds" value={`−${m(summary.refunds)}`} /> : null}
+        <AppText variant="h3">{t('sales.earningsTitle')}</AppText>
+        <Line label={t('sales.gross')} value={m(summary.gross_sales)} />
+        <Line label={t('sales.commission')} value={`−${m(summary.commission)}`} />
+        {summary.refunds ? (
+          <Line label={t('sales.refunds')} value={`−${m(summary.refunds)}`} />
+        ) : null}
         <Divider />
-        <Line label="Your net earnings" value={m(summary.net_earnings)} strong />
+        <Line label={t('sales.net')} value={m(summary.net_earnings)} strong />
         <AppText variant="small" muted>
-          Delivery and service fees are collected by Oyoo Foods and are not part of your sales.
+          {t('sales.feesNote')}
         </AppText>
       </Card>
       <Card>
-        <AppText variant="h3">Settlement</AppText>
-        <Line label="Awaiting payout (all time)" value={m(summary.pending_settlement)} strong />
+        <AppText variant="h3">{t('sales.settlement')}</AppText>
+        <Line label={t('sales.awaiting')} value={m(summary.pending_settlement)} strong />
         <AppText variant="small" muted>
-          Earnings are credited when an order is delivered and paid out on the settlement schedule.
+          {t('sales.settlementNote')}
         </AppText>
       </Card>
       <Card>
-        <AppText variant="h3">Payout history</AppText>
-        {payouts.length === 0 ? <AppText muted>No payouts yet.</AppText> : null}
+        <AppText variant="h3">{t('sales.payoutHistory')}</AppText>
+        {payouts.length === 0 ? <AppText muted>{t('sales.noPayouts')}</AppText> : null}
         {payouts.map((p) => (
           <View key={p.id} style={styles.payout}>
             <View style={{ flex: 1 }}>
@@ -126,7 +127,7 @@ export default function Sales() {
                 {p.period_start} → {p.period_end}
               </AppText>
               <Badge
-                label={p.status}
+                label={t(`payout.status.${p.status}`)}
                 tone={p.status === 'paid' ? 'success' : p.status === 'failed' ? 'error' : 'warning'}
               />
             </View>

@@ -15,19 +15,20 @@ import {
   OrderStatusBadge,
   Row,
   useAuth,
+  useT,
 } from '@oyoo/ui';
 import { useCurrentStore } from '@/state/merchant';
 
 const TABS: Array<{ key: string; label: string; statuses: OrderStatus[] }> = [
-  { key: 'new', label: 'New', statuses: ['placed'] },
+  { key: 'new', label: 'orders.tab.new', statuses: ['placed'] },
   {
     key: 'active',
-    label: 'In progress',
+    label: 'orders.tab.active',
     statuses: ['accepted', 'preparing', 'ready_for_pickup', 'picked_up', 'on_the_way'],
   },
   {
     key: 'past',
-    label: 'Past',
+    label: 'orders.tab.past',
     statuses: ['delivered', 'cancelled', 'rejected', 'delivery_failed', 'payment_failed'],
   },
 ];
@@ -35,6 +36,7 @@ const TABS: Array<{ key: string; label: string; statuses: OrderStatus[] }> = [
 export default function OrdersTab() {
   const { client } = useAuth();
   const { store } = useCurrentStore();
+  const t = useT();
   const [tab, setTab] = useState('new');
   const [orders, setOrders] = useState<StoreOrderSummary[] | null>(null);
   const [newCount, setNewCount] = useState(0);
@@ -98,23 +100,25 @@ export default function OrdersTab() {
             tone="warning"
             message={
               store.status === 'pending'
-                ? 'Your store is awaiting approval. Customers cannot see it yet — finish your menu and upload documents in the Store tab.'
-                : `Your store is ${store.status}. ${store.approval_note ?? 'Contact Oyoo Foods support.'}`
+                ? t('orders.pendingApproval')
+                : t('orders.blocked', {
+                    status: t(`status.approval.${store.status}`),
+                    note: store.approval_note ?? t('orders.contactSupport'),
+                  })
             }
           />
         ) : !store.is_open ? (
-          <Alert
-            tone="info"
-            message="Your store is closed. Open it from the Store tab to receive orders."
-          />
+          <Alert tone="info" message={t('orders.storeClosed')} />
         ) : null}
         <Row>
-          {TABS.map((t) => (
+          {TABS.map((tab_) => (
             <Chip
-              key={t.key}
-              label={t.key === 'new' && newCount ? `${t.label} (${newCount})` : t.label}
-              selected={tab === t.key}
-              onPress={() => setTab(t.key)}
+              key={tab_.key}
+              label={
+                tab_.key === 'new' && newCount ? `${t(tab_.label)} (${newCount})` : t(tab_.label)
+              }
+              selected={tab === tab_.key}
+              onPress={() => setTab(tab_.key)}
             />
           ))}
         </Row>
@@ -143,23 +147,22 @@ export default function OrdersTab() {
             <EmptyState
               title={
                 tab === 'new'
-                  ? 'No new orders'
+                  ? t('orders.empty.new')
                   : tab === 'active'
-                    ? 'Nothing in progress'
-                    : 'No past orders'
+                    ? t('orders.empty.active')
+                    : t('orders.empty.past')
               }
-              message={
-                tab === 'new'
-                  ? 'New orders appear here instantly, with a vibration alert.'
-                  : undefined
-              }
+              message={tab === 'new' ? t('orders.empty.newBody') : undefined}
             />
           }
           renderItem={({ item }) => (
             <Pressable
               onPress={() => router.push({ pathname: '/orders/[id]', params: { id: item.id } })}
               accessibilityRole="button"
-              accessibilityLabel={`Order ${item.order_number}, ${item.item_count} items`}
+              accessibilityLabel={t('orders.a11y', {
+                number: item.order_number,
+                count: item.item_count,
+              })}
               style={({ pressed }) => [
                 styles.card,
                 item.status === 'placed' && styles.newCard,
@@ -168,10 +171,10 @@ export default function OrdersTab() {
             >
               <View style={{ flex: 1, gap: theme.spacing.xxs }}>
                 <AppText variant="bodyStrong">
-                  {item.order_number} · {item.item_count} {item.item_count === 1 ? 'item' : 'items'}
+                  {item.order_number} · {t('orders.items', { count: item.item_count })}
                 </AppText>
                 <AppText variant="small" muted>
-                  {item.contact_name ?? 'Customer'} ·{' '}
+                  {item.contact_name ?? t('orders.customer')} ·{' '}
                   {new Date(item.placed_at ?? item.created_at).toLocaleTimeString([], {
                     hour: '2-digit',
                     minute: '2-digit',
@@ -179,11 +182,12 @@ export default function OrdersTab() {
                 </AppText>
                 {item.scheduled_for ? (
                   <AppText variant="small" color={theme.colors.info}>
-                    Scheduled · due{' '}
-                    {new Date(item.scheduled_for).toLocaleString([], {
-                      weekday: 'short',
-                      hour: '2-digit',
-                      minute: '2-digit',
+                    {t('orders.scheduledDue', {
+                      time: new Date(item.scheduled_for).toLocaleString([], {
+                        weekday: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      }),
                     })}
                   </AppText>
                 ) : null}

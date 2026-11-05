@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
-import { ORDER_STATUS_LABELS } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
 import type { ApprovalStatus, OrderStatus } from '@oyoo/types';
 import { AppText } from './AppText';
+import { useT } from '../i18n/I18nProvider';
 
 type Tone = 'neutral' | 'brand' | 'success' | 'warning' | 'error' | 'info';
 
@@ -49,12 +49,13 @@ export function Badge({ label, tone = 'neutral' }: { label: string; tone?: Tone 
 }
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
-  return <Badge label={ORDER_STATUS_LABELS[status]} tone={orderTones[status]} />;
+  const t = useT();
+  return <Badge label={t(`status.order.${status}`)} tone={orderTones[status]} />;
 }
 
 export function ApprovalBadge({ status }: { status: ApprovalStatus }) {
-  const label = status.charAt(0).toUpperCase() + status.slice(1);
-  return <Badge label={label} tone={approvalTones[status]} />;
+  const t = useT();
+  return <Badge label={t(`status.approval.${status}`)} tone={approvalTones[status]} />;
 }
 
 const styles = StyleSheet.create({

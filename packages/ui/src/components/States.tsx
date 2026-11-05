@@ -2,8 +2,11 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { theme } from '@oyoo/theme';
 import { AppText } from './AppText';
 import { Button } from './Button';
+import { useT } from '../i18n/I18nProvider';
 
-export function LoadingState({ label = 'Loading…' }: { label?: string }) {
+export function LoadingState({ label: given }: { label?: string }) {
+  const t = useT();
+  const label = given ?? t('common.loading');
   return (
     <View style={styles.center} accessibilityRole="progressbar" accessibilityLabel={label}>
       <ActivityIndicator size="large" color={theme.colors.primary} />
@@ -41,16 +44,22 @@ export function EmptyState({
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const t = useT();
   return (
     <View style={styles.center} accessibilityRole="alert">
       <AppText variant="h3" center>
-        Something went wrong
+        {t('common.somethingWrong')}
       </AppText>
       <AppText muted center>
         {message}
       </AppText>
       {onRetry ? (
-        <Button title="Try again" variant="secondary" onPress={onRetry} fullWidth={false} />
+        <Button
+          title={t('common.tryAgain')}
+          variant="secondary"
+          onPress={onRetry}
+          fullWidth={false}
+        />
       ) : null}
     </View>
   );

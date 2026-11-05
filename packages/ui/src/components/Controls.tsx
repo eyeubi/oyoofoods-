@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { formatMoney } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
 import { AppText, type AppTextProps } from './AppText';
+import { useT } from '../i18n/I18nProvider';
 
 export function Chip({
   label,
@@ -38,7 +39,7 @@ export function QuantityStepper({
   onChange,
   min = 1,
   max = 50,
-  label = 'Quantity',
+  label: given,
 }: {
   value: number;
   onChange: (next: number) => void;
@@ -46,11 +47,13 @@ export function QuantityStepper({
   max?: number;
   label?: string;
 }) {
+  const t = useT();
+  const label = given ?? t('common.quantity');
   return (
     <View style={styles.stepper} accessibilityLabel={`${label}: ${value}`}>
       <StepButton
         symbol="−"
-        label={`Decrease ${label.toLowerCase()}`}
+        label={t('common.decrease', { label: label.toLowerCase() })}
         disabled={value <= min}
         onPress={() => onChange(value - 1)}
       />
@@ -59,7 +62,7 @@ export function QuantityStepper({
       </AppText>
       <StepButton
         symbol="+"
-        label={`Increase ${label.toLowerCase()}`}
+        label={t('common.increase', { label: label.toLowerCase() })}
         disabled={value >= max}
         onPress={() => onChange(value + 1)}
       />

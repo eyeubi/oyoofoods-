@@ -2,30 +2,20 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '@oyoo/theme';
-import { AppText, Button, Logo, Screen } from '@oyoo/ui';
+import { AppText, Button, Logo, Screen, useT } from '@oyoo/ui';
 import { useAppState } from '@/state/app';
 
+// Titles and texts are the welcome.<n>.title / welcome.<n>.body translation keys.
 const SLIDES = [
-  {
-    icon: 'restaurant-outline' as const,
-    title: 'Your favourite restaurants',
-    body: 'Browse local kitchens, see what is open now, and explore full menus with prices up front.',
-  },
-  {
-    icon: 'bag-check-outline' as const,
-    title: 'Order in a few taps',
-    body: 'Customise your meal, choose your address and pay cash on delivery.',
-  },
-  {
-    icon: 'bicycle-outline' as const,
-    title: 'Track every step',
-    body: 'Follow your order from the kitchen to your door, with a delivery code for a safe hand-off.',
-  },
+  { key: 1, icon: 'restaurant-outline' as const },
+  { key: 2, icon: 'bag-check-outline' as const },
+  { key: 3, icon: 'bicycle-outline' as const },
 ];
 
 /** First-launch onboarding. Rendered by the root layout before the navigator, not as a route. */
 export function Welcome() {
   const { completeOnboarding } = useAppState();
+  const t = useT();
   const [index, setIndex] = useState(0);
   const slide = SLIDES[index]!;
   const last = index === SLIDES.length - 1;
@@ -43,22 +33,27 @@ export function Welcome() {
           />
         </View>
         <AppText variant="h1" center>
-          {slide.title}
+          {t(`welcome.${slide.key}.title`)}
         </AppText>
         <AppText muted center>
-          {slide.body}
+          {t(`welcome.${slide.key}.body`)}
         </AppText>
       </View>
-      <View style={styles.dots} accessibilityLabel={`Step ${index + 1} of ${SLIDES.length}`}>
+      <View
+        style={styles.dots}
+        accessibilityLabel={t('welcome.step', { n: index + 1, total: SLIDES.length })}
+      >
         {SLIDES.map((s, i) => (
-          <View key={s.title} style={[styles.dot, i === index && styles.dotActive]} />
+          <View key={s.key} style={[styles.dot, i === index && styles.dotActive]} />
         ))}
       </View>
       <Button
-        title={last ? 'Get started' : 'Next'}
+        title={last ? t('welcome.start') : t('welcome.next')}
         onPress={() => (last ? completeOnboarding() : setIndex(index + 1))}
       />
-      {!last ? <Button title="Skip" variant="ghost" onPress={completeOnboarding} /> : null}
+      {!last ? (
+        <Button title={t('welcome.skip')} variant="ghost" onPress={completeOnboarding} />
+      ) : null}
     </Screen>
   );
 }

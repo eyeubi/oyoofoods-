@@ -8,6 +8,7 @@ import { Button } from '../components/Button';
 import { Card, Screen } from '../components/Layout';
 import { Alert } from '../components/States';
 import { TextField } from '../components/TextField';
+import { useT } from '../i18n/I18nProvider';
 
 type Legal = Pick<PublicSettings, 'privacy_policy_url' | 'terms_url' | 'support_email'>;
 
@@ -23,12 +24,16 @@ function useLegal(): Legal | null {
 /** Privacy policy, terms and support email links, as configured by admins. */
 export function LegalLinks({ compact = false }: { compact?: boolean }) {
   const legal = useLegal();
+  const t = useT();
   if (!legal) return null;
   const links = [
-    legal.privacy_policy_url ? { label: 'Privacy policy', url: legal.privacy_policy_url } : null,
-    legal.terms_url ? { label: 'Terms of service', url: legal.terms_url } : null,
+    legal.privacy_policy_url ? { label: t('legal.privacy'), url: legal.privacy_policy_url } : null,
+    legal.terms_url ? { label: t('legal.terms'), url: legal.terms_url } : null,
     !compact && legal.support_email
-      ? { label: `Email ${legal.support_email}`, url: `mailto:${legal.support_email}` }
+      ? {
+          label: t('legal.email', { email: legal.support_email }),
+          url: `mailto:${legal.support_email}`,
+        }
       : null,
   ].filter((l): l is { label: string; url: string } => l !== null);
   if (!links.length) return null;
@@ -56,6 +61,7 @@ export function LegalLinks({ compact = false }: { compact?: boolean }) {
  */
 export function DeleteAccountScreen({ extraNotes = [] }: { extraNotes?: string[] }) {
   const { client, signOut } = useAuth();
+  const t = useT();
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,33 +79,33 @@ export function DeleteAccountScreen({ extraNotes = [] }: { extraNotes?: string[]
   }
 
   const notes = [
-    'Your name, phone number, email, saved addresses and device registrations are removed.',
-    'Order and payment records are kept for accounting and tax law, without your name, phone or address.',
-    'You will be signed out and cannot sign in to this account again.',
+    t('delete.note.personal'),
+    t('delete.note.records'),
+    t('delete.note.signOut'),
     ...extraNotes,
   ];
 
   return (
     <Screen scroll>
       <Card>
-        <AppText variant="h3">Delete your account</AppText>
+        <AppText variant="h3">{t('delete.title')}</AppText>
         {notes.map((n) => (
           <AppText key={n} muted>
             • {n}
           </AppText>
         ))}
-        <AppText variant="bodyStrong">This cannot be undone.</AppText>
+        <AppText variant="bodyStrong">{t('delete.irreversible')}</AppText>
       </Card>
       {error ? <Alert message={error} /> : null}
       <TextField
-        label="Type DELETE to confirm"
+        label={t('delete.confirmLabel')}
         value={confirm}
         onChangeText={setConfirm}
         autoCapitalize="characters"
         autoCorrect={false}
       />
       <Button
-        title="Delete my account"
+        title={t('delete.button')}
         variant="danger"
         onPress={remove}
         loading={busy}

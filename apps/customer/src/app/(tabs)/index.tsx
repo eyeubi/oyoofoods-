@@ -22,15 +22,18 @@ import {
   StoreCard,
   NotificationBell,
   useAuth,
+  useT,
 } from '@oyoo/ui';
 import { CartBar } from '@/components/CartBar';
 import { HomeBanners } from '@/components/HomeBanners';
 import { useAppState } from '@/state/app';
 import { useFavorites } from '@/state/favorites';
+import { placeLabel } from '@/i18n/helpers';
 
 export default function Home() {
   const { client, status } = useAuth();
   const { deliveryPoint, currency, locateMe } = useAppState();
+  const t = useT();
   const [categories, setCategories] = useState<StoreCategory[]>([]);
   const [stores, setStores] = useState<StoreSummary[] | null>(null);
   const [topRated, setTopRated] = useState<StoreSummary[]>([]);
@@ -72,9 +75,7 @@ export default function Home() {
     setLocating(false);
     if (!r.ok) {
       setLocationNotice(
-        r.reason === 'denied'
-          ? 'Location permission was not granted. You can still browse all restaurants, or allow location in your device settings.'
-          : 'Could not determine your location. Please try again.',
+        r.reason === 'denied' ? t('home.locationDenied') : t('home.locationFailed'),
       );
     }
   }
@@ -83,7 +84,7 @@ export default function Home() {
     status === 'signedIn' ? router.push('/addresses') : void onLocate();
 
   if (error && !stores) return <ErrorState message={error} onRetry={load} />;
-  if (!stores) return <LoadingState label="Finding restaurants…" />;
+  if (!stores) return <LoadingState label={t('home.finding')} />;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -107,16 +108,18 @@ export default function Home() {
             <Pressable
               onPress={onLocationPress}
               accessibilityRole="button"
-              accessibilityLabel={`Delivering to ${deliveryPoint?.label ?? 'no location set'}. Change location`}
+              accessibilityLabel={t('home.deliveringTo', {
+                place: deliveryPoint ? placeLabel(t, deliveryPoint) : t('home.noLocation'),
+              })}
               style={styles.location}
             >
               <Ionicons name="location" size={20} color={theme.colors.primary} />
               <View style={{ flex: 1 }}>
                 <AppText variant="small" muted>
-                  Deliver to
+                  {t('home.deliverTo')}
                 </AppText>
                 <AppText variant="bodyStrong" numberOfLines={1}>
-                  {deliveryPoint?.label ?? 'Set your location'}
+                  {deliveryPoint ? placeLabel(t, deliveryPoint) : t('home.setLocation')}
                 </AppText>
               </View>
               <Ionicons name="chevron-down" size={18} color={theme.colors.textMuted} />
@@ -130,25 +133,24 @@ export default function Home() {
             <Pressable
               onPress={() => router.push('/search')}
               accessibilityRole="search"
-              accessibilityLabel="Search restaurants and dishes"
+              accessibilityLabel={t('home.searchLabel')}
               style={styles.search}
             >
               <Ionicons name="search" size={18} color={theme.colors.textMuted} />
-              <AppText muted>Search restaurants or dishes</AppText>
+              <AppText muted>{t('home.searchPlaceholder')}</AppText>
             </Pressable>
 
             {!deliveryPoint ? (
               <Card>
-                <AppText variant="bodyStrong">Where should we deliver?</AppText>
+                <AppText variant="bodyStrong">{t('home.whereTitle')}</AppText>
                 <AppText variant="caption" muted>
-                  Set a location to see only restaurants that deliver to you, with delivery fees and
-                  times.
+                  {t('home.whereBody')}
                 </AppText>
                 {locationNotice ? <Alert tone="warning" message={locationNotice} /> : null}
-                <Button title="Use my current location" onPress={onLocate} loading={locating} />
+                <Button title={t('home.useLocation')} onPress={onLocate} loading={locating} />
                 {status === 'signedIn' ? (
                   <Button
-                    title="Add a delivery address"
+                    title={t('home.addAddress')}
                     variant="secondary"
                     onPress={() => router.push('/addresses/new')}
                   />
@@ -178,7 +180,7 @@ export default function Home() {
 
             {favorites.length ? (
               <View style={{ gap: theme.spacing.sm }}>
-                <AppText variant="h3">Your favourites</AppText>
+                <AppText variant="h3">{t('home.favourites')}</AppText>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -201,7 +203,7 @@ export default function Home() {
 
             {topRated.length ? (
               <View style={{ gap: theme.spacing.sm }}>
-                <AppText variant="h3">Top rated</AppText>
+                <AppText variant="h3">{t('home.topRated')}</AppText>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -223,20 +225,14 @@ export default function Home() {
             ) : null}
 
             {stores.length ? (
-              <AppText variant="h3">
-                {deliveryPoint ? 'Restaurants near you' : 'All restaurants'}
-              </AppText>
+              <AppText variant="h3">{deliveryPoint ? t('home.nearYou') : t('home.all')}</AppText>
             ) : null}
           </View>
         }
         ListEmptyComponent={
           <EmptyState
-            title={deliveryPoint ? 'No restaurants deliver here yet' : 'No restaurants yet'}
-            message={
-              deliveryPoint
-                ? 'Oyoo Foods is not available at this location yet. Try another address.'
-                : 'Restaurants will appear here once they join Oyoo Foods.'
-            }
+            title={deliveryPoint ? t('home.noneHere') : t('home.none')}
+            message={deliveryPoint ? t('home.noneHereBody') : t('home.noneBody')}
           />
         }
         renderItem={({ item }) => (

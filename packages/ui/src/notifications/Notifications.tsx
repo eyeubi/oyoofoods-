@@ -6,6 +6,7 @@ import { theme } from '@oyoo/theme';
 import { useAuth } from '../auth/AuthProvider';
 import { AppText } from '../components/AppText';
 import { EmptyState, ErrorState } from '../components/States';
+import { useT } from '../i18n/I18nProvider';
 
 export type NotificationApp = 'customer' | 'rider' | 'merchant';
 
@@ -27,11 +28,11 @@ const ICONS: Array<[prefix: string, icon: React.ComponentProps<typeof Ionicons>[
   ['store.', 'people-outline'],
 ];
 
-function timeAgo(iso: string): string {
+function timeAgo(iso: string, t: ReturnType<typeof useT>): string {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  if (s < 60) return t('time.justNow');
+  if (s < 3600) return t('time.minutesAgo', { n: Math.round(s / 60) });
+  if (s < 86400) return t('time.hoursAgo', { n: Math.round(s / 3600) });
   return new Date(iso).toLocaleDateString();
 }
 
@@ -72,11 +73,12 @@ export function useUnreadNotifications(app: NotificationApp): number {
 /** Header button with an unread badge. */
 export function NotificationBell({ app, onPress }: { app: NotificationApp; onPress: () => void }) {
   const unread = useUnreadNotifications(app);
+  const t = useT();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+      accessibilityLabel={unread ? t('notif.unread', { count: unread }) : t('notif.title')}
       hitSlop={12}
       style={styles.bell}
     >
@@ -104,6 +106,7 @@ export function NotificationsScreen({
   onOpen: (data: Record<string, unknown>, type: string) => void;
 }) {
   const { client } = useAuth();
+  const t = useT();
   const [items, setItems] = useState<AppNotification[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -146,9 +149,7 @@ export function NotificationsScreen({
         />
       }
       ListEmptyComponent={
-        items ? (
-          <EmptyState title="No notifications" message="Updates about your activity appear here." />
-        ) : undefined
+        items ? <EmptyState title={t('notif.empty')} message={t('notif.emptyBody')} /> : undefined
       }
       renderItem={({ item }) => {
         const icon = ICONS.find(([p]) => item.type.startsWith(p))?.[1] ?? 'notifications-outline';
@@ -169,7 +170,7 @@ export function NotificationsScreen({
                 {item.body}
               </AppText>
               <AppText variant="small" muted>
-                {timeAgo(item.created_at)}
+                {timeAgo(item.created_at, t)}
               </AppText>
             </View>
           </Pressable>

@@ -13,6 +13,7 @@ import {
   LoadingState,
   OrderStatusBadge,
   useAuth,
+  useT,
 } from '@oyoo/ui';
 import { SignInPrompt } from '@/components/SignInPrompt';
 
@@ -20,6 +21,7 @@ const PAGE = 20;
 
 export default function Orders() {
   const { client, status } = useAuth();
+  const t = useT();
   const [orders, setOrders] = useState<OrderSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -58,12 +60,7 @@ export default function Orders() {
   }
 
   if (status !== 'signedIn') {
-    return (
-      <SignInPrompt
-        title="Your orders"
-        message="Sign in to place orders and see your order history."
-      />
-    );
+    return <SignInPrompt title={t('orders.title')} message={t('orders.signInMessage')} />;
   }
   if (error && !orders) return <ErrorState message={error} onRetry={load} />;
   if (!orders) return <LoadingState />;
@@ -87,29 +84,31 @@ export default function Orders() {
             }}
           />
         }
-        ListHeaderComponent={<AppText variant="h1">Orders</AppText>}
+        ListHeaderComponent={<AppText variant="h1">{t('orders.heading')}</AppText>}
         ListEmptyComponent={
           <View style={{ gap: theme.spacing.md }}>
-            <EmptyState
-              title="No orders yet"
-              message="When you place an order it will show up here."
-            />
-            <Button title="Find food" onPress={() => router.navigate('/(tabs)')} />
+            <EmptyState title={t('orders.empty')} message={t('orders.emptyBody')} />
+            <Button title={t('orders.findFood')} onPress={() => router.navigate('/(tabs)')} />
           </View>
         }
-        ListFooterComponent={loadingMore ? <LoadingState label="Loading more…" /> : undefined}
+        ListFooterComponent={
+          loadingMore ? <LoadingState label={t('orders.loadingMore')} /> : undefined
+        }
         renderItem={({ item }) => (
           <Pressable
             onPress={() => router.push({ pathname: '/orders/[id]', params: { id: item.id } })}
             accessibilityRole="button"
-            accessibilityLabel={`Order ${item.order_number} from ${item.store?.name ?? 'restaurant'}`}
+            accessibilityLabel={t('orders.rowLabel', {
+              number: item.order_number,
+              store: item.store?.name ?? t('orders.restaurant'),
+            })}
             style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
           >
             <View style={{ flex: 1, gap: theme.spacing.xxs }}>
-              <AppText variant="bodyStrong">{item.store?.name ?? 'Restaurant'}</AppText>
+              <AppText variant="bodyStrong">{item.store?.name ?? t('orders.restaurant')}</AppText>
               <AppText variant="small" muted>
                 {item.order_number} · {new Date(item.created_at).toLocaleString()} ·{' '}
-                {item.item_count} {item.item_count === 1 ? 'item' : 'items'}
+                {t('orders.items', { count: item.item_count })}
               </AppText>
               <OrderStatusBadge status={item.status} />
             </View>

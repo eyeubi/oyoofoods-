@@ -11,25 +11,28 @@ import {
   AppText,
   Button,
   Card,
+  LanguageSwitch,
   LegalLinks,
   Chip,
   Row,
   Screen,
   TextField,
   useAuth,
+  useT,
 } from '@oyoo/ui';
 import { pickAndResizeImage } from '@/lib/media';
 import { useCurrentStore } from '@/state/merchant';
 
 const PAUSES = [
-  { label: '30 min', minutes: 30 },
-  { label: '1 hour', minutes: 60 },
-  { label: '3 hours', minutes: 180 },
+  { label: 'store.pause.30', minutes: 30 },
+  { label: 'store.pause.60', minutes: 60 },
+  { label: 'store.pause.180', minutes: 180 },
 ];
 
 export default function StoreTab() {
   const { client, signOut } = useAuth();
   const { store, stores, selectStore, refresh, currency, canEditMenu } = useCurrentStore();
+  const t = useT();
   const [name, setName] = useState(store.name);
   const [description, setDescription] = useState(store.description ?? '');
   const [phone, setPhone] = useState(store.phone ?? '');
@@ -60,10 +63,9 @@ export default function StoreTab() {
   async function saveDetails() {
     const min = parseMoneyInput(minOrder || '0', currency);
     const prepMinutes = Number(prep);
-    if (min === null)
-      return setMessage({ tone: 'error', text: 'Enter a valid minimum order amount.' });
+    if (min === null) return setMessage({ tone: 'error', text: t('common.invalidMinOrder') });
     if (!Number.isInteger(prepMinutes) || prepMinutes < 1 || prepMinutes > 180)
-      return setMessage({ tone: 'error', text: 'Preparation time must be 1–180 minutes.' });
+      return setMessage({ tone: 'error', text: t('store.invalidPrep') });
     setSaving(true);
     await patch(
       {
@@ -73,7 +75,7 @@ export default function StoreTab() {
         prep_time_minutes: prepMinutes,
         min_order_amount: min,
       },
-      'Store details saved.',
+      t('store.saved'),
     );
     setSaving(false);
   }
@@ -84,7 +86,10 @@ export default function StoreTab() {
     setUploading(kind);
     const r = await uploadStoreImage(client, store.id, kind, uri);
     if (r.ok)
-      await patch(kind === 'logo' ? { logo_url: r.data } : { cover_url: r.data }, 'Image updated.');
+      await patch(
+        kind === 'logo' ? { logo_url: r.data } : { cover_url: r.data },
+        t('store.imageUpdated'),
+      );
     else setMessage({ tone: 'error', text: r.error });
     setUploading(null);
   }
@@ -105,40 +110,42 @@ export default function StoreTab() {
         </Row>
         {store.status === 'pending' ? (
           <AppText variant="caption" muted>
-            Our team is reviewing your store. Upload your business documents to speed this up.
+            {t('store.reviewing')}
           </AppText>
         ) : null}
         {store.approval_note ? (
           <AppText variant="caption" muted>
-            Note from Oyoo Foods: {store.approval_note}
+            {t('store.adminNote', { note: store.approval_note })}
           </AppText>
         ) : null}
-        {!store.service_area_id ? (
-          <Alert
-            tone="warning"
-            message="Your location is outside our current delivery areas, so customers cannot order from you yet."
-          />
-        ) : null}
+        {!store.service_area_id ? <Alert tone="warning" message={t('store.outsideArea')} /> : null}
         <Button
-          title="Business documents"
+          title={t('nav.documents')}
           variant="secondary"
           onPress={() => router.push('/store/documents')}
         />
         <Button
-          title={`Reviews · ${Number(store.rating_avg).toFixed(1)} ★ (${store.rating_count})`}
+          title={t('store.reviewsButton', {
+            rating: Number(store.rating_avg).toFixed(1),
+            count: store.rating_count,
+          })}
           variant="secondary"
           onPress={() => router.push('/store/reviews')}
         />
         {store.role === 'owner' ? (
-          <Button title="Team" variant="secondary" onPress={() => router.push('/store/team')} />
+          <Button
+            title={t('nav.team')}
+            variant="secondary"
+            onPress={() => router.push('/store/team')}
+          />
         ) : null}
       </Card>
 
       <Card>
-        <AppText variant="h3">Accepting orders</AppText>
+        <AppText variant="h3">{t('store.accepting')}</AppText>
         <View style={styles.switchRow}>
           <AppText style={{ flex: 1 }}>
-            {store.is_open ? 'Open — receiving orders' : 'Closed — not receiving orders'}
+            {store.is_open ? t('store.open') : t('store.closed')}
           </AppText>
           <Switch
             value={store.is_open}
@@ -146,17 +153,22 @@ export default function StoreTab() {
             onValueChange={(v) => void patch({ is_open: v, temporarily_closed_until: null })}
             trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
             thumbColor={theme.colors.surface}
-            accessibilityLabel="Store open"
+            accessibilityLabel={t('store.openA11y')}
           />
         </View>
         {paused ? (
           <>
             <Alert
               tone="info"
-              message={`Paused until ${new Date(store.temporarily_closed_until!).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`}
+              message={t('store.pausedUntil', {
+                time: new Date(store.temporarily_closed_until!).toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }),
+              })}
             />
             <Button
-              title="Resume now"
+              title={t('store.resume')}
               variant="secondary"
               onPress={() => patch({ temporarily_closed_until: null })}
             />
@@ -164,13 +176,13 @@ export default function StoreTab() {
         ) : store.is_open && canEditMenu ? (
           <>
             <AppText variant="caption" muted>
-              Busy? Pause new orders for a while:
+              {t('store.pauseHint')}
             </AppText>
             <Row>
               {PAUSES.map((p) => (
                 <Chip
                   key={p.minutes}
-                  label={p.label}
+                  label={t(p.label)}
                   onPress={() =>
                     patch(
                       {
@@ -178,7 +190,7 @@ export default function StoreTab() {
                           Date.now() + p.minutes * 60_000,
                         ).toISOString(),
                       },
-                      `Paused for ${p.label}.`,
+                      t('store.pausedFor', { duration: t(p.label) }),
                     )
                   }
                 />
@@ -187,7 +199,7 @@ export default function StoreTab() {
           </>
         ) : null}
         <Button
-          title="Opening hours"
+          title={t('nav.hours')}
           variant="secondary"
           onPress={() => router.push('/store/hours')}
         />
@@ -196,7 +208,7 @@ export default function StoreTab() {
       {canEditMenu ? (
         <>
           <Card>
-            <AppText variant="h3">Images</AppText>
+            <AppText variant="h3">{t('store.images')}</AppText>
             <View style={styles.images}>
               <View style={{ alignItems: 'center', gap: theme.spacing.xs }}>
                 {store.logo_url ? (
@@ -205,7 +217,7 @@ export default function StoreTab() {
                   <View style={[styles.logo, styles.placeholder]} />
                 )}
                 <Button
-                  title="Logo"
+                  title={t('store.logo')}
                   variant="ghost"
                   fullWidth={false}
                   onPress={() => upload('logo')}
@@ -219,7 +231,7 @@ export default function StoreTab() {
                   <View style={[styles.cover, styles.placeholder]} />
                 )}
                 <Button
-                  title="Cover photo"
+                  title={t('store.cover')}
                   variant="ghost"
                   onPress={() => upload('cover')}
                   loading={uploading === 'cover'}
@@ -228,44 +240,44 @@ export default function StoreTab() {
             </View>
           </Card>
           <Card>
-            <AppText variant="h3">Store details</AppText>
-            <TextField label="Name" value={name} onChangeText={setName} />
+            <AppText variant="h3">{t('store.details')}</AppText>
+            <TextField label={t('field.name')} value={name} onChangeText={setName} />
             <TextField
-              label="Description"
+              label={t('field.description')}
               value={description}
               onChangeText={setDescription}
               multiline
               maxLength={1000}
             />
             <TextField
-              label="Phone"
+              label={t('field.phone')}
               value={phone}
               onChangeText={setPhone}
               keyboardType="phone-pad"
             />
             <TextField
-              label="Preparation time (minutes)"
+              label={t('store.prepField')}
               value={prep}
               onChangeText={setPrep}
               keyboardType="number-pad"
             />
             <TextField
-              label={`Minimum order (${currency})`}
+              label={t('field.minOrder', { currency })}
               value={minOrder}
               onChangeText={setMinOrder}
               keyboardType="decimal-pad"
             />
             <AppText variant="small" muted>
-              {store.address_line}, {store.city}. To move your store location, contact support.
+              {t('store.addressNote', { address: store.address_line, city: store.city })}
             </AppText>
-            <Button title="Save details" onPress={saveDetails} loading={saving} />
+            <Button title={t('store.saveDetails')} onPress={saveDetails} loading={saving} />
           </Card>
         </>
       ) : null}
 
       {stores.length > 1 ? (
         <Card>
-          <AppText variant="h3">Your stores</AppText>
+          <AppText variant="h3">{t('store.yourStores')}</AppText>
           <View style={styles.wrap}>
             {stores.map((s) => (
               <Chip
@@ -279,18 +291,26 @@ export default function StoreTab() {
         </Card>
       ) : null}
       <Button
-        title="Register another store"
+        title={t('store.registerAnother')}
         variant="ghost"
         onPress={() => router.push('/register-store')}
       />
-      <Button title="Help & support" variant="secondary" onPress={() => router.push('/support')} />
+      <Card>
+        <AppText variant="h3">{t('store.settings')}</AppText>
+        <LanguageSwitch />
+      </Card>
       <Button
-        title="Delete account"
+        title={t('nav.support')}
+        variant="secondary"
+        onPress={() => router.push('/support')}
+      />
+      <Button
+        title={t('nav.deleteAccount')}
         variant="ghost"
         onPress={() => router.push('/account-delete')}
       />
       <LegalLinks />
-      <Button title="Sign out" variant="ghost" onPress={signOut} />
+      <Button title={t('common.signOut')} variant="ghost" onPress={signOut} />
     </Screen>
   );
 }

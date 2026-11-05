@@ -20,25 +20,26 @@ import {
   type RiderProfile,
   type RiderWork,
 } from '@oyoo/api-client';
-import { useAuth } from '@oyoo/ui';
+import { useAuth, useT } from '@oyoo/ui';
+import type { RiderKey } from '@/i18n/en';
 import { startDeliveryTracking, stopDeliveryTracking } from '@/lib/backgroundLocation';
 
 /** How often the app re-reads its work while online (offers also arrive over Realtime). */
 const POLL_MS = 10_000;
 
 type LocateResult =
-  { ok: true; latitude: number; longitude: number } | { ok: false; error: string };
+  { ok: true; latitude: number; longitude: number } | { ok: false; error: RiderKey };
 
 async function locate(): Promise<LocateResult> {
   const { status } = await Location.requestForegroundPermissionsAsync();
   if (status !== 'granted') {
-    return { ok: false, error: 'Allow location access so we can offer you nearby deliveries.' };
+    return { ok: false, error: 'location.denied' };
   }
   try {
     const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
     return { ok: true, latitude: pos.coords.latitude, longitude: pos.coords.longitude };
   } catch {
-    return { ok: false, error: 'Could not get your location. Check that location is turned on.' };
+    return { ok: false, error: 'location.unavailable' };
   }
 }
 
@@ -62,6 +63,7 @@ const RiderContext = createContext<RiderContextValue | null>(null);
 
 export function RiderProvider({ children }: { children: ReactNode }) {
   const { client, session, access } = useAuth();
+  const t = useT();
   const userId = session?.user.id;
   const approved = access?.rider_approval === 'approved' && access.status === 'active';
   const [profile, setProfile] = useState<RiderProfile | null>(null);
@@ -205,7 +207,7 @@ export function RiderProvider({ children }: { children: ReactNode }) {
       if (next) {
         const at = await locate();
         if (!at.ok) {
-          setError(at.error);
+          setError(t(at.error));
           setSwitching(false);
           return;
         }
@@ -217,7 +219,7 @@ export function RiderProvider({ children }: { children: ReactNode }) {
       else setError(r.error);
       setSwitching(false);
     },
-    [client, keepWork],
+    [client, keepWork, t],
   );
 
   const apply = useCallback(

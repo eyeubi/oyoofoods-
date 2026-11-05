@@ -1,7 +1,19 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { addAddress } from '@oyoo/api-client';
-import { Alert, AppText, Button, Card, Chip, Row, Screen, TextField, useAuth } from '@oyoo/ui';
+import {
+  Alert,
+  AppText,
+  Button,
+  Card,
+  Chip,
+  Row,
+  Screen,
+  TextField,
+  useAuth,
+  useT,
+} from '@oyoo/ui';
+import { addressLabel } from '@/i18n/helpers';
 import { geocoder } from '@/lib/geocoding';
 import { locateDevice, useAppState } from '@/state/app';
 
@@ -9,6 +21,7 @@ const LABELS = ['Home', 'Work', 'Other'];
 
 export default function NewAddress() {
   const { client, session } = useAuth();
+  const t = useT();
   const { refreshAddresses, selectAddress, addresses } = useAppState();
   const [coords, setCoords] = useState<{
     latitude: number;
@@ -34,9 +47,7 @@ export default function NewAddress() {
     if (!r.ok) {
       setLocating(false);
       setError(
-        r.reason === 'denied'
-          ? 'Location permission is needed to pin your delivery address. Allow it in your device settings and try again.'
-          : 'Could not get your location. Move to an open area and try again.',
+        r.reason === 'denied' ? t('addresses.permissionDenied') : t('addresses.locateFailed'),
       );
       return;
     }
@@ -59,7 +70,7 @@ export default function NewAddress() {
   /** For when the customer is not at the address: find the typed address instead. */
   async function findTypedAddress() {
     if (!geocoder || !line1.trim() || !city.trim()) {
-      setError('Type the street address and city first.');
+      setError(t('addresses.typeFirst'));
       return;
     }
     setFinding(true);
@@ -70,19 +81,17 @@ export default function NewAddress() {
         setCoords({ ...point, accuracy: null });
         setSource('search');
       } else {
-        setError(
-          'We could not find that address. Check the spelling or pin your location instead.',
-        );
+        setError(t('addresses.notFound'));
       }
     } catch {
-      setError('Address search is not available right now. Pin your location instead.');
+      setError(t('addresses.searchUnavailable'));
     }
     setFinding(false);
   }
 
   async function save() {
     if (!coords) {
-      setError('Pin your location first so the rider can find you.');
+      setError(t('addresses.pinFirst'));
       return;
     }
     setSaving(true);
@@ -111,74 +120,78 @@ export default function NewAddress() {
     <Screen scroll>
       {error ? <Alert message={error} /> : null}
       <Card>
-        <AppText variant="h3">1. Pin your location</AppText>
+        <AppText variant="h3">{t('addresses.step1')}</AppText>
         <AppText variant="caption" muted>
-          Stand at your delivery address and use your device location. We use it to check delivery
-          coverage and guide the rider.
+          {t('addresses.step1Body')}
         </AppText>
         {coords ? (
           <Alert
             tone={source === 'search' ? 'warning' : 'success'}
             message={
               source === 'search'
-                ? `Found from the address you typed (${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}). This is approximate; add clear directions for the rider.`
-                : `Location pinned (${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}).`
+                ? t('addresses.foundApprox', {
+                    coords: `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`,
+                  })
+                : t('addresses.pinned', {
+                    coords: `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`,
+                  })
             }
           />
         ) : null}
         <Button
-          title={coords ? 'Pin again' : 'Use my current location'}
+          title={coords ? t('addresses.pinAgain') : t('home.useLocation')}
           variant={coords ? 'secondary' : 'primary'}
           onPress={pinLocation}
           loading={locating}
         />
       </Card>
       <Card>
-        <AppText variant="h3">2. Address details</AppText>
+        <AppText variant="h3">{t('addresses.step2')}</AppText>
         <Row>
           {LABELS.map((l) => (
-            <Chip key={l} label={l} selected={label === l} onPress={() => setLabel(l)} />
+            <Chip
+              key={l}
+              label={addressLabel(t, l)}
+              selected={label === l}
+              onPress={() => setLabel(l)}
+            />
           ))}
         </Row>
         <TextField
-          label="Street address"
+          label={t('addresses.street')}
           value={line1}
           onChangeText={setLine1}
           autoComplete="street-address"
         />
+        <TextField label={t('addresses.line2')} value={line2} onChangeText={setLine2} />
         <TextField
-          label="Apartment, floor, area (optional)"
-          value={line2}
-          onChangeText={setLine2}
-        />
-        <TextField
-          label="City"
+          label={t('addresses.city')}
           value={city}
           onChangeText={setCity}
           autoComplete="postal-address-locality"
         />
         {geocoder ? (
           <Button
-            title="Not there now? Find this address"
+            title={t('addresses.findTyped')}
             variant="ghost"
             onPress={findTypedAddress}
             loading={finding}
           />
         ) : null}
         <TextField
-          label="Instructions for the rider (optional)"
+          label={t('addresses.instructions')}
           value={instructions}
           onChangeText={setInstructions}
           maxLength={500}
           multiline
         />
         <Chip
-          label={isDefault ? '✓ Default address' : 'Make default address'}
+          label={isDefault ? t('addresses.isDefault') : t('addresses.makeDefaultAddress')}
           selected={isDefault}
           onPress={() => setIsDefault(!isDefault)}
         />
       </Card>
-      <Button title="Save address" onPress={save} loading={saving} disabled={!coords} />
+      <Button title={t('addresses.save')} onPress={save} loading={saving} disabled={!coords} />
     </Screen>
   );
 }

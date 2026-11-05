@@ -4,11 +4,12 @@ import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { listHomeBanners, type HomeBanner } from '@oyoo/api-client';
 import { theme } from '@oyoo/theme';
-import { AppText, useAuth } from '@oyoo/ui';
+import { AppText, useAuth, useT } from '@oyoo/ui';
 
 /** Promotional banners set by the Oyoo team in the admin dashboard. */
 export function HomeBanners() {
   const { client } = useAuth();
+  const t = useT();
   const [banners, setBanners] = useState<HomeBanner[]>([]);
 
   useEffect(() => {
@@ -21,7 +22,7 @@ export function HomeBanners() {
     if (b.action === 'store' && b.store_id) {
       router.push({ pathname: '/store/[id]', params: { id: b.store_id } });
     } else if (b.action === 'promo' && b.promo_code) {
-      NativeAlert.alert(b.title, `Use code ${b.promo_code} at checkout.`);
+      NativeAlert.alert(b.title, t('banner.useCode', { code: b.promo_code }));
     }
   }
 
@@ -57,7 +58,7 @@ export function HomeBanners() {
             {b.action === 'promo' && b.promo_code ? (
               <View style={styles.code}>
                 <AppText variant="small" color={theme.colors.primaryPressed}>
-                  Code {b.promo_code}
+                  {t('banner.code', { code: b.promo_code })}
                 </AppText>
               </View>
             ) : null}
