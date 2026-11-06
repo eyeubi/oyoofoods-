@@ -14,7 +14,7 @@ export const emailSchema = z
 export const phoneSchema = z
   .string()
   .trim()
-  .regex(/^\+[1-9]\d{7,14}$/, 'Enter the phone number in international format, e.g. +14155550123');
+  .regex(/^\+[1-9]\d{7,14}$/, 'Enter the phone number in international format, e.g. +923001234567');
 
 export const passwordSchema = z
   .string()

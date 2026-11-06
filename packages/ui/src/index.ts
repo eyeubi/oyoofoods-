@@ -40,5 +40,6 @@ export {
   type Vars,
 } from './i18n/I18nProvider';
 export { LanguageSwitch } from './i18n/LanguageSwitch';
+export { localizeMessage } from './i18n/serverMessages';
 export { UI_EN, type UiKey } from './i18n/ui-en';
 export { UI_UR } from './i18n/ui-ur';

@@ -291,8 +291,22 @@ Features found missing after Phase 7 that need no outside accounts.
   against the English keys so a missing translation fails the typecheck
 - ✅ Customer, merchant and rider apps fully translated; the admin dashboard stays English
 - ✅ Tests: translate helper and English/Urdu placeholder parity for the shared dictionary
-- Not translated: messages that come from the server (error texts, notification titles/bodies) and restaurant menu
-  content, which restaurants enter themselves
+- Not translated: restaurant menu content, which restaurants enter themselves (server messages: Phase 13)
+
+### Phase 13 — Server messages in Urdu ✅ (2026-11-06)
+
+- ✅ Notifications and pushes in the reader's language (migration 023): the apps save the chosen language on the
+  profile (`profiles.locale`, synced on sign-in and on every switch); a trigger rewrites each notification for Urdu
+  readers from the fixed English templates (order updates, new orders, scheduled reminders, rider offers and
+  cancellations, refunds, cash deposits, reviews, team, support replies). Names, order numbers, reasons, support
+  replies and review comments stay as written; unknown messages stay English
+- ✅ Error messages in Urdu: `localizeMessage` in `@oyoo/ui` covers database errors, checkout problems, sign-in errors
+  and form validation that customers, restaurants and riders can see; `Alert`, `ErrorState` and `TextField` show
+  them in the app language. A test fails if a dictionary entry no longer matches a real English message
+- ✅ Phone hint uses a Pakistani example (+923001234567)
+- ✅ Tests: 5 database tests (locale permissions, translated status update with reason, templates, free text), 1
+  dictionary-vs-source check, 3 unit tests. Migration 023 applied to the hosted dev project
+- Notifications received before switching language stay in the old language; admin-only errors stay English
 
 ## Blocked / needs credentials
 

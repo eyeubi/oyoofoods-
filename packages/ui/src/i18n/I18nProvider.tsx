@@ -57,6 +57,8 @@ interface I18nValue {
   language: Language;
   /** Urdu reads right to left: text aligns right and input fields type from the right. */
   isRTL: boolean;
+  /** False until the saved choice has been read on startup. */
+  ready: boolean;
   setLanguage: (language: Language) => void;
   t: (key: string, vars?: Vars) => string;
 }
@@ -72,9 +74,13 @@ export function I18nProvider({
   children: ReactNode;
 }) {
   const [language, setLang] = useState<Language>(deviceLanguage);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    void readSaved().then((saved) => saved && setLang(saved));
+    void readSaved().then((saved) => {
+      if (saved) setLang(saved);
+      setReady(true);
+    });
   }, []);
 
   const setLanguage = useCallback((next: Language) => {
@@ -97,8 +103,8 @@ export function I18nProvider({
   );
 
   const value = useMemo<I18nValue>(
-    () => ({ language, isRTL: language === 'ur', setLanguage, t }),
-    [language, setLanguage, t],
+    () => ({ language, isRTL: language === 'ur', ready, setLanguage, t }),
+    [language, ready, setLanguage, t],
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
@@ -107,6 +113,7 @@ export function I18nProvider({
 const englishOnly: I18nValue = {
   language: 'en',
   isRTL: false,
+  ready: true,
   setLanguage: () => undefined,
   t: (key, vars) => translate(UI_EN, UI_EN, key, vars),
 };

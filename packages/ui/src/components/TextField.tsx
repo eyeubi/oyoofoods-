@@ -3,6 +3,7 @@ import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { theme } from '@oyoo/theme';
 import { AppText } from './AppText';
 import { useI18n } from '../i18n/I18nProvider';
+import { localizeMessage } from '../i18n/serverMessages';
 
 const LATIN_KEYBOARDS = new Set([
   'email-address',
@@ -31,7 +32,7 @@ export function TextField({
   ...rest
 }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
-  const { isRTL } = useI18n();
+  const { isRTL, language } = useI18n();
   const rtlInput =
     isRTL && !rest.secureTextEntry && !LATIN_KEYBOARDS.has(rest.keyboardType ?? 'default');
   const borderColor = error
@@ -66,7 +67,7 @@ export function TextField({
       />
       {error ? (
         <AppText variant="small" color={theme.colors.error} accessibilityLiveRegion="polite">
-          {error}
+          {localizeMessage(error, language)}
         </AppText>
       ) : hint ? (
         <AppText variant="small" muted>

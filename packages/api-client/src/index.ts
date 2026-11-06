@@ -105,6 +105,17 @@ export async function updateMyProfile(
   return { ok: true, data: null };
 }
 
+/** Saves the app language on the profile so notifications and pushes arrive in that language. */
+export async function setMyLocale(
+  client: OyooClient,
+  userId: string,
+  locale: 'en' | 'ur',
+): Promise<Result<null>> {
+  const { error } = await client.from('profiles').update({ locale }).eq('id', userId);
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: null };
+}
+
 export type { Session, User, AuthChangeEvent, SupportedStorage } from '@supabase/supabase-js';
 
 export * from './customer';

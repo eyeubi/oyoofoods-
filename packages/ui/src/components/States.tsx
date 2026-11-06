@@ -2,7 +2,8 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { theme } from '@oyoo/theme';
 import { AppText } from './AppText';
 import { Button } from './Button';
-import { useT } from '../i18n/I18nProvider';
+import { useI18n, useT } from '../i18n/I18nProvider';
+import { localizeMessage } from '../i18n/serverMessages';
 
 export function LoadingState({ label: given }: { label?: string }) {
   const t = useT();
@@ -44,14 +45,14 @@ export function EmptyState({
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
-  const t = useT();
+  const { t, language } = useI18n();
   return (
     <View style={styles.center} accessibilityRole="alert">
       <AppText variant="h3" center>
         {t('common.somethingWrong')}
       </AppText>
       <AppText muted center>
-        {message}
+        {localizeMessage(message, language)}
       </AppText>
       {onRetry ? (
         <Button
@@ -79,6 +80,8 @@ export function Alert({
     warning: [theme.colors.warningSoft, theme.colors.warning],
   } as const;
   const [bg, fg] = map[tone];
+  // Errors from the server arrive in English; known ones are shown in the app language.
+  const { language } = useI18n();
   return (
     <View
       style={[styles.alert, { backgroundColor: bg }]}
@@ -86,7 +89,7 @@ export function Alert({
       accessibilityLiveRegion="polite"
     >
       <AppText variant="caption" color={fg}>
-        {message}
+        {localizeMessage(message, language)}
       </AppText>
     </View>
   );

@@ -12,12 +12,14 @@ import { AppState, Platform } from 'react-native';
 import {
   createOyooClient,
   fetchMyAccess,
+  setMyLocale,
   signOut as apiSignOut,
   type MyAccess,
   type OyooClient,
   type Session,
 } from '@oyoo/api-client';
 import type { PublicEnv } from '@oyoo/config';
+import { useI18n } from '../i18n/I18nProvider';
 import { forgetCurrentPushToken } from '../push/token';
 import { secureSessionStorage } from './secureStorage';
 
@@ -108,6 +110,25 @@ export function AuthProvider({ env, children }: { env: PublicEnv; children: Reac
     await forgetCurrentPushToken(client);
     await apiSignOut(client);
   }, [client]);
+
+  // Keep the profile's language in step with the app, so notifications and pushes use it too.
+  const { language, ready: languageReady } = useI18n();
+  const userId = session?.user.id ?? null;
+  const syncedLocale = useRef<string | null>(null);
+  useEffect(() => {
+    if (!userId) {
+      syncedLocale.current = null;
+      return;
+    }
+    if (!languageReady) return;
+    const key = `${userId}:${language}`;
+    if (syncedLocale.current === key) return;
+    syncedLocale.current = key;
+    void setMyLocale(client, userId, language).then((result) => {
+      // Try again on the next change or sign-in if this one did not save.
+      if (!result.ok && syncedLocale.current === key) syncedLocale.current = null;
+    });
+  }, [client, userId, language, languageReady]);
 
   const status: AuthStatus = !initialized ? 'loading' : session ? 'signedIn' : 'signedOut';
 
