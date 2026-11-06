@@ -6,6 +6,7 @@ import { formatMoney } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
 import type { OrderStatus } from '@oyoo/types';
 import {
+  Badge,
   Alert,
   AppText,
   Chip,
@@ -191,7 +192,13 @@ export default function OrdersTab() {
                     })}
                   </AppText>
                 ) : null}
-                <OrderStatusBadge status={item.status} />
+                <View style={{ flexDirection: 'row', gap: theme.spacing.xs, flexWrap: 'wrap' }}>
+                  <OrderStatusBadge status={item.status} />
+                  {item.kitchen_late_notified_at &&
+                  (item.status === 'accepted' || item.status === 'preparing') ? (
+                    <Badge label={t('orders.late')} tone="error" />
+                  ) : null}
+                </View>
               </View>
               <AppText variant="bodyStrong">{formatMoney(item.total, item.currency)}</AppText>
             </Pressable>

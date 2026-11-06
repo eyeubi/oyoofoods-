@@ -64,6 +64,7 @@ export const EN = {
   'orders.a11y': 'Order {number}, {count} items',
   'orders.items_one': '{count} item',
   'orders.items_other': '{count} items',
+  'orders.late': 'Running late',
   'orders.customer': 'Customer',
   'orders.scheduledDue': 'Scheduled · due {time}',
 

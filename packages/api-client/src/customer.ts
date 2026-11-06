@@ -512,6 +512,8 @@ export interface OrderDetail {
   delivery_instructions: string | null;
   cancellation_reason: string | null;
   estimated_ready_at: string | null;
+  /** Delivery estimate kept up to date by the database (placed, accepted, picked up). */
+  estimated_delivery_at: string | null;
   placed_at: string | null;
   delivered_at: string | null;
   created_at: string;
@@ -551,7 +553,7 @@ export async function getOrder(client: OyooClient, orderId: string): Promise<Res
     .select(
       `id, order_number, scheduled_for, status, payment_method, payment_status, currency, subtotal, discount_total, delivery_fee,
        service_fee, tax_total, total, delivery_address_line, delivery_latitude, delivery_longitude, delivery_city, delivery_instructions, cancellation_reason,
-       estimated_ready_at, placed_at, delivered_at, created_at,
+       estimated_ready_at, estimated_delivery_at, placed_at, delivered_at, created_at,
        store:stores(id, name, phone, logo_url),
        order_items(id, product_id, variant_id, product_name, variant_name, unit_price, addons_unit_total, quantity, line_total, notes,
                    order_item_addons(addon_id, addon_name, price)),

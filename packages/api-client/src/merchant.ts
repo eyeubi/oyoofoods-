@@ -395,6 +395,8 @@ export interface StoreOrderSummary {
   created_at: string;
   placed_at: string | null;
   estimated_ready_at: string | null;
+  /** Set by the database once the order is 10 minutes past its ready time. */
+  kitchen_late_notified_at: string | null;
   contact_name: string | null;
   scheduled_for: string | null;
   item_count: number;
@@ -409,7 +411,7 @@ export async function listStoreOrders(
   let q = client
     .from('orders')
     .select(
-      'id, order_number, status, total, currency, created_at, placed_at, estimated_ready_at, scheduled_for, contact_name, order_items(quantity)',
+      'id, order_number, status, total, currency, created_at, placed_at, estimated_ready_at, kitchen_late_notified_at, scheduled_for, contact_name, order_items(quantity)',
     )
     .eq('store_id', storeId)
     .in('status', statuses)

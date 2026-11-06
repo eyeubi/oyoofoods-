@@ -66,6 +66,7 @@ export const UR: Record<MerchantKey, string> = {
   'orders.a11y': 'آرڈر {number}، {count} آئٹمز',
   'orders.items_one': '{count} آئٹم',
   'orders.items_other': '{count} آئٹمز',
+  'orders.late': 'تاخیر',
   'orders.customer': 'کسٹمر',
   'orders.scheduledDue': 'شیڈول · وقت {time}',
 

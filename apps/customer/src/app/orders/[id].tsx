@@ -3,7 +3,7 @@ import { Alert as NativeAlert, RefreshControl, ScrollView, StyleSheet, View } fr
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { cancelMyOrder, getOrder, type OrderDetail } from '@oyoo/api-client';
-import { formatMoney, isTerminalStatus } from '@oyoo/domain';
+import { estimateArrival, formatMoney, isTerminalStatus } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
 import type { OrderStatus } from '@oyoo/types';
 import {
@@ -156,6 +156,11 @@ export default function OrderScreen() {
     router.push('/cart');
   }
 
+  const arrival = estimateArrival({
+    estimatedDeliveryAt: order.estimated_delivery_at,
+    pickedUp: order.status === 'picked_up' || order.status === 'on_the_way',
+  });
+
   return (
     <View style={styles.fill}>
       <Stack.Screen options={{ title: order.order_number }} />
@@ -217,14 +222,13 @@ export default function OrderScreen() {
           {order.cancellation_reason && failed ? (
             <AppText muted>{t('order.reason', { reason: order.cancellation_reason })}</AppText>
           ) : null}
-          {order.estimated_ready_at && !isTerminalStatus(order.status) ? (
-            <AppText muted>
-              {t('order.readyAt', {
-                time: new Date(order.estimated_ready_at).toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                }),
-              })}
+          {arrival && !isTerminalStatus(order.status) && order.status !== 'pending_payment' ? (
+            <AppText muted={!arrival.late} testID="order-arrival">
+              {arrival.late
+                ? t('order.late')
+                : t('order.arrivingAt', {
+                    time: arrival.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                  })}
             </AppText>
           ) : null}
         </Card>

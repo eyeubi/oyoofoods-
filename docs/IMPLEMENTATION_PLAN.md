@@ -324,6 +324,22 @@ Features found missing after Phase 7 that need no outside accounts.
   dev project (Realtime publication, cron job and RLS verified)
 - ⬜ On-device check of the chat screen (needs a phone or emulator with an active delivery)
 
+### Phase 15 — Delivery estimate and late alerts ✅ (2026-11-06)
+
+- ✅ `orders.estimated_delivery_at` (migration 025), kept by a trigger: on placing (prep time + travel + 5 min, or the
+  scheduled time), when the restaurant accepts (ready time + travel + 5 min, never before a scheduled time) and at
+  pickup (now + travel). Travel is 4 min/km, shared by SQL (`private.travel_minutes`) and `@oyoo/domain`
+  (`travelMinutes`, parity test); existing open orders were given an estimate
+- ✅ Late alerts (pg_cron every minute, once per order): restaurant team when 10 minutes past the ready time
+  (`store.order_late`; scheduled orders count from when they must leave); customer apology when 10 minutes past
+  the delivery estimate (`order.late`). Both in the reader's language
+- ✅ Customer app: "Arriving around 7:40 PM" on the order, "Running a little late…" once late, and "about N min
+  away" on the rider card after pickup (fresh rider position). Merchant app: "Running late" badge in the orders list
+- ✅ Urdu notification texts moved from the function body to `private.notification_texts_ur` (later phases add rows)
+- ✅ Tests: 6 database tests (estimate at each stage, scheduled orders, alerts once only, no alert for scheduled or
+  delivered orders, Urdu apology, SQL/TS travel parity), 4 domain tests. Migration 025 applied to the hosted dev
+  project
+
 ## Blocked / needs credentials
 
 | Item                    | Needed                                                                                   | Impact                                              |

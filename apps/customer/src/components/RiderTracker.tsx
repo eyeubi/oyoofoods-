@@ -3,7 +3,7 @@ import { Linking, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { getDeliveryStatus, type DeliveryStatus } from '@oyoo/api-client';
-import { haversineMeters } from '@oyoo/domain';
+import { haversineMeters, travelMinutes } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
 import { AppText, Button, useAuth, useT, useUnreadOrderMessages } from '@oyoo/ui';
 
@@ -87,6 +87,12 @@ export function RiderTracker({
                         ? `${Math.round(meters)} m`
                         : `${(meters / 1000).toFixed(1)} km`,
                   })
+                : null,
+              meters !== null &&
+              status.assignment_status === 'picked_up' &&
+              ageSeconds !== null &&
+              ageSeconds <= 180
+                ? t('rider.minutesAway', { n: Math.max(1, travelMinutes(meters)) })
                 : null,
               ageSeconds !== null
                 ? t('rider.updated', {
