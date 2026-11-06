@@ -101,7 +101,11 @@ export function createResilientFetch(options: ResilientFetchOptions = {}): typeo
       init?.method ?? (typeof input === 'object' && 'method' in input ? input.method : 'GET')
     ).toUpperCase();
     const url =
-      typeof input === 'string' ? input : input instanceof URL ? input.href : (input as Request).url;
+      typeof input === 'string'
+        ? input
+        : input instanceof URL
+          ? input.href
+          : (input as Request).url;
     const isRead = method === 'GET' || method === 'HEAD';
     const timeout = !isRead && url.includes('/storage/v1/') ? uploadTimeoutMs : timeoutMs;
     const retries = isRead ? delays.length : 0;
