@@ -12,6 +12,7 @@ export const UI_EN = {
   'common.language': 'Language',
 
   'store.new': 'New',
+  'store.freeDelivery': 'Free delivery',
   'store.closedNow': 'Closed now',
   'store.eta': '{from}–{to} min',
   'store.deliveryFee': '{fee} delivery',

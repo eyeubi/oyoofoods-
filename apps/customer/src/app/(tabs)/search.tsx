@@ -33,7 +33,7 @@ const SORTS: Array<{ value: StoreSort; needsLocation?: boolean }> = [
 ];
 
 export default function Search() {
-  const params = useLocalSearchParams<{ category?: string }>();
+  const params = useLocalSearchParams<{ category?: string; sort?: StoreSort; open?: string }>();
   const { client } = useAuth();
   const { deliveryPoint, currency } = useAppState();
   const t = useT();
@@ -47,9 +47,16 @@ export default function Search() {
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
+  // Home quick filters open search with a category, a sort order or "open now".
   useEffect(() => {
     if (params.category) setCategory(params.category);
   }, [params.category]);
+  useEffect(() => {
+    if (params.sort && SORTS.some((s) => s.value === params.sort)) setSort(params.sort);
+  }, [params.sort]);
+  useEffect(() => {
+    if (params.open === '1') setOpenOnly(true);
+  }, [params.open]);
 
   useEffect(() => {
     void listCategories(client).then((r) => r.ok && setCategories(r.data));

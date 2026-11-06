@@ -71,7 +71,16 @@ export function useUnreadNotifications(app: NotificationApp): number {
 }
 
 /** Header button with an unread badge. */
-export function NotificationBell({ app, onPress }: { app: NotificationApp; onPress: () => void }) {
+export function NotificationBell({
+  app,
+  onPress,
+  color = theme.colors.text,
+}: {
+  app: NotificationApp;
+  onPress: () => void;
+  /** Icon colour, e.g. white on a coloured header. */
+  color?: string;
+}) {
   const unread = useUnreadNotifications(app);
   const t = useT();
   return (
@@ -82,7 +91,7 @@ export function NotificationBell({ app, onPress }: { app: NotificationApp; onPre
       hitSlop={12}
       style={styles.bell}
     >
-      <Ionicons name="notifications-outline" size={24} color={theme.colors.text} />
+      <Ionicons name="notifications-outline" size={24} color={color} />
       {unread ? (
         <View style={styles.badge}>
           <AppText variant="small" color={theme.colors.onPrimary}>

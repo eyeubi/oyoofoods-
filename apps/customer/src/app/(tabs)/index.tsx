@@ -1,40 +1,81 @@
-import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import {
   listCategories,
+  listHomeBanners,
   listStores,
+  type HomeBanner,
   type StoreCategory,
   type StoreSummary,
 } from '@oyoo/api-client';
-import { theme } from '@oyoo/theme';
+import { funPalette, theme } from '@oyoo/theme';
 import {
   Alert,
   AppText,
   Button,
-  Card,
   EmptyState,
   ErrorState,
   LoadingState,
   StoreCard,
-  NotificationBell,
   useAuth,
   useT,
 } from '@oyoo/ui';
 import { CartBar } from '@/components/CartBar';
-import { CategoryTile } from '@/components/CategoryTile';
 import { HomeBanners } from '@/components/HomeBanners';
+import { HomeHero } from '@/components/home/HomeHero';
+import { PromoPopup } from '@/components/home/PromoPopup';
+import {
+  CategoryGrid,
+  HomeFooter,
+  QuickFilters,
+  RankedCarousel,
+  SectionTitle,
+  SpotlightCard,
+  TipCard,
+} from '@/components/home/HomeSections';
 import { useAppState } from '@/state/app';
 import { useFavorites } from '@/state/favorites';
 import { placeLabel } from '@/i18n/helpers';
 
+/** A restaurant, or one of the colourful cards that pop up between restaurants. */
+type Row =
+  | { kind: 'store'; store: StoreSummary }
+  | { kind: 'spotlight'; category: StoreCategory; n: number }
+  | { kind: 'tip'; tip: 'schedule' | 'chat'; n: number };
+
+/** After every few restaurants, the next extra card (category spotlights with feature tips mixed in). */
+const EVERY = 3;
+
+function withExtras(stores: StoreSummary[], categories: StoreCategory[]): Row[] {
+  const spot = categories.filter((c) => c.icon && /^https?:\/\//.test(c.icon));
+  // A different order each day, so the home screen does not feel the same every visit.
+  const day = Math.floor(Date.now() / 86_400_000);
+  const rotated = spot.map((_, i) => spot[(i + day) % spot.length]!);
+  const extras: Row[] = [];
+  rotated.forEach((category, i) => {
+    extras.push({ kind: 'spotlight', category, n: i });
+    if (i === 0) extras.push({ kind: 'tip', tip: 'chat', n: i });
+    if (i === 1) extras.push({ kind: 'tip', tip: 'schedule', n: i });
+  });
+  const rows: Row[] = [];
+  stores.forEach((store, i) => {
+    rows.push({ kind: 'store', store });
+    if ((i + 1) % EVERY === 0 && i < stores.length - 1) {
+      const extra = extras.shift();
+      if (extra) rows.push(extra);
+    }
+  });
+  return rows;
+}
+
 export default function Home() {
-  const { client, status } = useAuth();
+  const { client, status, session } = useAuth();
   const { deliveryPoint, currency, locateMe } = useAppState();
   const t = useT();
   const [categories, setCategories] = useState<StoreCategory[]>([]);
+  const [banners, setBanners] = useState<HomeBanner[]>([]);
   const [stores, setStores] = useState<StoreSummary[] | null>(null);
   const [topRated, setTopRated] = useState<StoreSummary[]>([]);
   const { ids: favoriteIds } = useFavorites();
@@ -47,15 +88,19 @@ export default function Home() {
 
   const lat = deliveryPoint?.latitude ?? null;
   const lng = deliveryPoint?.longitude ?? null;
+  const fullName = (session?.user.user_metadata?.full_name as string | undefined)?.trim();
+  const firstName = fullName ? fullName.split(/\s+/)[0]! : null;
 
   const load = useCallback(async () => {
     setError(null);
-    const [cats, all, top] = await Promise.all([
+    const [cats, all, top, promo] = await Promise.all([
       listCategories(client),
       listStores(client, { lat, lng, sort: 'recommended', limit: 50 }),
       listStores(client, { lat, lng, sort: 'rating', limit: 10 }),
+      listHomeBanners(client),
     ]);
     if (cats.ok) setCategories(cats.data);
+    if (promo.ok) setBanners(promo.data);
     if (!all.ok) {
       setError(all.error);
       return;
@@ -67,6 +112,8 @@ export default function Home() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const rows = useMemo(() => withExtras(stores ?? [], categories), [stores, categories]);
 
   async function onLocate() {
     setLocating(true);
@@ -86,11 +133,17 @@ export default function Home() {
   if (error && !stores) return <ErrorState message={error} onRetry={load} />;
   if (!stores) return <LoadingState label={t('home.finding')} />;
 
+  const openStore = (id: string) => router.push({ pathname: '/store/[id]', params: { id } });
+
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <View style={styles.fill}>
       <FlatList
-        data={stores}
-        keyExtractor={(s) => s.id}
+        data={rows}
+        keyExtractor={(r) =>
+          r.kind === 'store'
+            ? r.store.id
+            : `${r.kind}-${r.n}-${r.kind === 'tip' ? r.tip : r.category.id}`
+        }
         contentContainerStyle={styles.list}
         refreshControl={
           <RefreshControl
@@ -105,174 +158,148 @@ export default function Home() {
         }
         ListHeaderComponent={
           <View style={styles.header}>
-            <Pressable
-              onPress={onLocationPress}
-              accessibilityRole="button"
-              accessibilityLabel={t('home.deliveringTo', {
-                place: deliveryPoint ? placeLabel(t, deliveryPoint) : t('home.noLocation'),
-              })}
-              style={styles.location}
-            >
-              <Ionicons name="location" size={20} color={theme.colors.primary} />
-              <View style={{ flex: 1 }}>
-                <AppText variant="small" muted>
-                  {t('home.deliverTo')}
-                </AppText>
-                <AppText variant="bodyStrong" numberOfLines={1}>
-                  {deliveryPoint ? placeLabel(t, deliveryPoint) : t('home.setLocation')}
-                </AppText>
-              </View>
-              <Ionicons name="chevron-down" size={18} color={theme.colors.textMuted} />
-            </Pressable>
-            {status === 'signedIn' ? (
-              <View style={styles.bell}>
-                <NotificationBell app="customer" onPress={() => router.push('/notifications')} />
-              </View>
-            ) : null}
+            <HomeHero
+              locationLabel={deliveryPoint ? placeLabel(t, deliveryPoint) : t('home.setLocation')}
+              onLocationPress={onLocationPress}
+              firstName={firstName}
+              signedIn={status === 'signedIn'}
+            />
 
-            <Pressable
-              onPress={() => router.push('/search')}
-              accessibilityRole="search"
-              accessibilityLabel={t('home.searchLabel')}
-              style={styles.search}
-            >
-              <Ionicons name="search" size={18} color={theme.colors.textMuted} />
-              <AppText muted>{t('home.searchPlaceholder')}</AppText>
-            </Pressable>
+            <QuickFilters hasLocation={!!deliveryPoint} />
 
             {!deliveryPoint ? (
-              <Card>
-                <AppText variant="bodyStrong">{t('home.whereTitle')}</AppText>
-                <AppText variant="caption" muted>
-                  {t('home.whereBody')}
-                </AppText>
+              <View style={[styles.pad, styles.whereCard]}>
+                <View style={styles.whereRow}>
+                  <View style={styles.whereIcon}>
+                    <Ionicons name="map" size={22} color={funPalette.tiles[1].fg} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <AppText variant="bodyStrong" color={funPalette.tiles[1].fg}>
+                      {t('home.whereTitle')}
+                    </AppText>
+                    <AppText variant="caption" color={funPalette.tiles[1].fg}>
+                      {t('home.whereBody')}
+                    </AppText>
+                  </View>
+                </View>
                 {locationNotice ? <Alert tone="warning" message={locationNotice} /> : null}
-                <Button title={t('home.useLocation')} onPress={onLocate} loading={locating} />
-                {status === 'signedIn' ? (
-                  <Button
-                    title={t('home.addAddress')}
-                    variant="secondary"
-                    onPress={() => router.push('/addresses/new')}
-                  />
-                ) : null}
-              </Card>
+                <View style={styles.whereButtons}>
+                  <View style={{ flex: 1 }}>
+                    <Button title={t('home.useLocation')} onPress={onLocate} loading={locating} />
+                  </View>
+                  {status === 'signedIn' ? (
+                    <View style={{ flex: 1 }}>
+                      <Button
+                        title={t('home.addAddress')}
+                        variant="secondary"
+                        onPress={() => router.push('/addresses/new')}
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              </View>
             ) : null}
 
             {categories.length ? (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.chips}
-              >
-                {categories.map((c) => (
-                  <CategoryTile
-                    key={c.id}
-                    category={c}
-                    onPress={() =>
-                      router.push({ pathname: '/search', params: { category: c.slug } })
-                    }
-                  />
-                ))}
-              </ScrollView>
+              <View style={[styles.pad, styles.section]}>
+                <SectionTitle icon="fast-food" tone={0} title={t('home.categories')} />
+                <CategoryGrid categories={categories} />
+              </View>
             ) : null}
 
-            <HomeBanners />
+            {banners.length ? (
+              <View style={styles.pad}>
+                <HomeBanners banners={banners} />
+              </View>
+            ) : null}
 
             {favorites.length ? (
-              <View style={{ gap: theme.spacing.sm }}>
-                <AppText variant="h3">{t('home.favourites')}</AppText>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.carousel}
-                >
-                  {favorites.map((s) => (
-                    <View key={s.id} style={styles.carouselItem}>
-                      <StoreCard
-                        store={s}
-                        currency={currency}
-                        onPress={() =>
-                          router.push({ pathname: '/store/[id]', params: { id: s.id } })
-                        }
-                      />
-                    </View>
-                  ))}
-                </ScrollView>
+              <View style={styles.section}>
+                <View style={styles.pad}>
+                  <SectionTitle icon="heart" tone={5} title={t('home.favourites')} />
+                </View>
+                <RankedCarousel stores={favorites} currency={currency} />
               </View>
             ) : null}
 
             {topRated.length ? (
-              <View style={{ gap: theme.spacing.sm }}>
-                <AppText variant="h3">{t('home.topRated')}</AppText>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.carousel}
-                >
-                  {topRated.map((s) => (
-                    <View key={s.id} style={styles.carouselItem}>
-                      <StoreCard
-                        store={s}
-                        currency={currency}
-                        onPress={() =>
-                          router.push({ pathname: '/store/[id]', params: { id: s.id } })
-                        }
-                      />
-                    </View>
-                  ))}
-                </ScrollView>
+              <View style={styles.section}>
+                <View style={styles.pad}>
+                  <SectionTitle
+                    icon="trophy"
+                    tone={1}
+                    title={t('home.topRated')}
+                    subtitle={t('home.topRatedSub')}
+                  />
+                </View>
+                <RankedCarousel stores={topRated} currency={currency} />
               </View>
             ) : null}
 
             {stores.length ? (
-              <AppText variant="h3">{deliveryPoint ? t('home.nearYou') : t('home.all')}</AppText>
+              <View style={styles.pad}>
+                <SectionTitle
+                  icon="restaurant"
+                  tone={3}
+                  title={deliveryPoint ? t('home.nearYou') : t('home.all')}
+                  subtitle={t('home.restaurantCount', { count: stores.length })}
+                />
+              </View>
             ) : null}
           </View>
         }
         ListEmptyComponent={
-          <EmptyState
-            title={deliveryPoint ? t('home.noneHere') : t('home.none')}
-            message={deliveryPoint ? t('home.noneHereBody') : t('home.noneBody')}
-          />
+          <View style={styles.pad}>
+            <EmptyState
+              title={deliveryPoint ? t('home.noneHere') : t('home.none')}
+              message={deliveryPoint ? t('home.noneHereBody') : t('home.noneBody')}
+            />
+          </View>
         }
+        ListFooterComponent={stores.length ? <HomeFooter /> : undefined}
         renderItem={({ item }) => (
-          <StoreCard
-            store={item}
-            currency={currency}
-            onPress={() => router.push({ pathname: '/store/[id]', params: { id: item.id } })}
-          />
+          <View style={styles.pad}>
+            {item.kind === 'store' ? (
+              <StoreCard
+                store={item.store}
+                currency={currency}
+                onPress={() => openStore(item.store.id)}
+              />
+            ) : item.kind === 'spotlight' ? (
+              <SpotlightCard category={item.category} index={item.n} />
+            ) : (
+              <TipCard kind={item.tip} index={item.n} />
+            )}
+          </View>
         )}
       />
       <CartBar bottomInset={false} />
-    </SafeAreaView>
+      <PromoPopup banners={banners} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: theme.colors.background },
-  list: { padding: theme.spacing.lg, gap: theme.spacing.md, flexGrow: 1 },
-  header: { gap: theme.spacing.lg, marginBottom: theme.spacing.xs },
-  bell: { position: 'absolute', right: 0, top: 0 },
-  location: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-    minHeight: theme.minTouchTarget,
-    // Room for the notification bell on the right.
-    marginRight: 56,
+  fill: { flex: 1, backgroundColor: theme.colors.background },
+  list: { gap: theme.spacing.lg, flexGrow: 1 },
+  header: { gap: theme.spacing.xl },
+  pad: { paddingHorizontal: theme.spacing.lg },
+  section: { gap: theme.spacing.md },
+  whereCard: {
+    marginHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.lg,
+    borderRadius: 22,
+    gap: theme.spacing.md,
+    backgroundColor: funPalette.tiles[1].bg,
   },
-  search: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-    minHeight: theme.minTouchTarget + 4,
-    paddingHorizontal: theme.spacing.md,
-    borderRadius: theme.radii.md,
+  whereRow: { flexDirection: 'row', gap: theme.spacing.md, alignItems: 'flex-start' },
+  whereIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  chips: { gap: theme.spacing.sm },
-  carousel: { gap: theme.spacing.md },
-  carouselItem: { width: 260 },
+  whereButtons: { flexDirection: 'row', gap: theme.spacing.sm, flexWrap: 'wrap' },
 });

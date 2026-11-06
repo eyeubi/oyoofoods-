@@ -13,8 +13,10 @@ export const UI_UR: Record<UiKey, string> = {
   'common.language': 'زبان',
 
   'store.new': 'نیا',
+  'store.freeDelivery': 'مفت ڈیلیوری',
   'store.closedNow': 'ابھی بند ہے',
-  'store.eta': '{from}–{to} منٹ',
+  // The number range is isolated left-to-right so it does not read backwards in Urdu.
+  'store.eta': '\u2066{from}–{to}\u2069 منٹ',
   'store.deliveryFee': '{fee} ڈیلیوری',
 
   'auth.welcomeBack': 'خوش آمدید',
