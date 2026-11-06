@@ -211,6 +211,8 @@ export const EN = {
   'checkout.schedule': 'Schedule order · {amount}',
   'checkout.placeTotal': 'Place order · {amount}',
   'checkout.place': 'Place order',
+  'checkout.safeRetry':
+    'It is safe to tap Place order again: if the first try reached us, you get that same order, not a second one.',
 
   'schedule.asap': 'As soon as possible',
   'schedule.later': 'Schedule for later',

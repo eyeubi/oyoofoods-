@@ -340,6 +340,28 @@ Features found missing after Phase 7 that need no outside accounts.
   delivered orders, Urdu apology, SQL/TS travel parity), 4 domain tests. Migration 025 applied to the hosted dev
   project
 
+### Phase 16 — Weak and lost connections ✅ (2026-11-06)
+
+- ✅ Every Supabase request goes through `createResilientFetch` (`@oyoo/api-client`): 20 s to start answering
+  (90 s for Storage uploads); reads (GET/HEAD) are retried twice after a lost connection, a time-out or a gateway
+  error (502/503/504/520), waiting 0.7 s then 2 s. Writes are sent once. PostgREST's own retries are switched off
+  so a read is not retried by two layers
+- ✅ Clear messages: "Network error…" for no connection, "The connection is too slow…" for time-outs, both in Urdu
+- ✅ "No internet connection" notice at the top of the customer, rider and restaurant apps, shown when a request
+  cannot reach the server; it checks again every 6 s, on returning to the app, on tapping Retry and when the
+  browser reports a connection, then disappears. `useOnReconnect` reloads screens once the connection is back
+  (customer home, orders and order, rider work, restaurant orders, which may have missed Realtime events)
+- ✅ Customer app keeps the last good copy on the phone (AsyncStorage) of the home screen (per delivery area), the
+  orders list, open orders, addresses and public settings; when loading fails the saved copy is shown with
+  "You are seeing what was saved at 8:40 PM". Orders and addresses are removed on sign-out
+- ✅ Checkout: after a connection error the app says that placing the order again is safe, and keeps the order's
+  idempotency key on the phone, so the same cart after an app restart still cannot create a second order
+- ✅ Rider app: background checks on a weak signal keep the delivery on screen without repeating error messages
+- ✅ Tests: 7 unit tests (retry of reads, writes sent once, retry limit, gateway errors, time-out not counted as
+  offline, caller cancel, message mapping). Checked in the browser with the connection switched off and on (English
+  and Urdu)
+- ⬜ On-device check on a slow mobile network; no database change in this phase
+
 ## Blocked / needs credentials
 
 | Item                    | Needed                                                                                   | Impact                                              |

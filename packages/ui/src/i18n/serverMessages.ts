@@ -11,6 +11,7 @@ const EXACT: Record<string, string> = {
   'Something went wrong. Please try again': 'کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔',
   'Network error. Check your connection and try again':
     'نیٹ ورک کا مسئلہ۔ اپنا انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔',
+  'The connection is too slow. Please try again': 'انٹرنیٹ بہت سست ہے۔ دوبارہ کوشش کریں۔',
   'Too many attempts. Please wait a moment and try again':
     'بہت زیادہ کوششیں۔ تھوڑی دیر رک کر دوبارہ کوشش کریں۔',
   'Too many requests. Please wait a little and try again':

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,10 +18,13 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
+  SavedCopyNotice,
   StoreCard,
   useAuth,
+  useOnReconnect,
   useT,
 } from '@oyoo/ui';
+import { cacheKeys, readCache, writeCache } from '@/state/cache';
 import { CartBar } from '@/components/CartBar';
 import { HomeBanners } from '@/components/HomeBanners';
 import { HomeHero } from '@/components/home/HomeHero';
@@ -70,6 +73,13 @@ function withExtras(stores: StoreSummary[], categories: StoreCategory[]): Row[] 
   return rows;
 }
 
+interface HomeData {
+  categories: StoreCategory[];
+  banners: HomeBanner[];
+  stores: StoreSummary[];
+  topRated: StoreSummary[];
+}
+
 export default function Home() {
   const { client, status, session } = useAuth();
   const { deliveryPoint, currency, locateMe } = useAppState();
@@ -85,33 +95,64 @@ export default function Home() {
   const [refreshing, setRefreshing] = useState(false);
   const [locating, setLocating] = useState(false);
   const [locationNotice, setLocationNotice] = useState<string | null>(null);
+  // When the list on screen is a saved copy because loading failed: the time it was saved.
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const shown = useRef<{ key: string; savedAt: string } | null>(null);
 
   const lat = deliveryPoint?.latitude ?? null;
   const lng = deliveryPoint?.longitude ?? null;
   const fullName = (session?.user.user_metadata?.full_name as string | undefined)?.trim();
   const firstName = fullName ? fullName.split(/\s+/)[0]! : null;
 
+  const homeKey = cacheKeys.home(lat, lng);
   const load = useCallback(async () => {
     setError(null);
+    const apply = (d: HomeData) => {
+      setCategories(d.categories);
+      setBanners(d.banners);
+      setStores(d.stores);
+      setTopRated(d.topRated);
+    };
+    // First visit to this location: show the saved copy while the latest loads.
+    if (shown.current?.key !== homeKey) {
+      shown.current = null;
+      const saved = await readCache<HomeData>(homeKey);
+      if (saved && !shown.current) {
+        apply(saved.data);
+        shown.current = { key: homeKey, savedAt: saved.savedAt };
+      }
+    }
     const [cats, all, top, promo] = await Promise.all([
       listCategories(client),
       listStores(client, { lat, lng, sort: 'recommended', limit: 50 }),
       listStores(client, { lat, lng, sort: 'rating', limit: 10 }),
       listHomeBanners(client),
     ]);
-    if (cats.ok) setCategories(cats.data);
-    if (promo.ok) setBanners(promo.data);
     if (!all.ok) {
-      setError(all.error);
+      // Keep what is on screen for this location and say how old it is.
+      if (shown.current?.key === homeKey) setSavedAt(shown.current.savedAt);
+      else {
+        setStores(null);
+        setError(all.error);
+      }
       return;
     }
-    setStores(all.data);
-    setTopRated(top.ok ? top.data.filter((s) => s.rating_count > 0 && s.is_open) : []);
-  }, [client, lat, lng]);
+    const fresh: HomeData = {
+      categories: cats.ok ? cats.data : [],
+      banners: promo.ok ? promo.data : [],
+      stores: all.data,
+      topRated: top.ok ? top.data.filter((s) => s.rating_count > 0 && s.is_open) : [],
+    };
+    apply(fresh);
+    setSavedAt(null);
+    shown.current = { key: homeKey, savedAt: new Date().toISOString() };
+    void writeCache(homeKey, fresh);
+  }, [client, lat, lng, homeKey]);
 
   useEffect(() => {
     void load();
   }, [load]);
+  useOnReconnect(() => void load());
 
   const rows = useMemo(() => withExtras(stores ?? [], categories), [stores, categories]);
 
@@ -166,6 +207,11 @@ export default function Home() {
             />
 
             <QuickFilters hasLocation={!!deliveryPoint} />
+            {savedAt ? (
+              <View style={styles.pad}>
+                <SavedCopyNotice savedAt={savedAt} />
+              </View>
+            ) : null}
 
             {!deliveryPoint ? (
               <View style={[styles.pad, styles.whereCard]}>

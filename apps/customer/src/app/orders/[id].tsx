@@ -14,13 +14,16 @@ import {
   ErrorState,
   LoadingState,
   OrderStatusBadge,
+  SavedCopyNotice,
   useAuth,
+  useOnReconnect,
   useT,
 } from '@oyoo/ui';
 import { PriceBreakdown } from '@/components/PriceBreakdown';
 import { RateOrder } from '@/components/RateOrder';
 import { RiderTracker } from '@/components/RiderTracker';
 import { PAYMENT_MESSAGES, payOnline, type PaymentOutcome } from '@/lib/payments';
+import { cacheKeys, dropCache, readCache, writeCache } from '@/state/cache';
 import { useCart } from '@/state/cart';
 
 /** Happy-path steps shown as a progress timeline. */
@@ -40,7 +43,8 @@ export default function OrderScreen() {
     placed?: string;
     payment?: PaymentOutcome;
   }>();
-  const { client } = useAuth();
+  const { client, session } = useAuth();
+  const userId = session?.user.id ?? null;
   const t = useT();
   const cart = useCart();
   const [order, setOrder] = useState<OrderDetail | null>(null);
@@ -51,13 +55,28 @@ export default function OrderScreen() {
   const [paying, setPaying] = useState(false);
   const [outcome, setOutcome] = useState<PaymentOutcome | null>(payment ?? null);
 
+  // Set while the screen shows the copy saved on this phone because the order could not be loaded.
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+
   const load = useCallback(async () => {
+    const key = userId ? cacheKeys.order(userId, id) : null;
     const r = await getOrder(client, id);
     if (r.ok) {
       setOrder(r.data);
       setError(null);
-    } else setError(r.error);
-  }, [client, id]);
+      setSavedAt(null);
+      // Only open orders are kept, so a rider's details stay at hand on a weak signal.
+      if (key) void (isTerminalStatus(r.data.status) ? dropCache(key) : writeCache(key, r.data));
+      return;
+    }
+    setError(r.error);
+    const saved = key ? await readCache<OrderDetail>(key) : null;
+    if (saved) {
+      setOrder((now) => now ?? saved.data);
+      setSavedAt(saved.savedAt);
+    }
+  }, [client, id, userId]);
+  useOnReconnect(() => void load());
 
   useEffect(() => {
     void load();
@@ -178,6 +197,7 @@ export default function OrderScreen() {
           />
         }
       >
+        {savedAt ? <SavedCopyNotice savedAt={savedAt} /> : null}
         {placed ? <Alert tone="success" message={t('order.placed')} /> : null}
         {notice ? <Alert message={notice} /> : null}
         {outcome && !(outcome === 'pending' && order.payment_status === 'succeeded') ? (

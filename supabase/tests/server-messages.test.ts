@@ -10,7 +10,7 @@ function messageSources(): string {
   const migrations = join(root, 'supabase', 'migrations');
   const files = [
     ...readdirSync(migrations).map((f) => join(migrations, f)),
-    ...['index.ts', 'core.ts', 'customer.ts', 'merchant.ts', 'rider.ts'].map((f) =>
+    ...['index.ts', 'core.ts', 'network.ts', 'customer.ts', 'merchant.ts', 'rider.ts'].map((f) =>
       join(root, 'packages', 'api-client', 'src', f),
     ),
     join(root, 'packages', 'validation', 'src', 'index.ts'),

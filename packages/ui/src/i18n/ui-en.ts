@@ -99,6 +99,10 @@ export const UI_EN = {
 
   'error.screen': 'Something went wrong on this screen. We have been notified.',
 
+  'network.offline': 'No internet connection',
+  'network.retry': 'Retry',
+  'network.savedAt': 'You are seeing what was saved at {time}. Pull down to refresh.',
+
   'support.status.open': 'Waiting for support',
   'support.status.in_progress': 'Support replied',
   'support.status.resolved': 'Resolved',

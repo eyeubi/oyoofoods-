@@ -16,6 +16,7 @@ import {
   OrderStatusBadge,
   Row,
   useAuth,
+  useOnReconnect,
   useT,
 } from '@oyoo/ui';
 import { useCurrentStore } from '@/state/merchant';
@@ -69,6 +70,8 @@ export default function OrdersTab() {
       void load();
     }, [load]),
   );
+  // Orders placed while the connection was down never arrived over Realtime: reload once it is back.
+  useOnReconnect(() => void load());
 
   // New orders arrive via Realtime (RLS limits this to the merchant's own stores).
   useEffect(() => {

@@ -40,6 +40,7 @@ export {
   type Language,
   type Vars,
 } from './i18n/I18nProvider';
+export { OfflineBanner, SavedCopyNotice, useOnline, useOnReconnect } from './network/Network';
 export { LanguageSwitch } from './i18n/LanguageSwitch';
 export { localizeMessage } from './i18n/serverMessages';
 export { UI_EN, type UiKey } from './i18n/ui-en';

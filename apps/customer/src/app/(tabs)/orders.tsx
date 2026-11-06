@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,31 +12,49 @@ import {
   ErrorState,
   LoadingState,
   OrderStatusBadge,
+  SavedCopyNotice,
   useAuth,
+  useOnReconnect,
   useT,
 } from '@oyoo/ui';
+import { cacheKeys, readCache, writeCache } from '@/state/cache';
 import { SignInPrompt } from '@/components/SignInPrompt';
 
 const PAGE = 20;
 
 export default function Orders() {
-  const { client, status } = useAuth();
+  const { client, status, session } = useAuth();
+  const userId = session?.user.id ?? null;
   const t = useT();
   const [orders, setOrders] = useState<OrderSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  // Saved copy of the first page, shown when opened without internet.
+  const [saved, setSaved] = useState<{ savedAt: string; data: OrderSummary[] } | null>(null);
+  const [showingSaved, setShowingSaved] = useState(false);
+
+  useEffect(() => {
+    setSaved(null);
+    if (userId) void readCache<OrderSummary[]>(cacheKeys.orders(userId)).then(setSaved);
+  }, [userId]);
 
   const load = useCallback(async () => {
-    if (status !== 'signedIn') return;
+    if (status !== 'signedIn' || !userId) return;
     setError(null);
     const r = await listMyOrders(client, { limit: PAGE });
     if (r.ok) {
       setOrders(r.data);
       setHasMore(r.data.length === PAGE);
-    } else setError(r.error);
-  }, [client, status]);
+      setShowingSaved(false);
+      void writeCache(cacheKeys.orders(userId), r.data);
+    } else {
+      setError(r.error);
+      setShowingSaved(true);
+    }
+  }, [client, status, userId]);
+  useOnReconnect(() => void load());
 
   // Refresh whenever the tab gains focus so new orders and status changes appear.
   useFocusEffect(
@@ -62,13 +80,16 @@ export default function Orders() {
   if (status !== 'signedIn') {
     return <SignInPrompt title={t('orders.title')} message={t('orders.signInMessage')} />;
   }
-  if (error && !orders) return <ErrorState message={error} onRetry={load} />;
-  if (!orders) return <LoadingState />;
+  // Without internet: the orders loaded last time, with their age.
+  const fallback = !orders && showingSaved && saved ? saved : null;
+  const list = orders ?? fallback?.data ?? null;
+  if (error && !list) return <ErrorState message={error} onRetry={load} />;
+  if (!list) return <LoadingState />;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <FlatList
-        data={orders}
+        data={list}
         keyExtractor={(o) => o.id}
         contentContainerStyle={styles.list}
         onEndReached={loadMore}
@@ -84,7 +105,12 @@ export default function Orders() {
             }}
           />
         }
-        ListHeaderComponent={<AppText variant="h1">{t('orders.heading')}</AppText>}
+        ListHeaderComponent={
+          <View style={{ gap: theme.spacing.md }}>
+            <AppText variant="h1">{t('orders.heading')}</AppText>
+            {fallback ? <SavedCopyNotice savedAt={fallback.savedAt} /> : null}
+          </View>
+        }
         ListEmptyComponent={
           <View style={{ gap: theme.spacing.md }}>
             <EmptyState title={t('orders.empty')} message={t('orders.emptyBody')} />

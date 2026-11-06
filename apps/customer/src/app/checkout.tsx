@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { Ionicons } from '@expo/vector-icons';
-import { placeOrder, quoteOrder, type Quote } from '@oyoo/api-client';
+import { isConnectionError, placeOrder, quoteOrder, type Quote } from '@oyoo/api-client';
 import { formatMoney } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
 import {
@@ -22,7 +22,12 @@ import { PriceBreakdown } from '@/components/PriceBreakdown';
 import { payOnline } from '@/lib/payments';
 import { useAppState } from '@/state/app';
 import { useCart } from '@/state/cart';
+import { readJson, writeJson } from '@/state/storage';
 import { addressLabel } from '@/i18n/helpers';
+
+// The key of a checkout whose answer was lost to the network, kept across app restarts so that
+// placing the same cart again returns that order instead of creating a second one.
+const PENDING_CHECKOUT_KEY = 'oyoo.pendingCheckout.v1';
 
 export default function Checkout() {
   const { client } = useAuth();
@@ -50,6 +55,12 @@ export default function Checkout() {
   }, [addresses, addressId, deliveryPoint?.addressId]);
 
   const itemsSignature = JSON.stringify(cart.toCheckoutItems());
+  const cartSignature = `${cart.store?.id ?? ''}|${itemsSignature}`;
+  useEffect(() => {
+    void readJson<{ key: string; cart: string }>(PENDING_CHECKOUT_KEY).then((pending) => {
+      if (pending?.cart === cartSignature) idempotencyKey.current = pending.key;
+    });
+  }, [cartSignature]);
   useEffect(() => {
     if (!cart.store || !addressId || !cart.lines.length) return;
     let cancelled = false;
@@ -103,8 +114,12 @@ export default function Checkout() {
     if (!r.ok) {
       setPlacing(false);
       setPlaceError(r.error);
+      if (isConnectionError(r.error)) {
+        void writeJson(PENDING_CHECKOUT_KEY, { key: idempotencyKey.current, cart: cartSignature });
+      }
       return;
     }
+    void writeJson(PENDING_CHECKOUT_KEY, null);
     cart.clear();
     if (r.data.payment_method !== 'online') {
       setPlacing(false);
@@ -284,6 +299,9 @@ export default function Checkout() {
           ) : null}
         </Card>
         {placeError ? <Alert message={placeError} /> : null}
+        {isConnectionError(placeError) ? (
+          <Alert tone="info" message={t('checkout.safeRetry')} />
+        ) : null}
       </ScrollView>
       <View style={styles.footer}>
         <Button

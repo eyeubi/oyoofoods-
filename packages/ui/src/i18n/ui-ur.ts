@@ -101,6 +101,10 @@ export const UI_UR: Record<UiKey, string> = {
 
   'error.screen': 'اس اسکرین پر کچھ غلط ہو گیا۔ ہمیں اطلاع مل گئی ہے۔',
 
+  'network.offline': 'انٹرنیٹ کنکشن نہیں ہے',
+  'network.retry': 'دوبارہ دیکھیں',
+  'network.savedAt': 'آپ \u2066{time}\u2069 پر محفوظ کی گئی معلومات دیکھ رہے ہیں۔ تازہ کرنے کے لیے نیچے کھینچیں۔',
+
   'support.status.open': 'سپورٹ کے جواب کا انتظار',
   'support.status.in_progress': 'سپورٹ نے جواب دیا',
   'support.status.resolved': 'حل ہو گیا',

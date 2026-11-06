@@ -10,7 +10,8 @@ import {
 import * as Location from 'expo-location';
 import { getPublicSettings, listAddresses, type PublicSettings } from '@oyoo/api-client';
 import type { CustomerAddress } from '@oyoo/types';
-import { useAuth } from '@oyoo/ui';
+import { useAuth, useOnReconnect } from '@oyoo/ui';
+import { cacheKeys, clearUserCache, readCache, writeCache } from './cache';
 import { readJson, writeJson } from './storage';
 
 const ONBOARDED_KEY = 'oyoo.onboarded.v1';
@@ -74,21 +75,55 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setSelectedId(sel);
       setReady(true);
     });
-    void getPublicSettings(client).then((r) => r.ok && setSettings(r.data));
+  }, []);
+
+  // Settings and addresses: the saved copy first, so the app works when opened without internet.
+  const loadSettings = useCallback(async () => {
+    const r = await getPublicSettings(client);
+    if (r.ok) {
+      setSettings(r.data);
+      void writeCache(cacheKeys.settings, r.data);
+    }
   }, [client]);
 
+  useEffect(() => {
+    void readCache<PublicSettings>(cacheKeys.settings).then((c) => {
+      if (c) setSettings((now) => now ?? c.data);
+    });
+    void loadSettings();
+  }, [loadSettings]);
+
+  const userId = session?.user.id ?? null;
   const refreshAddresses = useCallback(async () => {
-    if (status !== 'signedIn') {
+    if (status !== 'signedIn' || !userId) {
       setAddresses([]);
       return;
     }
     const r = await listAddresses(client);
-    if (r.ok) setAddresses(r.data);
-  }, [client, status]);
+    if (r.ok) {
+      setAddresses(r.data);
+      void writeCache(cacheKeys.addresses(userId), r.data);
+    }
+  }, [client, status, userId]);
 
   useEffect(() => {
+    if (status === 'signedIn' && userId) {
+      void readCache<CustomerAddress[]>(cacheKeys.addresses(userId)).then((c) => {
+        if (c) setAddresses((now) => (now.length ? now : c.data));
+      });
+    }
     void refreshAddresses();
-  }, [refreshAddresses, session?.user.id]);
+  }, [refreshAddresses, status, userId]);
+
+  // Saved orders and addresses belong to the person who signed out.
+  useEffect(() => {
+    if (status === 'signedOut') void clearUserCache();
+  }, [status]);
+
+  useOnReconnect(() => {
+    void loadSettings();
+    void refreshAddresses();
+  });
 
   const completeOnboarding = useCallback(() => {
     setOnboarded(true);

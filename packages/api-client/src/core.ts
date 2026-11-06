@@ -5,6 +5,7 @@ import {
   type SupabaseClient,
   type SupportedStorage,
 } from '@supabase/supabase-js';
+import { createResilientFetch, NETWORK_MESSAGE, setProbeTarget, TIMEOUT_MESSAGE } from './network';
 
 export type OyooClient = SupabaseClient;
 
@@ -18,7 +19,12 @@ export interface ClientOptions {
 }
 
 export function createOyooClient(options: ClientOptions): OyooClient {
+  setProbeTarget(options.url, options.anonKey);
   return createClient(options.url, options.anonKey, {
+    // Time limits and retries for reads; see network.ts. PostgREST's own retries are switched off
+    // so that a failed read is retried once in one place, not by both layers.
+    global: { fetch: createResilientFetch() },
+    db: { retry: false },
     auth: {
       storage: options.storage,
       persistSession: true,
@@ -44,8 +50,9 @@ export function toErrorMessage(
     return 'Too many attempts. Please wait a moment and try again.';
   if (/JWT expired|session.*(expired|missing)/i.test(msg))
     return 'Your session has expired. Please sign in again.';
-  if (/Failed to fetch|Network request failed/i.test(msg))
-    return 'Network error. Check your connection and try again.';
+  if (/TimeoutError|timed out|too slow/i.test(msg)) return TIMEOUT_MESSAGE;
+  if (/Failed to fetch|Network request failed|Load failed|NetworkError/i.test(msg))
+    return NETWORK_MESSAGE;
   // Database errors raised by our RPCs carry user-safe messages.
   return msg || 'Something went wrong. Please try again.';
 }

@@ -209,6 +209,8 @@ export const UR: Record<CustomerKey, string> = {
   'checkout.schedule': 'آرڈر شیڈول کریں · {amount}',
   'checkout.placeTotal': 'آرڈر کریں · {amount}',
   'checkout.place': 'آرڈر کریں',
+  'checkout.safeRetry':
+    'دوبارہ "آرڈر کریں" دبانا محفوظ ہے: اگر پہلی کوشش ہم تک پہنچ گئی تھی تو آپ کو وہی آرڈر ملے گا، دوسرا نہیں بنے گا۔',
 
   'schedule.asap': 'جلد از جلد',
   'schedule.later': 'بعد کے لیے شیڈول کریں',

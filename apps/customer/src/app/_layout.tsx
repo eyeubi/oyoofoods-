@@ -7,6 +7,7 @@ import { theme } from '@oyoo/theme';
 import {
   AccessGate,
   ErrorReporter,
+  OfflineBanner,
   AuthProvider,
   I18nProvider,
   useT,
@@ -40,6 +41,7 @@ export default function RootLayout() {
               <FavoritesProvider>
                 <StatusBar style="dark" />
                 <RootNavigator />
+                <OfflineBanner />
               </FavoritesProvider>
             </CartProvider>
           </AppStateProvider>

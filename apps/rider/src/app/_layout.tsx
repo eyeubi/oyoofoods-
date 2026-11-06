@@ -8,6 +8,7 @@ import { theme } from '@oyoo/theme';
 import {
   AccessGate,
   ErrorReporter,
+  OfflineBanner,
   AuthProvider,
   ConfigErrorScreen,
   I18nProvider,
@@ -43,6 +44,7 @@ function AppRoot() {
         <RiderProvider>
           <StatusBar style="dark" />
           <RootNavigator />
+          <OfflineBanner />
         </RiderProvider>
       </ErrorReporter>
     </AuthProvider>

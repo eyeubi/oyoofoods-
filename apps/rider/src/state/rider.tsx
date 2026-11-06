@@ -14,13 +14,14 @@ import {
   getPublicSettings,
   getRiderProfile,
   getRiderWork,
+  isConnectionError,
   setRiderOnline,
   updateRiderLocation,
   type Result,
   type RiderProfile,
   type RiderWork,
 } from '@oyoo/api-client';
-import { useAuth, useT } from '@oyoo/ui';
+import { useAuth, useOnReconnect, useT } from '@oyoo/ui';
 import type { RiderKey } from '@/i18n/en';
 import { startDeliveryTracking, stopDeliveryTracking } from '@/lib/backgroundLocation';
 
@@ -99,9 +100,16 @@ export function RiderProvider({ children }: { children: ReactNode }) {
       return;
     }
     const r = await getRiderWork(client);
-    if (r.ok) keepWork(r.data);
-    else setError(r.error);
+    if (r.ok) {
+      keepWork(r.data);
+      // A connection error from an earlier check is over once a check succeeds.
+      setError((e) => (isConnectionError(e) ? null : e));
+    }
+    // Background checks on a weak signal keep the last delivery on screen; the offline notice
+    // already says the connection is down, so only other errors are shown.
+    else if (!isConnectionError(r.error)) setError(r.error);
   }, [client, approved, keepWork]);
+  useOnReconnect(() => void refreshWork());
 
   useEffect(() => {
     void refreshProfile();
