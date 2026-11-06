@@ -4,6 +4,7 @@ export const EN = {
   'app.label': 'Rider',
 
   'nav.delivery': 'Delivery',
+  'nav.chat': 'Chat',
   'nav.notifications': 'Notifications',
   'nav.vehicle': 'Vehicle details',
   'nav.documents': 'Documents',

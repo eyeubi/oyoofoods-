@@ -29,6 +29,7 @@ export {
   type SupportTopic,
 } from './support/Support';
 export { DeleteAccountScreen, LegalLinks } from './account/Account';
+export { OrderChatScreen, useUnreadOrderMessages } from './chat/OrderChat';
 export {
   I18nProvider,
   LANGUAGES,

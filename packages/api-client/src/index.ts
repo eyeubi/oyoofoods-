@@ -116,6 +116,85 @@ export async function setMyLocale(
   return { ok: true, data: null };
 }
 
+export interface OrderMessage {
+  id: string;
+  order_id: string;
+  sender_id: string | null;
+  sender_role: 'customer' | 'rider';
+  body: string;
+  read_at: string | null;
+  created_at: string;
+}
+
+/** Statuses in which the customer and the delivering rider can message each other. */
+export const ORDER_CHAT_OPEN_STATUSES = [
+  'accepted',
+  'preparing',
+  'ready_for_pickup',
+  'picked_up',
+  'on_the_way',
+] as const;
+
+/** The order's chat, oldest first, with the order's status (RLS: the customer, its riders, admins). */
+export async function getOrderChat(
+  client: OyooClient,
+  orderId: string,
+): Promise<Result<{ orderNumber: string; status: string; messages: OrderMessage[] }>> {
+  const [order, messages] = await Promise.all([
+    client.from('orders').select('order_number, status').eq('id', orderId).maybeSingle(),
+    client
+      .from('order_messages')
+      .select('id, order_id, sender_id, sender_role, body, read_at, created_at')
+      .eq('order_id', orderId)
+      .order('created_at', { ascending: true })
+      .limit(200),
+  ]);
+  if (order.error) return { ok: false, error: toErrorMessage(order.error) };
+  if (!order.data) return { ok: false, error: 'Order not found.' };
+  if (messages.error) return { ok: false, error: toErrorMessage(messages.error) };
+  return {
+    ok: true,
+    data: {
+      orderNumber: order.data.order_number as string,
+      status: order.data.status as string,
+      messages: (messages.data ?? []) as OrderMessage[],
+    },
+  };
+}
+
+export async function sendOrderMessage(
+  client: OyooClient,
+  orderId: string,
+  body: string,
+): Promise<Result<string>> {
+  if (!body.trim()) return { ok: false, error: 'Write a message.' };
+  const { data, error } = await client.rpc('send_order_message', {
+    p_order_id: orderId,
+    p_body: body.trim(),
+  });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: data as string };
+}
+
+export async function markOrderMessagesRead(client: OyooClient, orderId: string): Promise<void> {
+  await client.rpc('mark_order_messages_read', { p_order_id: orderId });
+}
+
+/** How many of the other side's messages in this order's chat are unread. */
+export async function countUnreadOrderMessages(
+  client: OyooClient,
+  orderId: string,
+  myId: string,
+): Promise<number> {
+  const { count } = await client
+    .from('order_messages')
+    .select('id', { count: 'exact', head: true })
+    .eq('order_id', orderId)
+    .is('read_at', null)
+    .neq('sender_id', myId);
+  return count ?? 0;
+}
+
 export type { Session, User, AuthChangeEvent, SupportedStorage } from '@supabase/supabase-js';
 
 export * from './customer';

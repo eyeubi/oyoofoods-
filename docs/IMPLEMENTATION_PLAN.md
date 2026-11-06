@@ -308,6 +308,22 @@ Features found missing after Phase 7 that need no outside accounts.
   dictionary-vs-source check, 3 unit tests. Migration 023 applied to the hosted dev project
 - Notifications received before switching language stay in the old language; admin-only errors stay English
 
+### Phase 14 — Customer–rider chat ✅ (2026-11-06)
+
+- ✅ Order chat (migration 024): `order_messages` (1–500 characters), written only through `send_order_message`
+  while a rider is assigned and the order is on its way (accepted → on the way); read-only afterwards. Readable by
+  the customer, the riders who accepted the order and admins (RLS); no phone numbers are exchanged
+- ✅ Each message notifies the other side in-app and by push (`order.message` / `delivery.message`, Urdu titles
+  for Urdu readers); tapping opens the chat. Unread counts and "Seen" via `mark_order_messages_read`; live updates
+  through Realtime; 30 messages per 10 minutes per person; messages deleted after 30 days (daily pg_cron job)
+- ✅ Apps: shared `OrderChatScreen` in `@oyoo/ui` with quick replies ("I am at the gate", "Please share a
+  landmark"…); customer "Message rider" on the rider card, rider "Message customer" on the delivery screen, both
+  with an unread count; English and Urdu
+- ✅ Tests: 5 database tests (both directions + notifications, read marking, outsiders and direct writes refused,
+  closed before pickup assignment and after delivery, length and Urdu title). Migration 024 applied to the hosted
+  dev project (Realtime publication, cron job and RLS verified)
+- ⬜ On-device check of the chat screen (needs a phone or emulator with an active delivery)
+
 ## Blocked / needs credentials
 
 | Item                    | Needed                                                                                   | Impact                                              |

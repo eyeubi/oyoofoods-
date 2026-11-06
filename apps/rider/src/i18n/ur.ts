@@ -4,6 +4,7 @@ export const UR: Record<RiderKey, string> = {
   'app.label': 'رائیڈر',
 
   'nav.delivery': 'ڈیلیوری',
+  'nav.chat': 'چیٹ',
   'nav.notifications': 'اطلاعات',
   'nav.vehicle': 'گاڑی کی تفصیل',
   'nav.documents': 'دستاویزات',

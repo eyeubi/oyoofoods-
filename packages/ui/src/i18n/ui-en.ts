@@ -133,6 +133,26 @@ export const UI_EN = {
   'support.agent': 'Oyoo support',
   'support.closedNote': 'This conversation is closed. Start a new request if you still need help.',
   'support.reply': 'Reply',
+  'chat.title': 'Chat · {number}',
+  'chat.introCustomer':
+    'Message your rider about this order. Your phone number is not shared here.',
+  'chat.introRider': 'Message the customer about this delivery, e.g. to find the address.',
+  'chat.you': 'You',
+  'chat.rider': 'Rider',
+  'chat.customer': 'Customer',
+  'chat.seen': 'Seen',
+  'chat.message': 'Message',
+  'chat.closed': 'This chat is closed because the delivery is over.',
+  'chat.openRider': 'Message rider',
+  'chat.openCustomer': 'Message customer',
+  'chat.unread': '{count} new',
+  'chat.quick.customer.comingDown': 'Coming down now',
+  'chat.quick.customer.callMe': 'Please call me when you arrive',
+  'chat.quick.customer.gate': 'I am at the gate',
+  'chat.quick.rider.atRestaurant': 'I am at the restaurant',
+  'chat.quick.rider.onTheWay': 'On my way to you',
+  'chat.quick.rider.arrived': 'I have arrived',
+  'chat.quick.rider.landmark': 'I cannot find the address. Please share a landmark.',
 } as const;
 
 export type UiKey = keyof typeof UI_EN;

@@ -62,6 +62,10 @@ function RootNavigator() {
         return;
       }
       void refreshWork();
+      if (data.type === 'delivery.message' && typeof data.order_id === 'string') {
+        router.push({ pathname: '/chat/[id]', params: { id: data.order_id } });
+        return;
+      }
       router.navigate('/');
     },
   });
@@ -92,6 +96,7 @@ function RootNavigator() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="delivery" options={{ title: t('nav.delivery') }} />
+        <Stack.Screen name="chat/[id]" options={{ title: t('nav.chat') }} />
         <Stack.Screen name="notifications" options={{ title: t('nav.notifications') }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !approved} redirectTo={signedIn ? '/' : '/sign-in'}>

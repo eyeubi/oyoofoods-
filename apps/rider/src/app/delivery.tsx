@@ -23,6 +23,7 @@ import {
   TextField,
   useAuth,
   useT,
+  useUnreadOrderMessages,
 } from '@oyoo/ui';
 import { EN, type RiderKey } from '@/i18n/en';
 import { deliveryStage } from '@/components/stage';
@@ -93,6 +94,7 @@ function ActiveDeliveryView({
   const [reason, setReason] = useState('');
 
   const order = active.order;
+  const unread = useUnreadOrderMessages(order.id);
   const stage = deliveryStage(active);
   const pickedUp = order.status === 'picked_up' || order.status === 'on_the_way';
   const currency = order.currency;
@@ -184,6 +186,16 @@ function ActiveDeliveryView({
         phone={order.contact_phone}
         onNavigate={() => openDirections(order.delivery_latitude, order.delivery_longitude)}
         highlighted={stage.leg === 'dropoff'}
+      />
+      <Button
+        title={
+          unread > 0
+            ? `${t('chat.openCustomer')} · ${t('chat.unread', { count: unread })}`
+            : t('chat.openCustomer')
+        }
+        variant={unread > 0 ? 'primary' : 'secondary'}
+        onPress={() => router.push({ pathname: '/chat/[id]', params: { id: order.id } })}
+        testID="message-customer"
       />
 
       <Card>

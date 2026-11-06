@@ -62,6 +62,10 @@ function RootNavigator() {
         router.push({ pathname: '/support/[id]', params: { id: data.ticket_id } });
         return;
       }
+      if (data.type === 'order.message' && typeof data.order_id === 'string') {
+        router.push({ pathname: '/chat/[id]', params: { id: data.order_id } });
+        return;
+      }
       if (typeof data.order_id === 'string') router.push(`/orders/${data.order_id}`);
     },
   });
@@ -97,6 +101,7 @@ function RootNavigator() {
       <Stack.Protected guard={signedIn} redirectTo="/sign-in">
         <Stack.Screen name="checkout" options={{ title: t('nav.checkout') }} />
         <Stack.Screen name="orders/[id]" options={{ title: t('nav.order') }} />
+        <Stack.Screen name="chat/[id]" options={{ title: t('nav.chat') }} />
         <Stack.Screen name="payment-result" options={{ headerShown: false }} />
         <Stack.Screen name="notifications" options={{ title: t('nav.notifications') }} />
         <Stack.Screen name="support/index" options={{ title: t('nav.support') }} />

@@ -105,6 +105,11 @@ const EXACT: Record<string, string> = {
   'Describe the problem (up to 5000 characters)': 'مسئلہ بیان کریں (زیادہ سے زیادہ 5000 حروف)۔',
   'Write a message': 'پیغام لکھیں۔',
 
+  // Order chat
+  'Messages are 1 to 500 characters': 'پیغام 1 سے 500 حروف کا ہو سکتا ہے۔',
+  'Chat is open only while a rider is delivering this order':
+    'چیٹ صرف اس وقت کھلی ہوتی ہے جب رائیڈر یہ آرڈر پہنچا رہا ہو۔',
+
   // Uploads
   'File is too large (max 10 MB)': 'فائل بہت بڑی ہے (زیادہ سے زیادہ 10 MB)۔',
   'Image is too large (max 5 MB)': 'تصویر بہت بڑی ہے (زیادہ سے زیادہ 5 MB)۔',

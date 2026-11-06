@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
+import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { getDeliveryStatus, type DeliveryStatus } from '@oyoo/api-client';
 import { haversineMeters } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
-import { AppText, Button, useAuth, useT } from '@oyoo/ui';
+import { AppText, Button, useAuth, useT, useUnreadOrderMessages } from '@oyoo/ui';
 
 /** How often the rider's position is re-read while the order is out for delivery. */
 const POLL_MS = 15_000;
@@ -28,6 +29,7 @@ export function RiderTracker({
   const t = useT();
   const [status, setStatus] = useState<DeliveryStatus | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const unread = useUnreadOrderMessages(orderId);
 
   const load = useCallback(async () => {
     const r = await getDeliveryStatus(client, orderId);
@@ -111,6 +113,16 @@ export function RiderTracker({
           }
         />
       ) : null}
+      <Button
+        title={
+          unread > 0
+            ? `${t('chat.openRider')} · ${t('chat.unread', { count: unread })}`
+            : t('chat.openRider')
+        }
+        variant={unread > 0 ? 'primary' : 'secondary'}
+        onPress={() => router.push({ pathname: '/chat/[id]', params: { id: orderId } })}
+        testID="message-rider"
+      />
     </View>
   );
 }

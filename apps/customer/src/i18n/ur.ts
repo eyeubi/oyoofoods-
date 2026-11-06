@@ -4,6 +4,7 @@ import type { CustomerKey } from './en';
 export const UR: Record<CustomerKey, string> = {
   'nav.addToOrder': 'آرڈر میں شامل کریں',
   'nav.cart': 'آپ کی ٹوکری',
+  'nav.chat': 'چیٹ',
   'nav.checkout': 'چیک آؤٹ',
   'nav.order': 'آرڈر',
   'nav.notifications': 'اطلاعات',

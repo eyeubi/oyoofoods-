@@ -3,6 +3,7 @@
 export const EN = {
   'nav.addToOrder': 'Add to order',
   'nav.cart': 'Your cart',
+  'nav.chat': 'Chat',
   'nav.checkout': 'Checkout',
   'nav.order': 'Order',
   'nav.notifications': 'Notifications',
