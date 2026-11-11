@@ -246,6 +246,8 @@ export const EN = {
 
   'order.cancelTitle': 'Cancel this order?',
   'order.cancelUnpaid': 'You have not paid for this order yet, so you will not be charged.',
+  'order.answerPromise':
+    'If the restaurant does not accept within {minutes} minutes, we cancel the order for you and you are not charged.',
   'order.cancelNotAccepted': 'The restaurant has not accepted it yet, so you will not be charged.',
   'order.keep': 'Keep order',
   'order.cancel': 'Cancel order',

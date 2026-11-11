@@ -17,6 +17,7 @@ interface Settings {
   online_payments_enabled: boolean;
   payment_timeout_minutes: number;
   customer_cancel_window_seconds: number;
+  merchant_accept_minutes: number;
   rider_offer_timeout_seconds: number;
   location_update_interval_seconds: number;
   location_stale_after_seconds: number;
@@ -106,6 +107,12 @@ export default async function SettingsPage() {
       label: 'Customer cancel window (s)',
       value: s.customer_cancel_window_seconds,
       hint: 'Before the store accepts',
+    },
+    {
+      name: 'merchant_accept_minutes',
+      label: 'Restaurant answer time (min)',
+      value: s.merchant_accept_minutes,
+      hint: '3–60; unanswered orders are cancelled after this',
     },
   ];
 

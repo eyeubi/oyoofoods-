@@ -19,6 +19,8 @@ interface MerchantContextValue {
   stores: MerchantStore[];
   store: MerchantStore | null;
   currency: string;
+  /** Minutes to answer a new order before it is cancelled automatically. */
+  acceptMinutes: number;
   canEditMenu: boolean;
   selectStore: (id: string) => void;
   refresh: () => Promise<void>;
@@ -32,6 +34,7 @@ export function MerchantProvider({ children }: { children: ReactNode }) {
   const [stores, setStores] = useState<MerchantStore[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [currency, setCurrency] = useState('PKR');
+  const [acceptMinutes, setAcceptMinutes] = useState(10);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,7 +57,11 @@ export function MerchantProvider({ children }: { children: ReactNode }) {
     void AsyncStorage.getItem(SELECTED_KEY)
       .then(setSelectedId)
       .catch(() => undefined);
-    void getPublicSettings(client).then((r) => r.ok && setCurrency(r.data.currency));
+    void getPublicSettings(client).then((r) => {
+      if (!r.ok) return;
+      setCurrency(r.data.currency);
+      setAcceptMinutes(r.data.merchant_accept_minutes);
+    });
   }, [client]);
 
   // Reload whenever the signed-in user changes (sign-in, sign-out, account switch).
@@ -77,11 +84,12 @@ export function MerchantProvider({ children }: { children: ReactNode }) {
       stores,
       store,
       currency,
+      acceptMinutes,
       canEditMenu: store?.role === 'owner' || store?.role === 'manager',
       selectStore,
       refresh,
     }),
-    [loading, error, stores, store, currency, selectStore, refresh],
+    [loading, error, stores, store, currency, acceptMinutes, selectStore, refresh],
   );
   return <MerchantContext.Provider value={value}>{children}</MerchantContext.Provider>;
 }

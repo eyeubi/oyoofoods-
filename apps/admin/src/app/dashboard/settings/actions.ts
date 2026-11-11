@@ -27,6 +27,7 @@ export async function saveSettings(
     online_payments_enabled: form.get('online_payments_enabled') === 'on',
     payment_timeout_minutes: int(text(form, 'payment_timeout_minutes')),
     customer_cancel_window_seconds: int(text(form, 'customer_cancel_window_seconds')),
+    merchant_accept_minutes: int(text(form, 'merchant_accept_minutes')),
     rider_offer_timeout_seconds: int(text(form, 'rider_offer_timeout_seconds')),
     location_update_interval_seconds: int(text(form, 'location_update_interval_seconds')),
     location_stale_after_seconds: int(text(form, 'location_stale_after_seconds')),

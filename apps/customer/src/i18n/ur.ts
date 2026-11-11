@@ -245,6 +245,8 @@ export const UR: Record<CustomerKey, string> = {
 
   'order.cancelTitle': 'یہ آرڈر منسوخ کریں؟',
   'order.cancelUnpaid': 'آپ نے ابھی ادائیگی نہیں کی، اس لیے کوئی رقم نہیں کٹے گی۔',
+  'order.answerPromise':
+    'اگر ریسٹورنٹ {minutes} منٹ میں آرڈر قبول نہ کرے تو ہم آرڈر منسوخ کر دیں گے اور آپ سے کوئی رقم نہیں لی جائے گی۔',
   'order.cancelNotAccepted': 'ریسٹورنٹ نے ابھی قبول نہیں کیا، اس لیے کوئی رقم نہیں کٹے گی۔',
   'order.keep': 'آرڈر رہنے دیں',
   'order.cancel': 'آرڈر منسوخ کریں',

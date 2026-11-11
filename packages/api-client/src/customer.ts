@@ -14,6 +14,8 @@ export interface PublicSettings {
   cod_enabled: boolean;
   online_payments_enabled: boolean;
   customer_cancel_window_seconds: number;
+  /** Minutes a restaurant has to answer a new order before it is cancelled automatically. */
+  merchant_accept_minutes: number;
   privacy_policy_url: string | null;
   terms_url: string | null;
   support_email: string | null;
@@ -23,7 +25,7 @@ export async function getPublicSettings(client: OyooClient): Promise<Result<Publ
   const { data, error } = await client
     .from('platform_settings')
     .select(
-      'currency, tax_bps, service_fee, cod_enabled, online_payments_enabled, customer_cancel_window_seconds, privacy_policy_url, terms_url, support_email',
+      'currency, tax_bps, service_fee, cod_enabled, online_payments_enabled, customer_cancel_window_seconds, merchant_accept_minutes, privacy_policy_url, terms_url, support_email',
     )
     .single();
   if (error) return { ok: false, error: toErrorMessage(error) };

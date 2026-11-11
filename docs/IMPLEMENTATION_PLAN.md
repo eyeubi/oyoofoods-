@@ -399,6 +399,23 @@ Features found missing after Phase 7 that need no outside accounts.
   hosted dev project
 - Not included: deals on single dishes, "buy one get one", and deals limited to certain hours
 
+### Phase 19 — Orders nobody answers ✅ (2026-11-11)
+
+- ✅ A new order the restaurant does not answer is no longer left waiting (migration 028, pg_cron every minute):
+  after 3 minutes the restaurant team gets "Order waiting · OY…"; after the answer time (admin setting
+  `merchant_accept_minutes`, default 10) the system cancels it with the reason "The restaurant did not respond
+  in time." The existing triggers release stock and promo use and queue a refund for paid online orders; the
+  customer is told why (in Urdu for Urdu readers, reason included) and the restaurant gets "Order missed".
+  Scheduled orders count from when the kitchen should start
+- ✅ Restaurant app: "Auto-cancels in 6 min" on each unanswered order (`answerDeadline` in `@oyoo/domain`, same rule
+  as the database, parity test). Customer app: "If the restaurant does not accept within 10 minutes, we cancel the
+  order for you and you are not charged" while waiting; the cancellation reason is shown in the app language
+- ✅ Admin: "Orders needing action now" on the overview (restaurant has not answered, no rider 10 minutes after
+  accepting, more than 10 minutes late), linking to each order; answer time editable in Settings
+- ✅ Tests: 8 database tests (quiet first 3 minutes, one reminder, cancel with reason and notifications, setting,
+  scheduled orders, Urdu, SQL/TypeScript parity, attention list and admin-only), 3 domain tests. Migration 028
+  applied to the hosted dev project
+
 ## Blocked / needs credentials
 
 | Item                    | Needed                                                                                   | Impact                                              |

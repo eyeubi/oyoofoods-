@@ -12,6 +12,19 @@ const RANGES = {
 } as const;
 type Range = keyof typeof RANGES;
 
+interface Attention {
+  id: string;
+  order_number: string;
+  store_name: string;
+  kind: 'waiting_restaurant' | 'no_rider' | 'late';
+  since: string;
+}
+const ATTENTION: Record<Attention['kind'], { label: string; tone: string }> = {
+  waiting_restaurant: { label: 'Restaurant has not answered', tone: 'badge-warn' },
+  no_rider: { label: 'No rider yet', tone: 'badge-bad' },
+  late: { label: 'Running late', tone: 'badge-bad' },
+};
+
 interface Metrics {
   currency: string;
   orders: number;
@@ -69,6 +82,10 @@ export default async function DashboardPage({
     );
   }
   const m = data as Metrics;
+  // Individual orders that need someone now (cancelled automatically if a restaurant never answers).
+  const { data: attentionData } = await supabase.rpc('admin_attention_orders');
+  const attention = (attentionData ?? []) as Attention[];
+  const now = Date.now();
   const c = m.currency;
   const aov = m.delivered ? Math.round(m.gov / m.delivered) : 0;
   const completion = m.orders ? Math.round((m.delivered / m.orders) * 100) : 0;
@@ -132,6 +149,42 @@ export default async function DashboardPage({
           </Link>
         ))}
       </section>
+
+      {attention.length ? (
+        <section className="card" aria-label="Orders needing action">
+          <h2>Orders needing action now</h2>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Restaurant</th>
+                  <th>Problem</th>
+                  <th className="num">For</th>
+                </tr>
+              </thead>
+              <tbody>
+                {attention.map((a) => (
+                  <tr key={`${a.kind}-${a.id}`}>
+                    <td>
+                      <Link href={`/dashboard/orders/${a.id}`}>{a.order_number}</Link>
+                    </td>
+                    <td>{a.store_name}</td>
+                    <td>
+                      <span className={`badge ${ATTENTION[a.kind].tone}`}>
+                        {ATTENTION[a.kind].label}
+                      </span>
+                    </td>
+                    <td className="num">
+                      {Math.max(0, Math.round((now - new Date(a.since).getTime()) / 60_000))} min
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
 
       <section className="stats" aria-label="Key figures">
         <Stat

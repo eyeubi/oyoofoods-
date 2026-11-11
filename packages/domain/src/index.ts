@@ -6,3 +6,4 @@ export * from './menuSelection';
 export * from './moneyInput';
 export * from './schedule';
 export * from './eta';
+export * from './answer';

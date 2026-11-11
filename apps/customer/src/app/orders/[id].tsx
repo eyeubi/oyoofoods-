@@ -15,6 +15,8 @@ import {
   LoadingState,
   OrderStatusBadge,
   SavedCopyNotice,
+  localizeMessage,
+  useI18n,
   useAuth,
   useOnReconnect,
   useT,
@@ -24,6 +26,7 @@ import { RateOrder } from '@/components/RateOrder';
 import { RiderTracker } from '@/components/RiderTracker';
 import { PAYMENT_MESSAGES, payOnline, type PaymentOutcome } from '@/lib/payments';
 import { cacheKeys, dropCache, readCache, writeCache } from '@/state/cache';
+import { useAppState } from '@/state/app';
 import { useCart } from '@/state/cart';
 
 /** Happy-path steps shown as a progress timeline. */
@@ -46,6 +49,8 @@ export default function OrderScreen() {
   const { client, session } = useAuth();
   const userId = session?.user.id ?? null;
   const t = useT();
+  const { language } = useI18n();
+  const { settings } = useAppState();
   const cart = useCart();
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -240,7 +245,9 @@ export default function OrderScreen() {
           <AppText variant="h2">{order.store?.name ?? t('orders.restaurant')}</AppText>
           <OrderStatusBadge status={order.status} />
           {order.cancellation_reason && failed ? (
-            <AppText muted>{t('order.reason', { reason: order.cancellation_reason })}</AppText>
+            <AppText muted>
+              {t('order.reason', { reason: localizeMessage(order.cancellation_reason, language) })}
+            </AppText>
           ) : null}
           {arrival && !isTerminalStatus(order.status) && order.status !== 'pending_payment' ? (
             <AppText muted={!arrival.late} testID="order-arrival">
@@ -249,6 +256,11 @@ export default function OrderScreen() {
                 : t('order.arrivingAt', {
                     time: arrival.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
                   })}
+            </AppText>
+          ) : null}
+          {order.status === 'placed' && !order.scheduled_for ? (
+            <AppText variant="small" muted testID="order-answer-promise">
+              {t('order.answerPromise', { minutes: settings?.merchant_accept_minutes ?? 10 })}
             </AppText>
           ) : null}
         </Card>

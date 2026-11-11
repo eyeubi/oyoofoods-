@@ -18,6 +18,7 @@ const EXACT: Record<string, string> = {
   'Choose an end time in the future': 'ختم ہونے کا وقت آگے کا منتخب کریں۔',
   'Oyoo Foods has turned off deals for this restaurant. Please contact support':
     'Oyoo Foods نے اس ریسٹورنٹ کی ڈیلز بند کر دی ہیں۔ براہ کرم سپورٹ سے رابطہ کریں۔',
+  'The restaurant did not respond in time': 'ریسٹورنٹ نے وقت پر جواب نہیں دیا۔',
   'A tip must be whole rupees, up to Rs 1,000':
     'ٹپ پورے روپوں میں اور زیادہ سے زیادہ 1,000 روپے ہو سکتی ہے۔',
   'Too many attempts. Please wait a moment and try again':

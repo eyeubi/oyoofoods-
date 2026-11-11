@@ -19,6 +19,7 @@ import {
   useOnReconnect,
   useT,
 } from '@oyoo/ui';
+import { AnswerCountdown } from '@/components/AnswerCountdown';
 import { useCurrentStore } from '@/state/merchant';
 
 const TABS: Array<{ key: string; label: string; statuses: OrderStatus[] }> = [
@@ -37,7 +38,7 @@ const TABS: Array<{ key: string; label: string; statuses: OrderStatus[] }> = [
 
 export default function OrdersTab() {
   const { client } = useAuth();
-  const { store } = useCurrentStore();
+  const { store, acceptMinutes } = useCurrentStore();
   const t = useT();
   const [tab, setTab] = useState('new');
   const [orders, setOrders] = useState<StoreOrderSummary[] | null>(null);
@@ -197,6 +198,14 @@ export default function OrdersTab() {
                 ) : null}
                 <View style={{ flexDirection: 'row', gap: theme.spacing.xs, flexWrap: 'wrap' }}>
                   <OrderStatusBadge status={item.status} />
+                  {item.status === 'placed' && item.placed_at ? (
+                    <AnswerCountdown
+                      placedAt={item.placed_at}
+                      scheduledFor={item.scheduled_for}
+                      prepMinutes={store.prep_time_minutes}
+                      limitMinutes={acceptMinutes}
+                    />
+                  ) : null}
                   {item.kitchen_late_notified_at &&
                   (item.status === 'accepted' || item.status === 'preparing') ? (
                     <Badge label={t('orders.late')} tone="error" />
