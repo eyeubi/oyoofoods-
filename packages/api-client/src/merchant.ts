@@ -30,7 +30,10 @@ export interface MerchantStore {
   approval_note: string | null;
   is_open: boolean;
   temporarily_closed_until: string | null;
+  /** Includes busy-mode minutes while busy mode is on. */
   prep_time_minutes: number;
+  busy_extra_minutes: number;
+  busy_until: string | null;
   min_order_amount: MinorUnits;
   service_area_id: string | null;
   rating_avg: number;
@@ -39,7 +42,7 @@ export interface MerchantStore {
 }
 
 const STORE_COLUMNS =
-  'id, name, description, phone, email, address_line, city, latitude, longitude, timezone, logo_url, cover_url, status, approval_note, is_open, temporarily_closed_until, prep_time_minutes, min_order_amount, service_area_id, rating_avg, rating_count';
+  'id, name, description, phone, email, address_line, city, latitude, longitude, timezone, logo_url, cover_url, status, approval_note, is_open, temporarily_closed_until, prep_time_minutes, busy_extra_minutes, busy_until, min_order_amount, service_area_id, rating_avg, rating_count';
 
 export async function listMyStores(
   client: OyooClient,
@@ -647,4 +650,32 @@ export async function acceptInvitation(
   });
   if (error) return { ok: false, error: toErrorMessage(error) };
   return { ok: true, data: data as string };
+}
+
+/**
+ * Kitchen busy mode: adds 10, 20 or 30 minutes to the preparation time for 30, 60 or 120 minutes
+ * (0 ends it). Any team member may do this.
+ */
+export async function setStoreBusy(
+  client: OyooClient,
+  storeId: string,
+  extraMinutes: 0 | 10 | 20 | 30 | number,
+  forMinutes = 60,
+): Promise<
+  Result<{ prep_time_minutes: number; busy_extra_minutes: number; busy_until: string | null }>
+> {
+  const { data, error } = await client.rpc('merchant_set_busy', {
+    p_store_id: storeId,
+    p_extra_minutes: extraMinutes,
+    p_for_minutes: forMinutes,
+  });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return {
+    ok: true,
+    data: data as {
+      prep_time_minutes: number;
+      busy_extra_minutes: number;
+      busy_until: string | null;
+    },
+  };
 }

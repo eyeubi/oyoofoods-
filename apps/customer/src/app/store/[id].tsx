@@ -114,6 +114,9 @@ export default function StoreScreen() {
               <DealBanner deal={deals.get(store.id)!} currency={currency} />
             ) : null}
             {!store.is_open ? <Alert tone="warning" message={t('storePage.closedBody')} /> : null}
+            {store.is_open && store.busy_extra_minutes > 0 ? (
+              <Alert tone="info" message={t('storePage.busy')} />
+            ) : null}
             {store.hours.length ? (
               <AppText variant="small" muted>
                 {t('storePage.hours', {

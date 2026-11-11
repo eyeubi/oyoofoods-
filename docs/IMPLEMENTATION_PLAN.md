@@ -438,6 +438,17 @@ Features found missing after Phase 7 that need no outside accounts.
 - ✅ Tests: 4 database tests (audiences and app types, Urdu text, suspended skipped, recipient count, input checks,
   admin only, hourly limit). Migration 030 applied to the hosted dev project
 
+### Phase 22 — Kitchen busy mode ✅ (2026-11-11)
+
+- ✅ During a rush any team member taps "+10", "+20" or "+30" above the orders in the restaurant app to add that
+  many minutes to the preparation time for an hour (the database also accepts 30 or 120 minutes; migration 031).
+  The minutes are added to `prep_time_minutes` itself, so the restaurant list, checkout estimate, delivery
+  estimate, scheduled reminders and the answer clock all follow; it ends by itself (pg_cron every minute) or with
+  "End now", restoring the normal time exactly. The normal time cannot be edited while busy
+- ✅ Customers see "The kitchen is very busy right now…" on the menu; English and Urdu
+- ✅ Tests: 5 database tests (team members only, allowed values, no stacking, visible to customers, edit guard and
+  no direct writes, early and automatic end). Migration 031 applied to the hosted dev project
+
 ## Blocked / needs credentials
 
 | Item                    | Needed                                                                                   | Impact                                              |

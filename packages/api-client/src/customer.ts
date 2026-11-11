@@ -158,6 +158,8 @@ export interface StoreDetail {
   rating_avg: number;
   rating_count: number;
   prep_time_minutes: number;
+  /** Extra minutes while the kitchen is in busy mode (already part of prep_time_minutes). */
+  busy_extra_minutes: number;
   min_order_amount: MinorUnits;
   is_open: boolean;
   hours: Array<{ day_of_week: number; opens_at: string; closes_at: string }>;
@@ -174,7 +176,7 @@ export async function getStoreMenu(
     client
       .from('stores')
       .select(
-        'id, name, description, logo_url, cover_url, address_line, city, phone, rating_avg, rating_count, prep_time_minutes, min_order_amount, store_hours(day_of_week, opens_at, closes_at)',
+        'id, name, description, logo_url, cover_url, address_line, city, phone, rating_avg, rating_count, prep_time_minutes, busy_extra_minutes, min_order_amount, store_hours(day_of_week, opens_at, closes_at)',
       )
       .eq('id', storeId)
       .maybeSingle(),
@@ -257,6 +259,7 @@ export async function getStoreMenu(
       rating_avg: Number(s.rating_avg),
       rating_count: Number(s.rating_count),
       prep_time_minutes: Number(s.prep_time_minutes),
+      busy_extra_minutes: Number(s.busy_extra_minutes ?? 0),
       min_order_amount: Number(s.min_order_amount),
       is_open: Boolean(openRes.data),
       hours: (s.store_hours as StoreDetail['hours']) ?? [],

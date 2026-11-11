@@ -20,6 +20,7 @@ import {
   useT,
 } from '@oyoo/ui';
 import { AnswerCountdown } from '@/components/AnswerCountdown';
+import { BusyBar } from '@/components/BusyBar';
 import { useCurrentStore } from '@/state/merchant';
 
 const TABS: Array<{ key: string; label: string; statuses: OrderStatus[] }> = [
@@ -114,7 +115,9 @@ export default function OrdersTab() {
           />
         ) : !store.is_open ? (
           <Alert tone="info" message={t('orders.storeClosed')} />
-        ) : null}
+        ) : (
+          <BusyBar />
+        )}
         <Row>
           {TABS.map((tab_) => (
             <Chip

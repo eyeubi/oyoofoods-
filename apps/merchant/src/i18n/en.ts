@@ -25,6 +25,9 @@ export const EN = {
   'nav.categories': 'Menu categories',
   'nav.hours': 'Opening hours',
   'nav.deal': 'Restaurant deal',
+  'busy.prompt': 'Rush? Add prep time for 1 hour (min):',
+  'busy.on': 'Busy: +{minutes} min until {time}',
+  'busy.end': 'End now',
   'deal.intro':
     'Give customers money off their food. Your deal shows on the home screen and your menu, and is taken off automatically at checkout. Your restaurant pays for the discount; commission is charged on the discounted amount.',
   'deal.status': 'Status',

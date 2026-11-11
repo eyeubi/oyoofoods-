@@ -323,6 +323,8 @@ export const EN = {
   'storePage.menuEmpty': 'This menu is empty for now.',
   'storePage.from': 'from {price}',
   'storePage.soldOut': 'Sold out',
+  'storePage.busy':
+    'The kitchen is very busy right now, so orders take a little longer than usual.',
   'storePage.backAt': 'Sold out · back {time}',
 
   'banner.useCode': 'Use code {code} at checkout.',
