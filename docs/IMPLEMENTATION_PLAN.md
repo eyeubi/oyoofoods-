@@ -108,8 +108,9 @@ Last updated: 2026-10-30 (end of Phase 3)
   approved; customer placed OY100002 (3380); merchant accepted (15 min) → preparing → ready; "delivered" refused;
   customer received three notifications; order then cancelled by admin as cleanup
 - ⬜ On-device walkthrough with Expo Go
-- ⬜ Push alerts for new orders (Phase 6; in-app + Realtime + vibration today)
-- ⬜ Merchant staff invitations (owners adding managers/staff) — admin-only for now
+- ✅ Push alerts for new orders: each new order notifies the restaurant team and is queued for push (Phase 6);
+  real pushes on phones still need the Expo/FCM/APNs credentials listed under Phase 6
+- ✅ Merchant staff invitations (owners adding managers/staff) — done in migration 018 (Team screen)
 
 ### Phase 4 — Rider workflow ✅ (backend + app; on-device check pending)
 
@@ -138,9 +139,10 @@ Last updated: 2026-10-30 (end of Phase 3)
   near Oyoo Test Kitchen; OY100003 offered only after the merchant accepted, accepted, pickup refused until
   ready, picked up, on the way, wrong code rejected, correct code delivered; ledger cash −1868 / merchant 1275 /
   rider 250 / platform 343 (sum 0). OY100004–5 were delivered the same way while capturing screenshots
-- ⬜ Background location while delivering (needs `expo-task-manager` + "always" permission review)
-- ⬜ Rider cash deposits and payouts (admin finance, Phase 5); pay for failed deliveries is an admin decision
-- ⬜ Customer-side rider tracking map (rider location is already readable by the customer via RLS)
+- ✅ Background location while delivering — done in Phase 10 (see below); needs a development/store build
+- ✅ Rider cash deposits and payouts (admin finance, Phase 5); pay for failed deliveries is an admin decision
+- 🟡 Customer-side rider tracking: the rider card shows distance and "about N min away" (Phase 15); a map view
+  needs a restricted Google Maps key (Phase 6)
 - ⬜ On-device walkthrough with Expo Go
 
 ### Phase 5 — Admin dashboard ✅
@@ -167,8 +169,9 @@ Last updated: 2026-10-30 (end of Phase 3)
 - ✅ Audit log viewer with action filter and pagination
 - ✅ Tests: 7 new database tests (metrics, deposits, payouts, status rules, area reassignment, support,
   moderation). Migration 013 applied to the hosted dev project; security advisor clean
-- ⬜ Refunds (with the payment provider, Phase 6); in-app help forms that create tickets (Phase 7)
-- ⬜ Admin E2E tests with Playwright (Phase 7)
+- ✅ Refunds (admin request and completion, Phase 6; sending them through Safepay needs the sandbox keys); in-app
+  help forms that create tickets (Phase 7)
+- ✅ Admin E2E tests with Playwright (Phase 7)
 
 ### Phase 6 — Integrations 🟡 (built and tested; provider accounts pending)
 
@@ -230,8 +233,8 @@ Features found missing after Phase 7 that need no outside accounts.
   access to password-only sessions (`private.is_admin()` checks `aal2`). TOTP verified live on the hosted project
 - ✅ Tests: 5 database tests (reviews, team, MFA enforcement); admin E2E now 19 tests and signs in once (Supabase rate-
   limits repeated sign-ins)
-- ⬜ Help & support in the rider and merchant apps (customers have it)
-- ⬜ Rider background location during deliveries (needs a development build and store review)
+- ✅ Help & support in the rider and merchant apps (support list, new request and conversation screens)
+- ✅ Rider background location during deliveries (done in Phase 10; needs a development build and store review)
 
 ### Phase 9 — Store compliance and support everywhere ✅ (2026-10-30)
 
