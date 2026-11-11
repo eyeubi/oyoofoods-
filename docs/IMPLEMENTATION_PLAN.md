@@ -428,6 +428,16 @@ Features found missing after Phase 7 that need no outside accounts.
   outsiders and customers refused, staff still cannot edit the dish; visible to customers; return job; keep off and
   switching on early). Migration 029 applied to the hosted dev project
 
+### Phase 21 — Announcements ✅ (2026-11-11)
+
+- ✅ Admins send a short announcement (title up to 80 characters, message up to 300) to all customers, all riders,
+  all restaurant teams or everyone, from the new Announcements page (migration 030, `admin_send_announcement`).
+  It appears in each app's notification list with a megaphone icon and is pushed like any notification
+- ✅ An optional Urdu title and message go to people who use the app in Urdu; suspended and deleted accounts are
+  skipped; at most 5 announcements an hour per admin; every send is recorded with its recipient count and audited
+- ✅ Tests: 4 database tests (audiences and app types, Urdu text, suspended skipped, recipient count, input checks,
+  admin only, hourly limit). Migration 030 applied to the hosted dev project
+
 ## Blocked / needs credentials
 
 | Item                    | Needed                                                                                   | Impact                                              |

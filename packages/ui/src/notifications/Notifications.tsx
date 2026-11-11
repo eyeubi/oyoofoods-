@@ -20,6 +20,9 @@ const FILTERS: Record<NotificationApp, { include?: string[]; exclude?: string[] 
 };
 
 const ICONS: Array<[prefix: string, icon: React.ComponentProps<typeof Ionicons>['name']]> = [
+  ['announcement', 'megaphone-outline'],
+  ['rider.announcement', 'megaphone-outline'],
+  ['store.announcement', 'megaphone-outline'],
   ['order.refund', 'cash-outline'],
   ['order.review', 'star-outline'],
   ['order.', 'receipt-outline'],

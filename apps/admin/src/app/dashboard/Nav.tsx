@@ -13,6 +13,7 @@ const LINKS = [
   { href: '/dashboard/reports', label: 'Reports' },
   { href: '/dashboard/promos', label: 'Promotions' },
   { href: '/dashboard/banners', label: 'Home banners' },
+  { href: '/dashboard/announcements', label: 'Announcements' },
   { href: '/dashboard/areas', label: 'Delivery areas' },
   { href: '/dashboard/support', label: 'Support' },
   { href: '/dashboard/settings', label: 'Settings' },
