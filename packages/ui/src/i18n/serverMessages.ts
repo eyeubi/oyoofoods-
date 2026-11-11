@@ -12,6 +12,12 @@ const EXACT: Record<string, string> = {
   'Network error. Check your connection and try again':
     'نیٹ ورک کا مسئلہ۔ اپنا انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔',
   'The connection is too slow. Please try again': 'انٹرنیٹ بہت سست ہے۔ دوبارہ کوشش کریں۔',
+  'Only the owner or a manager can change deals': 'ڈیل صرف مالک یا مینیجر بدل سکتا ہے۔',
+  'A deal must be 5 to 50 percent off, in whole percent':
+    'ڈیل میں 5 سے 50 فیصد تک پورے فیصد کی رعایت ہو سکتی ہے۔',
+  'Choose an end time in the future': 'ختم ہونے کا وقت آگے کا منتخب کریں۔',
+  'Oyoo Foods has turned off deals for this restaurant. Please contact support':
+    'Oyoo Foods نے اس ریسٹورنٹ کی ڈیلز بند کر دی ہیں۔ براہ کرم سپورٹ سے رابطہ کریں۔',
   'A tip must be whole rupees, up to Rs 1,000':
     'ٹپ پورے روپوں میں اور زیادہ سے زیادہ 1,000 روپے ہو سکتی ہے۔',
   'Too many attempts. Please wait a moment and try again':

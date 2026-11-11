@@ -67,6 +67,19 @@ export const UR: Record<CustomerKey, string> = {
   'home.useLocation': 'میری موجودہ لوکیشن استعمال کریں',
   'home.addAddress': 'ڈیلیوری کا پتہ شامل کریں',
   'home.favourites': 'آپ کے پسندیدہ',
+  'deal.title': 'آپ کے آرڈر پر \u2066{percent}%\u2069 رعایت',
+  'deal.minOrder': '{amount} سے زیادہ کے آرڈر پر',
+  'deal.upTo': 'زیادہ سے زیادہ {amount} رعایت',
+  'deal.until': '{time} تک',
+  'deal.automatic': 'چیک آؤٹ پر خود بخود کم ہو جائے گی',
+  'deal.applied': 'ریسٹورنٹ کی ڈیل (\u2066{percent}%\u2069 رعایت)',
+  'deal.addMore': '\u2066{percent}%\u2069 رعایت کے لیے {amount} کا مزید سامان شامل کریں۔',
+  'deal.promoReplaced':
+    'ریسٹورنٹ کی ڈیل میں زیادہ بچت ہے، اس لیے آپ کا پرومو کوڈ استعمال نہیں ہوا۔',
+  'deal.promoBetter':
+    'آپ کے پرومو کوڈ میں ریسٹورنٹ کی ڈیل سے زیادہ بچت ہے، اس لیے وہی استعمال ہوا۔',
+  'home.deals': 'آج کی ڈیلز',
+  'home.dealsSub': 'ان ریسٹورنٹس پر رعایت',
   'home.topRated': 'بہترین ریٹنگ',
   'home.nearYou': 'آپ کے قریب ریسٹورنٹس',
   'home.all': 'تمام ریسٹورنٹس',
@@ -226,6 +239,7 @@ export const UR: Record<CustomerKey, string> = {
   'price.deliveryFee': 'ڈیلیوری فیس',
   'price.serviceFee': 'سروس فیس',
   'price.tip': 'رائیڈر کی ٹپ',
+  'price.dealDiscount': 'ریسٹورنٹ کی ڈیل',
   'price.tax': 'ٹیکس',
   'price.total': 'کل',
 

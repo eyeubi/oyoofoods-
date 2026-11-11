@@ -344,6 +344,7 @@ export default function OrderScreen() {
           ))}
           <PriceBreakdown
             currency={order.currency}
+            discountLabel={order.deal_discount > 0 ? t('price.dealDiscount') : undefined}
             value={{
               subtotal: order.subtotal,
               discount: order.discount_total,

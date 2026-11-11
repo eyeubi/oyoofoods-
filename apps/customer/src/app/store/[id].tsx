@@ -8,8 +8,10 @@ import { formatMoney } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
 import { Alert, AppText, Badge, ErrorState, LoadingState, useAuth, useT } from '@oyoo/ui';
 import { CartBar } from '@/components/CartBar';
+import { DealBanner } from '@/components/DealBanner';
 import { StoreReviews } from '@/components/StoreReviews';
 import { useAppState } from '@/state/app';
+import { useLiveDeals } from '@/state/deals';
 import { useFavorites } from '@/state/favorites';
 import { menuCache } from '@/state/menuCache';
 
@@ -18,6 +20,7 @@ export default function StoreScreen() {
   const { client, status } = useAuth();
   const t = useT();
   const { currency } = useAppState();
+  const deals = useLiveDeals();
   const { isFavorite, toggle } = useFavorites();
   const [store, setStore] = useState<StoreDetail | null>(menuCache.get(id) ?? null);
   const [error, setError] = useState<string | null>(null);
@@ -106,6 +109,9 @@ export default function StoreScreen() {
                   amount: formatMoney(store.min_order_amount, currency),
                 })}
               </AppText>
+            ) : null}
+            {deals.get(store.id) ? (
+              <DealBanner deal={deals.get(store.id)!} currency={currency} />
             ) : null}
             {!store.is_open ? <Alert tone="warning" message={t('storePage.closedBody')} /> : null}
             {store.hours.length ? (

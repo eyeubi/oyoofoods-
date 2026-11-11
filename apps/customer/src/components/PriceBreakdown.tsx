@@ -14,12 +14,21 @@ export interface Breakdown {
   total: number;
 }
 
-export function PriceBreakdown({ value, currency }: { value: Breakdown; currency: string }) {
+export function PriceBreakdown({
+  value,
+  currency,
+  discountLabel,
+}: {
+  value: Breakdown;
+  currency: string;
+  /** Names the discount, e.g. "Restaurant deal (20% off)". */
+  discountLabel?: string;
+}) {
   const t = useT();
   const rows: Array<[string, number]> = [
     [t('price.subtotal'), value.subtotal],
     ...(value.discount
-      ? ([[t('price.discount'), -value.discount]] as Array<[string, number]>)
+      ? ([[discountLabel ?? t('price.discount'), -value.discount]] as Array<[string, number]>)
       : []),
     [t('price.deliveryFee'), value.deliveryFee],
     [t('price.serviceFee'), value.serviceFee],

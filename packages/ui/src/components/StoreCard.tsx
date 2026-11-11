@@ -14,12 +14,15 @@ export function StoreCard({
   currency,
   onPress,
   compact = false,
+  dealPercent = null,
 }: {
   store: StoreSummary;
   currency: string;
   onPress: () => void;
   /** Smaller photo and one line of text, for carousels. */
   compact?: boolean;
+  /** The restaurant's live deal, in whole percent off. */
+  dealPercent?: number | null;
 }) {
   const t = useT();
   const rated = store.rating_count > 0;
@@ -41,6 +44,7 @@ export function StoreCard({
   const label = [
     store.name,
     store.is_open ? null : t('store.closedNow'),
+    dealPercent ? t('store.deal', { percent: dealPercent }) : null,
     rated ? `★ ${store.rating_avg.toFixed(1)} (${store.rating_count})` : t('store.new'),
     eta,
     freeDelivery ? t('store.freeDelivery') : fee,
@@ -85,16 +89,24 @@ export function StoreCard({
         )}
 
         <View style={styles.topTags}>
-          {freeDelivery ? (
-            <View style={[styles.pill, { backgroundColor: funPalette.fresh }]}>
-              <Ionicons name="bicycle" size={12} color={theme.colors.onPrimary} />
-              <AppText variant="small" color={theme.colors.onPrimary}>
-                {t('store.freeDelivery')}
-              </AppText>
-            </View>
-          ) : (
-            <View />
-          )}
+          <View style={styles.leftTags}>
+            {dealPercent ? (
+              <View style={[styles.pill, styles.dealPill]} testID="store-deal">
+                <Ionicons name="pricetag" size={12} color={theme.colors.onPrimary} />
+                <AppText variant="small" color={theme.colors.onPrimary}>
+                  {t('store.deal', { percent: dealPercent })}
+                </AppText>
+              </View>
+            ) : null}
+            {freeDelivery ? (
+              <View style={[styles.pill, { backgroundColor: funPalette.fresh }]}>
+                <Ionicons name="bicycle" size={12} color={theme.colors.onPrimary} />
+                <AppText variant="small" color={theme.colors.onPrimary}>
+                  {t('store.freeDelivery')}
+                </AppText>
+              </View>
+            ) : null}
+          </View>
           <View style={[styles.pill, styles.ratingPill]}>
             <Ionicons name="star" size={12} color={funPalette.star} />
             <AppText variant="small" color={theme.colors.text}>
@@ -188,6 +200,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: 3,
   },
+  leftTags: { alignItems: 'flex-start', gap: theme.spacing.xs },
+  dealPill: { backgroundColor: '#7C3AED' },
   ratingPill: { backgroundColor: theme.colors.surface },
   etaPill: {
     position: 'absolute',

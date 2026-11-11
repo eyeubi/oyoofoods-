@@ -23,6 +23,7 @@ import {
 } from '@oyoo/ui';
 import { CartBar } from '@/components/CartBar';
 import { useAppState } from '@/state/app';
+import { dealPercent, useLiveDeals } from '@/state/deals';
 import { placeLabel } from '@/i18n/helpers';
 
 const SORTS: Array<{ value: StoreSort; needsLocation?: boolean }> = [
@@ -35,6 +36,7 @@ const SORTS: Array<{ value: StoreSort; needsLocation?: boolean }> = [
 export default function Search() {
   const params = useLocalSearchParams<{ category?: string; sort?: StoreSort; open?: string }>();
   const { client } = useAuth();
+  const deals = useLiveDeals();
   const { deliveryPoint, currency } = useAppState();
   const t = useT();
   const [query, setQuery] = useState('');
@@ -170,6 +172,7 @@ export default function Search() {
             <StoreCard
               store={item}
               currency={currency}
+              dealPercent={dealPercent(deals.get(item.id))}
               onPress={() => router.push({ pathname: '/store/[id]', params: { id: item.id } })}
             />
           )}

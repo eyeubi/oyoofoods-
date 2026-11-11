@@ -13,6 +13,7 @@ export const UI_EN = {
 
   'store.new': 'New',
   'store.freeDelivery': 'Free delivery',
+  'store.deal': '{percent}% off',
   'store.closedNow': 'Closed now',
   'store.eta': '{from}–{to} min',
   'store.deliveryFee': '{fee} delivery',

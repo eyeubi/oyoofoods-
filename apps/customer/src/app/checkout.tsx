@@ -98,6 +98,22 @@ export default function Checkout() {
   }
 
   const promoError = quote?.errors.find((e) => e.code.startsWith('promo'));
+  // What the restaurant deal did to this quote, when it did not simply apply.
+  const deal = quote?.deal;
+  const dealNotice = !deal
+    ? null
+    : deal.applied
+      ? deal.promo_replaced
+        ? t('deal.promoReplaced')
+        : null
+      : quote!.subtotal < deal.min_subtotal
+        ? t('deal.addMore', {
+            amount: formatMoney(deal.min_subtotal - quote!.subtotal, quote!.currency),
+            percent: Math.round(deal.percent_bps / 100),
+          })
+        : promo
+          ? t('deal.promoBetter')
+          : null;
   const otherErrors = quote?.errors.filter((e) => !e.code.startsWith('promo')) ?? [];
 
   async function submit() {
@@ -222,7 +238,7 @@ export default function Checkout() {
               }}
             />
           </View>
-          {promo && quote && !promoError && quote.discount > 0 ? (
+          {promo && quote && !promoError && quote.discount > 0 && !quote.deal?.applied ? (
             <Alert
               tone="success"
               message={t('checkout.promoApplied', {
@@ -282,6 +298,11 @@ export default function Checkout() {
               ))}
               <PriceBreakdown
                 currency={quote.currency}
+                discountLabel={
+                  quote.deal?.applied
+                    ? t('deal.applied', { percent: Math.round(quote.deal.percent_bps / 100) })
+                    : undefined
+                }
                 value={{
                   subtotal: quote.subtotal,
                   discount: quote.discount,
@@ -309,6 +330,7 @@ export default function Checkout() {
             </>
           ) : null}
         </Card>
+        {dealNotice ? <Alert tone="info" message={dealNotice} /> : null}
         {placeError ? <Alert message={placeError} /> : null}
         {isConnectionError(placeError) ? (
           <Alert tone="info" message={t('checkout.safeRetry')} />

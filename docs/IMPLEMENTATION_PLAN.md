@@ -378,6 +378,24 @@ Features found missing after Phase 7 that need no outside accounts.
   payout split, no rider and Urdu). Migration 026 applied to the hosted dev project
 - Not included: tipping after delivery (needs a separate online payment) and changing a tip after ordering
 
+### Phase 18 — Restaurant deals ✅ (2026-11-11)
+
+- ✅ Owners and managers run one automatic deal per restaurant from the restaurant app ("Restaurant deal"):
+  5–50 % off the food, optional minimum order and maximum discount, for 1/3/7/30 days or until switched off
+  (migration 027, `store_deals`, `merchant_save_deal`). Staff can see it but not change it
+- ✅ The restaurant pays for the deal: commission is charged on the discounted food, as for restaurant-funded promo
+  codes. A deal and a promo code never stack; the bigger discount applies and an unused promo code is not counted
+  as redeemed, so platform-funded promo reimbursement is unchanged. Orders record `deal_discount`
+- ✅ Customer app: "20% off" tag on restaurant cards (home, carousels, search), a "Deals today" row on the home
+  screen, a deal banner on the menu with its conditions, "Restaurant deal (20% off)" on the bill, "Add Rs 200 more
+  to get 20% off", and a note when the deal or the promo code was the bigger saving. English and Urdu
+- ✅ Admin: "Restaurant deals" on the Promotions page with Turn off (reason sent to the owner and managers, in Urdu
+  for Urdu readers; the restaurant cannot switch it back on) and Allow deals
+- ✅ Tests: 10 database tests (permissions, limits, public visibility, tax and total, minimum and cap, deal vs promo,
+  order record without promo redemption, settlement, admin block and notifications). Migration 027 applied to the
+  hosted dev project
+- Not included: deals on single dishes, "buy one get one", and deals limited to certain hours
+
 ## Blocked / needs credentials
 
 | Item                    | Needed                                                                                   | Impact                                              |

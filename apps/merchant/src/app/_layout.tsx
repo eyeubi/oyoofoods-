@@ -105,6 +105,7 @@ function RootNavigator() {
         />
         <Stack.Screen name="menu/categories" options={{ title: t('nav.categories') }} />
         <Stack.Screen name="store/hours" options={{ title: t('nav.hours') }} />
+        <Stack.Screen name="store/deal" options={{ title: t('nav.deal') }} />
         <Stack.Screen name="store/documents" options={{ title: t('nav.documents') }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn} redirectTo="/sign-in">

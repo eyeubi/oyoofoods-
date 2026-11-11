@@ -25,6 +25,7 @@ import {
   useT,
 } from '@oyoo/ui';
 import { cacheKeys, readCache, writeCache } from '@/state/cache';
+import { dealPercent, useLiveDeals } from '@/state/deals';
 import { CartBar } from '@/components/CartBar';
 import { HomeBanners } from '@/components/HomeBanners';
 import { HomeHero } from '@/components/home/HomeHero';
@@ -89,6 +90,7 @@ export default function Home() {
   const [stores, setStores] = useState<StoreSummary[] | null>(null);
   const [topRated, setTopRated] = useState<StoreSummary[]>([]);
   const { ids: favoriteIds } = useFavorites();
+  const deals = useLiveDeals();
   // Favourites that deliver to the current location, from the list already loaded.
   const favorites = (stores ?? []).filter((s) => favoriteIds.has(s.id));
   const [error, setError] = useState<string | null>(null);
@@ -155,6 +157,14 @@ export default function Home() {
   useOnReconnect(() => void load());
 
   const rows = useMemo(() => withExtras(stores ?? [], categories), [stores, categories]);
+  // Open restaurants with a live deal, biggest first.
+  const dealStores = useMemo(
+    () =>
+      (stores ?? [])
+        .filter((s) => s.is_open && deals.has(s.id))
+        .sort((a, b) => deals.get(b.id)!.percent_bps - deals.get(a.id)!.percent_bps),
+    [stores, deals],
+  );
 
   async function onLocate() {
     setLocating(true);
@@ -259,12 +269,31 @@ export default function Home() {
               </View>
             ) : null}
 
+            {dealStores.length ? (
+              <View style={styles.section}>
+                <View style={styles.pad}>
+                  <SectionTitle
+                    icon="pricetag"
+                    tone={4}
+                    title={t('home.deals')}
+                    subtitle={t('home.dealsSub')}
+                  />
+                </View>
+                <RankedCarousel
+                  stores={dealStores}
+                  currency={currency}
+                  deals={deals}
+                  ranked={false}
+                />
+              </View>
+            ) : null}
+
             {favorites.length ? (
               <View style={styles.section}>
                 <View style={styles.pad}>
                   <SectionTitle icon="heart" tone={5} title={t('home.favourites')} />
                 </View>
-                <RankedCarousel stores={favorites} currency={currency} />
+                <RankedCarousel stores={favorites} currency={currency} deals={deals} />
               </View>
             ) : null}
 
@@ -278,7 +307,7 @@ export default function Home() {
                     subtitle={t('home.topRatedSub')}
                   />
                 </View>
-                <RankedCarousel stores={topRated} currency={currency} />
+                <RankedCarousel stores={topRated} currency={currency} deals={deals} />
               </View>
             ) : null}
 
@@ -309,6 +338,7 @@ export default function Home() {
               <StoreCard
                 store={item.store}
                 currency={currency}
+                dealPercent={dealPercent(deals.get(item.store.id))}
                 onPress={() => openStore(item.store.id)}
               />
             ) : item.kind === 'spotlight' ? (

@@ -3,9 +3,10 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import type { StoreCategory, StoreSort, StoreSummary } from '@oyoo/api-client';
+import type { StoreCategory, StoreDeal, StoreSort, StoreSummary } from '@oyoo/api-client';
 import { funPalette, theme } from '@oyoo/theme';
 import { AppText, StoreCard, useI18n, useT } from '@oyoo/ui';
+import { dealPercent } from '@/state/deals';
 import { Gradient, Mountains, PopIn } from './Decor';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -150,7 +151,18 @@ export function CategoryGrid({ categories }: { categories: StoreCategory[] }) {
 }
 
 /** "Top rated" as a carousel with a big rank number on each card. */
-export function RankedCarousel({ stores, currency }: { stores: StoreSummary[]; currency: string }) {
+/** A row of compact restaurant cards; ranked rows add a #1, #2… badge. */
+export function RankedCarousel({
+  stores,
+  currency,
+  deals,
+  ranked = true,
+}: {
+  stores: StoreSummary[];
+  currency: string;
+  deals?: Map<string, StoreDeal>;
+  ranked?: boolean;
+}) {
   return (
     <ScrollView
       horizontal
@@ -163,14 +175,17 @@ export function RankedCarousel({ stores, currency }: { stores: StoreSummary[]; c
             store={s}
             currency={currency}
             compact
+            dealPercent={dealPercent(deals?.get(s.id))}
             onPress={() => router.push({ pathname: '/store/[id]', params: { id: s.id } })}
           />
-          <View style={styles.rankBadge} pointerEvents="none">
-            <Gradient colors={funPalette.gradients[(i + 1) % funPalette.gradients.length]!} />
-            <AppText variant="bodyStrong" color={theme.colors.onPrimary}>
-              #{i + 1}
-            </AppText>
-          </View>
+          {ranked ? (
+            <View style={styles.rankBadge} pointerEvents="none">
+              <Gradient colors={funPalette.gradients[(i + 1) % funPalette.gradients.length]!} />
+              <AppText variant="bodyStrong" color={theme.colors.onPrimary}>
+                #{i + 1}
+              </AppText>
+            </View>
+          ) : null}
         </View>
       ))}
     </ScrollView>

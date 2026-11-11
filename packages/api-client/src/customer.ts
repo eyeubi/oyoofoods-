@@ -1,6 +1,7 @@
 import type { CustomerAddress, MinorUnits, OrderStatus, PaymentMethod } from '@oyoo/types';
 import { addressSchema, firstError, type AddressInput, type CartItemInput } from '@oyoo/validation';
 import { toErrorMessage, type OyooClient, type Result } from './core';
+import type { QuoteDeal } from './deals';
 
 // ---------------------------------------------------------------------------
 // Platform settings
@@ -372,6 +373,8 @@ export interface Quote {
   /** Tip for the rider, part of the total. */
   tip: MinorUnits;
   total: MinorUnits;
+  /** The restaurant's deal, when it has a live one (applied or not). */
+  deal?: QuoteDeal;
   distance_meters: number | null;
   estimated_minutes: number;
 }
@@ -512,6 +515,8 @@ export interface OrderDetail {
   service_fee: MinorUnits;
   tax_total: MinorUnits;
   tip_amount: MinorUnits;
+  /** Part of discount_total that came from the restaurant's deal. */
+  deal_discount: MinorUnits;
   total: MinorUnits;
   delivery_address_line: string;
   delivery_latitude: number;
@@ -560,7 +565,7 @@ export async function getOrder(client: OyooClient, orderId: string): Promise<Res
     .from('orders')
     .select(
       `id, order_number, scheduled_for, status, payment_method, payment_status, currency, subtotal, discount_total, delivery_fee,
-       service_fee, tax_total, tip_amount, total, delivery_address_line, delivery_latitude, delivery_longitude, delivery_city, delivery_instructions, cancellation_reason,
+       service_fee, tax_total, tip_amount, deal_discount, total, delivery_address_line, delivery_latitude, delivery_longitude, delivery_city, delivery_instructions, cancellation_reason,
        estimated_ready_at, estimated_delivery_at, placed_at, delivered_at, created_at,
        store:stores(id, name, phone, logo_url),
        order_items(id, product_id, variant_id, product_name, variant_name, unit_price, addons_unit_total, quantity, line_total, notes,
@@ -586,6 +591,7 @@ export async function getOrder(client: OyooClient, orderId: string): Promise<Res
       service_fee: money(o.service_fee),
       tax_total: money(o.tax_total),
       tip_amount: money(o.tip_amount),
+      deal_discount: money(o.deal_discount),
       total: money(o.total),
       items: ((o.order_items as Row[]) ?? []).map((i) => ({
         id: i.id as string,

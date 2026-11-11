@@ -14,6 +14,7 @@ export const UI_UR: Record<UiKey, string> = {
 
   'store.new': 'نیا',
   'store.freeDelivery': 'مفت ڈیلیوری',
+  'store.deal': '\u2066{percent}%\u2069 رعایت',
   'store.closedNow': 'ابھی بند ہے',
   // The number range is isolated left-to-right so it does not read backwards in Urdu.
   'store.eta': '\u2066{from}–{to}\u2069 منٹ',
