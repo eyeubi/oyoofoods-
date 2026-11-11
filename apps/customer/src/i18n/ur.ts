@@ -322,6 +322,7 @@ export const UR: Record<CustomerKey, string> = {
   'storePage.menuEmpty': 'یہ مینو ابھی خالی ہے۔',
   'storePage.from': '{price} سے',
   'storePage.soldOut': 'ختم ہو گیا',
+  'storePage.backAt': 'ختم · \u2066{time}\u2069 کو دوبارہ',
 
   'banner.useCode': 'چیک آؤٹ پر کوڈ {code} استعمال کریں۔',
   'banner.code': 'کوڈ {code}',

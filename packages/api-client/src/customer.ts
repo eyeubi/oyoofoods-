@@ -135,6 +135,8 @@ export interface MenuProduct {
   image_url: string | null;
   price: MinorUnits;
   is_available: boolean;
+  /** When a dish sold out "for today" comes back on sale by itself. */
+  available_again_at: string | null;
   stock_quantity: number | null;
   variants: MenuVariant[];
   addon_groups: MenuAddonGroup[];
@@ -186,7 +188,7 @@ export async function getStoreMenu(
     client
       .from('products')
       .select(
-        'id, category_id, name, description, image_url, price, is_available, stock_quantity, sort_order, product_variants(id, name, price, is_available, sort_order), product_addon_groups(id, name, min_select, max_select, sort_order, product_addons(id, name, price, is_available, sort_order))',
+        'id, category_id, name, description, image_url, price, is_available, available_again_at, stock_quantity, sort_order, product_variants(id, name, price, is_available, sort_order), product_addon_groups(id, name, min_select, max_select, sort_order, product_addons(id, name, price, is_available, sort_order))',
       )
       .eq('store_id', storeId)
       .eq('is_archived', false)
@@ -205,6 +207,7 @@ export async function getStoreMenu(
     image_url: (p.image_url as string | null) ?? null,
     price: Number(p.price),
     is_available: Boolean(p.is_available),
+    available_again_at: (p.available_again_at as string | null) ?? null,
     stock_quantity: p.stock_quantity === null ? null : Number(p.stock_quantity),
     variants: ((p.product_variants as Row[]) ?? []).sort(bySort).map((v) => ({
       id: v.id as string,

@@ -41,7 +41,7 @@ export default function MenuTab() {
     }, [load]),
   );
 
-  async function toggle(productId: string, available: boolean) {
+  async function toggle(productId: string, available: boolean, backNextOpening = true) {
     setNotice(null);
     setMenu((m) =>
       m
@@ -50,17 +50,40 @@ export default function MenuTab() {
             sections: m.sections.map((s) => ({
               ...s,
               products: s.products.map((p) =>
-                p.id === productId ? { ...p, is_available: available } : p,
+                p.id === productId
+                  ? { ...p, is_available: available, available_again_at: null }
+                  : p,
               ),
             })),
           }
         : m,
     );
-    const r = await setProductAvailability(client, productId, available);
+    const r = await setProductAvailability(client, productId, available, backNextOpening);
     if (!r.ok) {
       setNotice(r.error);
       await load();
+      return;
     }
+    const saved = r.data;
+    setMenu((m) =>
+      m
+        ? {
+            ...m,
+            sections: m.sections.map((s) => ({
+              ...s,
+              products: s.products.map((p) =>
+                p.id === productId
+                  ? {
+                      ...p,
+                      is_available: saved.is_available,
+                      available_again_at: saved.available_again_at,
+                    }
+                  : p,
+              ),
+            })),
+          }
+        : m,
+    );
   }
 
   if (error && !menu) return <ErrorState message={error} onRetry={load} />;
@@ -146,12 +169,32 @@ export default function MenuTab() {
           </Pressable>
           <View style={styles.toggle}>
             <AppText variant="small" muted>
-              {item.is_available ? t('menu.inStock') : t('menu.soldOut')}
+              {item.is_available
+                ? t('menu.inStock')
+                : item.available_again_at
+                  ? t('menu.backAt', {
+                      time: new Date(item.available_again_at).toLocaleString([], {
+                        weekday: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      }),
+                    })
+                  : t('menu.soldOut')}
             </AppText>
+            {!item.is_available ? (
+              <Pressable
+                onPress={() => void toggle(item.id, false, !item.available_again_at)}
+                accessibilityRole="button"
+                hitSlop={8}
+              >
+                <AppText variant="small" color={theme.colors.primaryPressed}>
+                  {item.available_again_at ? t('menu.keepOff') : t('menu.backTomorrow')}
+                </AppText>
+              </Pressable>
+            ) : null}
             <Switch
               value={item.is_available}
               onValueChange={(v) => toggle(item.id, v)}
-              disabled={!canEditMenu}
               trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
               thumbColor={theme.colors.surface}
               accessibilityLabel={t('menu.availableA11y', { name: item.name })}

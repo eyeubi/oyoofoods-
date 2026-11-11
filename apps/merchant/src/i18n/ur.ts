@@ -134,6 +134,9 @@ export const UR: Record<MerchantKey, string> = {
   'menu.stockCount': '{count} اسٹاک میں',
   'menu.inStock': 'دستیاب',
   'menu.soldOut': 'ختم',
+  'menu.backAt': '\u2066{time}\u2069 کو واپس',
+  'menu.keepOff': 'بند رکھیں',
+  'menu.backTomorrow': 'اگلی بار کھلنے پر واپس',
   'menu.availableA11y': '{name} دستیاب',
 
   'sales.period.today': 'آج',

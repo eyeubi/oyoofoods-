@@ -416,6 +416,18 @@ Features found missing after Phase 7 that need no outside accounts.
   scheduled orders, Urdu, SQL/TypeScript parity, attention list and admin-only), 3 domain tests. Migration 028
   applied to the hosted dev project
 
+### Phase 20 — Sold out for today ✅ (2026-11-11)
+
+- ✅ Switching a dish off in the restaurant app now means "sold out for today": it comes back on sale by itself
+  when the restaurant next opens (its first opening time on a later day, or 06:00 local time without opening
+  hours; pg_cron every 5 minutes, migration 029). "Keep off" leaves it off until switched on again
+- ✅ Kitchen staff can mark dishes sold out or back on sale (`merchant_set_product_availability`); everything else
+  about a dish is still edited only by owners and managers
+- ✅ Customers see "Sold out · back Thu 11:00" on the menu instead of a plain "Sold out"; English and Urdu
+- ✅ Tests: 6 database tests (next opening with and without hours, across closed days and time zone; staff allowed,
+  outsiders and customers refused, staff still cannot edit the dish; visible to customers; return job; keep off and
+  switching on early). Migration 029 applied to the hosted dev project
+
 ## Blocked / needs credentials
 
 | Item                    | Needed                                                                                   | Impact                                              |

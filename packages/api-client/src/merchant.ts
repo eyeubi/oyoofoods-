@@ -263,17 +263,23 @@ export async function saveProduct(
   return { ok: true, data: data as string };
 }
 
+/**
+ * Marks a dish sold out or back on sale; any team member may do this. Sold out with
+ * `backNextOpening` returns by itself when the restaurant next opens.
+ */
 export async function setProductAvailability(
   client: OyooClient,
   productId: string,
   available: boolean,
-): Promise<Result<null>> {
-  const { error } = await client
-    .from('products')
-    .update({ is_available: available })
-    .eq('id', productId);
+  backNextOpening = true,
+): Promise<Result<{ is_available: boolean; available_again_at: string | null }>> {
+  const { data, error } = await client.rpc('merchant_set_product_availability', {
+    p_product_id: productId,
+    p_available: available,
+    p_back_next_opening: backNextOpening,
+  });
   if (error) return { ok: false, error: toErrorMessage(error) };
-  return { ok: true, data: null };
+  return { ok: true, data: data as { is_available: boolean; available_again_at: string | null } };
 }
 
 /** Removes a product from the menu while keeping it for order history. */

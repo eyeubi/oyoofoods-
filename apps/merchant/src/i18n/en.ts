@@ -132,6 +132,9 @@ export const EN = {
   'menu.stockCount': '{count} in stock',
   'menu.inStock': 'In stock',
   'menu.soldOut': 'Sold out',
+  'menu.backAt': 'Back {time}',
+  'menu.keepOff': 'Keep off',
+  'menu.backTomorrow': 'Back at next opening',
   'menu.availableA11y': '{name} available',
 
   'sales.period.today': 'Today',

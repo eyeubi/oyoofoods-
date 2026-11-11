@@ -169,7 +169,20 @@ export default function StoreScreen() {
                     : formatMoney(fromPrice(item), currency)}
                 </AppText>
                 {!item.is_available ? (
-                  <Badge label={t('storePage.soldOut')} tone="neutral" />
+                  <Badge
+                    label={
+                      item.available_again_at
+                        ? t('storePage.backAt', {
+                            time: new Date(item.available_again_at).toLocaleString([], {
+                              weekday: 'short',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            }),
+                          })
+                        : t('storePage.soldOut')
+                    }
+                    tone="neutral"
+                  />
                 ) : null}
               </View>
               {item.image_url ? (
