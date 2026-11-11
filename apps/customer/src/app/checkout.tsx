@@ -18,6 +18,7 @@ import {
   useT,
 } from '@oyoo/ui';
 import { DeliveryTimePicker } from '@/components/DeliveryTimePicker';
+import { TipPicker } from '@/components/TipPicker';
 import { PriceBreakdown } from '@/components/PriceBreakdown';
 import { payOnline } from '@/lib/payments';
 import { useAppState } from '@/state/app';
@@ -47,6 +48,7 @@ export default function Checkout() {
   const [placeError, setPlaceError] = useState<string | null>(null);
   const [method, setMethod] = useState<'cash' | 'online'>('cash');
   const [scheduledFor, setScheduledFor] = useState<string | null>(null);
+  const [tip, setTip] = useState(0);
   // One key per checkout session: retries after a network failure cannot create a second order.
   const idempotencyKey = useRef(Crypto.randomUUID());
 
@@ -72,6 +74,7 @@ export default function Checkout() {
       items: cart.toCheckoutItems(),
       promoCode: promo,
       scheduledFor,
+      tip,
     }).then((r) => {
       if (cancelled) return;
       setQuoting(false);
@@ -82,7 +85,7 @@ export default function Checkout() {
       cancelled = true;
     };
     // itemsSignature captures cart contents, so the quote refreshes whenever the cart changes.
-  }, [client, cart.store?.id, addressId, promo, itemsSignature, scheduledFor]);
+  }, [client, cart.store?.id, addressId, promo, itemsSignature, scheduledFor, tip]);
 
   if (!cart.lines.length || !cart.store) {
     return (
@@ -110,6 +113,7 @@ export default function Checkout() {
       promoCode: promo,
       deliveryInstructions: instructions,
       scheduledFor,
+      tip,
     });
     if (!r.ok) {
       setPlacing(false);
@@ -229,6 +233,12 @@ export default function Checkout() {
           ) : null}
         </Card>
 
+        <TipPicker
+          value={tip}
+          onChange={setTip}
+          currency={quote?.currency ?? settings?.currency ?? 'PKR'}
+        />
+
         <Card>
           <AppText variant="h3">{t('checkout.payment')}</AppText>
           <PaymentOption
@@ -278,6 +288,7 @@ export default function Checkout() {
                   deliveryFee: quote.delivery_fee,
                   serviceFee: quote.service_fee,
                   tax: quote.tax,
+                  tip: quote.tip,
                   total: quote.total,
                 }}
               />

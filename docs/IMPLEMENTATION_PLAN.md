@@ -362,6 +362,22 @@ Features found missing after Phase 7 that need no outside accounts.
   and Urdu)
 - ⬜ On-device check on a slow mobile network; no database change in this phase
 
+### Phase 17 — Rider tips ✅ (2026-11-11)
+
+- ✅ Customers can add a tip at checkout: No tip, Rs 50, 100, 150 or 200 ("Your rider gets the whole tip").
+  The database accepts whole rupees up to Rs 1,000 (migration 026, `orders.tip_amount`); the tip is part of the
+  order total, so cash orders collect it with the rest and online payments include it. Shown as "Rider tip" on the
+  bill and in the admin order page
+- ✅ On delivery the whole tip goes to the rider's ledger as its own line (`entry_type = tip`), with no commission;
+  the restaurant's and the platform's shares are unchanged. If no rider delivered (an admin closed the order) the
+  tip stays with the platform and can be refunded. Cancelled orders refund the full payment, tip included
+- ✅ Rider app: "+ Rs 100 tip from the customer" on the offer and the delivery screen, "Including Rs 300 in tips" in
+  earnings, and a "You got a tip" notification (Urdu for Urdu readers) that opens earnings. Rider payouts record
+  delivery earnings and tips separately; the admin payouts list shows both
+- ✅ Tests: 6 database tests (quote and order, limits, total check, ledger split and notification, earnings and
+  payout split, no rider and Urdu). Migration 026 applied to the hosted dev project
+- Not included: tipping after delivery (needs a separate online payment) and changing a tip after ordering
+
 ## Blocked / needs credentials
 
 | Item                    | Needed                                                                                   | Impact                                              |

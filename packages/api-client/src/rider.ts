@@ -75,6 +75,8 @@ export interface DeliveryOffer {
   order_number: string;
   expires_at: string;
   rider_fee: MinorUnits;
+  /** Added by the customer at checkout; paid to the rider in full on delivery. */
+  tip: MinorUnits;
   currency: string;
   payment_method: PaymentMethod;
   cash_to_collect: MinorUnits;
@@ -89,6 +91,7 @@ export interface ActiveDelivery {
   id: string;
   status: DeliveryAssignmentStatus;
   rider_fee: MinorUnits;
+  tip: MinorUnits;
   accepted_at: string | null;
   order: {
     id: string;
@@ -225,7 +228,10 @@ export async function completeDelivery(
 export interface RiderEarnings {
   currency: string;
   deliveries: number;
+  /** All rider ledger lines in the period, tips included. */
   earnings: MinorUnits;
+  /** Tips in the period (part of `earnings`). */
+  tips: MinorUnits;
   cash_collected: MinorUnits;
   cash_in_hand: MinorUnits;
   unpaid_earnings: MinorUnits;

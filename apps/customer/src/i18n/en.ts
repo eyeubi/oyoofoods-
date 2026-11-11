@@ -197,6 +197,9 @@ export const EN = {
   'checkout.apply': 'Apply',
   'checkout.promoApplied': '{code} applied: −{amount}',
   'checkout.payment': 'Payment',
+  'checkout.tipTitle': 'Tip your rider',
+  'checkout.tipBody': 'Optional. Your rider gets the whole tip.',
+  'checkout.noTip': 'No tip',
   'checkout.cash': 'Cash on delivery',
   'checkout.cashDetail': 'Pay the rider when your order arrives.',
   'checkout.online': 'Card or wallet',
@@ -225,6 +228,7 @@ export const EN = {
   'price.deliveryFee': 'Delivery fee',
   'price.serviceFee': 'Service fee',
   'price.tax': 'Tax',
+  'price.tip': 'Rider tip',
   'price.total': 'Total',
 
   'order.cancelTitle': 'Cancel this order?',

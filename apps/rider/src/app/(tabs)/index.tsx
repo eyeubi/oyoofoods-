@@ -139,6 +139,11 @@ function OfferCard({ offer }: { offer: DeliveryOffer }) {
       <AppText variant="display" color={theme.colors.primaryPressed}>
         {formatMoney(offer.rider_fee, offer.currency)}
       </AppText>
+      {offer.tip > 0 ? (
+        <AppText variant="bodyStrong" color={theme.colors.success} testID="offer-tip">
+          {t('offer.tip', { amount: formatMoney(offer.tip, offer.currency) })}
+        </AppText>
+      ) : null}
       <Divider />
       <Leg
         icon="storefront-outline"

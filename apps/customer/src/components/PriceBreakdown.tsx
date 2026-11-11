@@ -9,6 +9,8 @@ export interface Breakdown {
   deliveryFee: number;
   serviceFee: number;
   tax: number;
+  /** Rider tip; shown only when there is one. */
+  tip?: number;
   total: number;
 }
 
@@ -22,6 +24,7 @@ export function PriceBreakdown({ value, currency }: { value: Breakdown; currency
     [t('price.deliveryFee'), value.deliveryFee],
     [t('price.serviceFee'), value.serviceFee],
     [t('price.tax'), value.tax],
+    ...(value.tip ? ([[t('price.tip'), value.tip]] as Array<[string, number]>) : []),
   ];
   return (
     <View style={{ gap: theme.spacing.xs }}>

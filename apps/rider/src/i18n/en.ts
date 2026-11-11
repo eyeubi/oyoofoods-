@@ -40,6 +40,7 @@ export const EN = {
 
   'offer.title': 'New delivery offer',
   'offer.secondsLeft': '{seconds} seconds left',
+  'offer.tip': '+ {amount} tip from the customer',
   'offer.away': '{distance} away',
   'offer.dropoffIn': 'Drop-off in {city}',
   'offer.fromRestaurant_one': '{distance} from the restaurant · {count} item',
@@ -71,6 +72,7 @@ export const EN = {
   'delivery.attemptsLeft_one': '{count} attempt left.',
   'delivery.attemptsLeft_other': '{count} attempts left.',
   'delivery.youEarn': '{number} · You earn {amount}',
+  'delivery.tip': 'Plus a {amount} tip from the customer, paid on delivery',
   'delivery.paidOnline': 'Paid online. Do not collect any money.',
   'delivery.pickup': 'PICKUP',
   'delivery.dropoff': 'DROP-OFF',
@@ -122,6 +124,7 @@ export const EN = {
   'earnings.recentEmpty': 'Completed deliveries appear here.',
   'earnings.order': 'Order',
   'earnings.cash': ' · cash {amount}',
+  'earnings.tips': 'Including {amount} in tips',
   'earnings.failed': 'Failed',
 
   'account.ratings_one': 'from {count} customer rating',

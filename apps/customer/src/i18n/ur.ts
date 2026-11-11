@@ -194,6 +194,9 @@ export const UR: Record<CustomerKey, string> = {
   'checkout.remove': 'ہٹائیں',
   'checkout.apply': 'لگائیں',
   'checkout.promoApplied': '{code} لگ گیا: −{amount}',
+  'checkout.tipTitle': 'اپنے رائیڈر کو ٹپ دیں',
+  'checkout.tipBody': 'اختیاری۔ پوری ٹپ آپ کے رائیڈر کو ملتی ہے۔',
+  'checkout.noTip': 'ٹپ نہیں',
   'checkout.payment': 'ادائیگی',
   'checkout.cash': 'ڈیلیوری پر کیش',
   'checkout.cashDetail': 'آرڈر پہنچنے پر رائیڈر کو ادائیگی کریں۔',
@@ -222,6 +225,7 @@ export const UR: Record<CustomerKey, string> = {
   'price.discount': 'رعایت',
   'price.deliveryFee': 'ڈیلیوری فیس',
   'price.serviceFee': 'سروس فیس',
+  'price.tip': 'رائیڈر کی ٹپ',
   'price.tax': 'ٹیکس',
   'price.total': 'کل',
 

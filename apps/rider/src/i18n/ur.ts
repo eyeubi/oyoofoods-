@@ -40,6 +40,7 @@ export const UR: Record<RiderKey, string> = {
 
   'offer.title': 'نئی ڈیلیوری آفر',
   'offer.secondsLeft': '{seconds} سیکنڈ باقی',
+  'offer.tip': '+ کسٹمر کی طرف سے {amount} ٹپ',
   'offer.away': '{distance} دور',
   'offer.dropoffIn': '{city} میں ڈراپ',
   'offer.fromRestaurant_one': 'ریسٹورنٹ سے {distance} · {count} آئٹم',
@@ -71,6 +72,7 @@ export const UR: Record<RiderKey, string> = {
   'delivery.attemptsLeft_one': '{count} کوشش باقی ہے۔',
   'delivery.attemptsLeft_other': '{count} کوششیں باقی ہیں۔',
   'delivery.youEarn': '{number} · آپ کی کمائی {amount}',
+  'delivery.tip': 'ساتھ میں کسٹمر کی طرف سے {amount} ٹپ، ڈیلیوری پر ملے گی',
   'delivery.paidOnline': 'آن لائن ادائیگی ہو چکی ہے۔ کوئی پیسے وصول نہ کریں۔',
   'delivery.pickup': 'پک اپ',
   'delivery.dropoff': 'ڈراپ',
@@ -121,6 +123,7 @@ export const UR: Record<RiderKey, string> = {
   'earnings.recent': 'حالیہ ڈیلیوریاں',
   'earnings.recentEmpty': 'مکمل ڈیلیوریاں یہاں نظر آئیں گی۔',
   'earnings.order': 'آرڈر',
+  'earnings.tips': 'جس میں {amount} ٹپ شامل ہے',
   'earnings.cash': ' · کیش {amount}',
   'earnings.failed': 'ناکام',
 

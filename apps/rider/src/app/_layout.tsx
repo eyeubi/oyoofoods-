@@ -68,7 +68,8 @@ function RootNavigator() {
         router.push({ pathname: '/chat/[id]', params: { id: data.order_id } });
         return;
       }
-      router.navigate('/');
+      // A tip opens the earnings it was added to.
+      router.navigate(data.type === 'rider.tip' ? '/earnings' : '/');
     },
   });
 

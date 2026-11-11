@@ -133,7 +133,9 @@ export default async function FinancePage({
       payouts = (r.data ?? []).map((p) => ({
         ...(p as unknown as Payout),
         payee: (p.rider as { full_name: string | null } | null)?.full_name ?? 'Rider',
-        breakdown: `deliveries ${money(p.delivery_earnings, p.currency)}`,
+        breakdown: `deliveries ${money(p.delivery_earnings, p.currency)}${
+          Number(p.tips) ? ` + tips ${money(p.tips, p.currency)}` : ''
+        }`,
       }));
     }
 

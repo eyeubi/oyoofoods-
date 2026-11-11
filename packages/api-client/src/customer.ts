@@ -369,6 +369,8 @@ export interface Quote {
   delivery_fee: MinorUnits;
   service_fee: MinorUnits;
   tax: MinorUnits;
+  /** Tip for the rider, part of the total. */
+  tip: MinorUnits;
   total: MinorUnits;
   distance_meters: number | null;
   estimated_minutes: number;
@@ -393,6 +395,8 @@ export async function quoteOrder(
     promoCode?: string | null;
     /** ISO time for a scheduled order; null/undefined = as soon as possible. */
     scheduledFor?: string | null;
+    /** Tip for the rider in minor units (whole rupees). */
+    tip?: number;
   },
 ): Promise<Result<Quote>> {
   const { data, error } = await client.rpc('quote_order', {
@@ -401,6 +405,7 @@ export async function quoteOrder(
     p_items: toRpcItems(input.items),
     p_promo_code: input.promoCode?.trim() || null,
     p_scheduled_for: input.scheduledFor ?? null,
+    p_tip: input.tip ?? 0,
   });
   if (error) return { ok: false, error: toErrorMessage(error) };
   return { ok: true, data: data as Quote };
@@ -428,6 +433,7 @@ export async function placeOrder(
     promoCode?: string | null;
     deliveryInstructions?: string | null;
     scheduledFor?: string | null;
+    tip?: number;
   },
 ): Promise<Result<PlacedOrder>> {
   const { data, error } = await client.rpc('place_order', {
@@ -439,6 +445,7 @@ export async function placeOrder(
     p_promo_code: input.promoCode?.trim() || null,
     p_delivery_instructions: input.deliveryInstructions?.trim() || null,
     p_scheduled_for: input.scheduledFor ?? null,
+    p_tip: input.tip ?? 0,
   });
   if (error) return { ok: false, error: toErrorMessage(error) };
   return { ok: true, data: data as PlacedOrder };
@@ -504,6 +511,7 @@ export interface OrderDetail {
   delivery_fee: MinorUnits;
   service_fee: MinorUnits;
   tax_total: MinorUnits;
+  tip_amount: MinorUnits;
   total: MinorUnits;
   delivery_address_line: string;
   delivery_latitude: number;
@@ -552,7 +560,7 @@ export async function getOrder(client: OyooClient, orderId: string): Promise<Res
     .from('orders')
     .select(
       `id, order_number, scheduled_for, status, payment_method, payment_status, currency, subtotal, discount_total, delivery_fee,
-       service_fee, tax_total, total, delivery_address_line, delivery_latitude, delivery_longitude, delivery_city, delivery_instructions, cancellation_reason,
+       service_fee, tax_total, tip_amount, total, delivery_address_line, delivery_latitude, delivery_longitude, delivery_city, delivery_instructions, cancellation_reason,
        estimated_ready_at, estimated_delivery_at, placed_at, delivered_at, created_at,
        store:stores(id, name, phone, logo_url),
        order_items(id, product_id, variant_id, product_name, variant_name, unit_price, addons_unit_total, quantity, line_total, notes,
@@ -577,6 +585,7 @@ export async function getOrder(client: OyooClient, orderId: string): Promise<Res
       delivery_fee: money(o.delivery_fee),
       service_fee: money(o.service_fee),
       tax_total: money(o.tax_total),
+      tip_amount: money(o.tip_amount),
       total: money(o.total),
       items: ((o.order_items as Row[]) ?? []).map((i) => ({
         id: i.id as string,

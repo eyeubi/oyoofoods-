@@ -24,6 +24,7 @@ interface OrderDetail {
   delivery_fee: number;
   service_fee: number;
   tax_total: number;
+  tip_amount: number;
   total: number;
   commission_bps: number;
   delivery_address_line: string;
@@ -253,6 +254,12 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <dd className="num">{money(o.service_fee, c)}</dd>
             <dt>Tax</dt>
             <dd className="num">{money(o.tax_total, c)}</dd>
+            {Number(o.tip_amount) ? (
+              <>
+                <dt>Rider tip</dt>
+                <dd className="num">{money(o.tip_amount, c)}</dd>
+              </>
+            ) : null}
             <dt>
               <strong>Total</strong>
             </dt>

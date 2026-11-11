@@ -101,6 +101,11 @@ export default function Earnings() {
                 cash: formatMoney(summary?.cash_collected ?? 0, cur),
               })}
             </AppText>
+            {summary && summary.tips > 0 ? (
+              <AppText color={theme.colors.success}>
+                {t('earnings.tips', { amount: formatMoney(summary.tips, cur) })}
+              </AppText>
+            ) : null}
           </Card>
           <View style={styles.pair}>
             <Card style={styles.half}>

@@ -350,6 +350,7 @@ export default function OrderScreen() {
               deliveryFee: order.delivery_fee,
               serviceFee: order.service_fee,
               tax: order.tax_total,
+              tip: order.tip_amount,
               total: order.total,
             }}
           />

@@ -154,6 +154,11 @@ function ActiveDeliveryView({
             amount: formatMoney(active.rider_fee, currency),
           })}
         </AppText>
+        {active.tip > 0 ? (
+          <AppText variant="small" color={theme.colors.success}>
+            {t('delivery.tip', { amount: formatMoney(active.tip, currency) })}
+          </AppText>
+        ) : null}
         <AppText variant="h2">{t(stage.title)}</AppText>
         <AppText muted>{t(stage.hint)}</AppText>
         <Progress pickedUp={pickedUp} onTheWay={order.status === 'on_the_way'} />
