@@ -250,8 +250,6 @@ export const UR: Record<CustomerKey, string> = {
   'order.cancelNotAccepted': 'ریسٹورنٹ نے ابھی قبول نہیں کیا، اس لیے کوئی رقم نہیں کٹے گی۔',
   'order.keep': 'آرڈر رہنے دیں',
   'order.cancel': 'آرڈر منسوخ کریں',
-  'order.reorderBlocked':
-    'آپ کی ٹوکری میں کسی اور ریسٹورنٹ کے آئٹمز ہیں۔ {store} سے دوبارہ آرڈر کے لیے پہلے اسے خالی کریں۔',
   'order.placed': 'آرڈر ہو گیا! ریسٹورنٹ جلد اس کی تصدیق کرے گا۔',
   'order.paymentNeeded': 'ادائیگی ضروری ہے',
   'order.paymentNeededBody':
@@ -270,6 +268,15 @@ export const UR: Record<CustomerKey, string> = {
   'order.items': 'آئٹمز',
   'order.placedAt': '{payment} · {time} کو آرڈر ہوا',
   'order.address': 'ڈیلیوری کا پتہ',
+  'reorder.otherStore': 'آپ کی کارٹ میں {store} کا سامان ہے۔ کیا اسے ہٹا کر یہ آرڈر ڈال دیں؟',
+  'reorder.replace': 'کارٹ بدلیں اور دوبارہ آرڈر کریں',
+  'reorder.nothing': 'ان میں سے کوئی ڈش آج دستیاب نہیں۔',
+  'reorder.skipped_one': 'آپ کے پچھلے آرڈر کی {count} ڈش آج دستیاب نہیں، اس لیے شامل نہیں کی گئی۔',
+  'reorder.skipped_other':
+    'آپ کے پچھلے آرڈر کی {count} ڈشیں آج دستیاب نہیں، اس لیے شامل نہیں کی گئیں۔',
+  'home.orderAgain': 'دوبارہ آرڈر کریں',
+  'home.orderAgainSub': 'آپ کی حالیہ پسند، ایک ٹیپ پر',
+  'home.orderAgainMeta': '{items} · {total}',
   'order.again': 'دوبارہ آرڈر کریں',
   'order.help': 'اس آرڈر کے لیے مدد لیں',
   'order.pay.refundPending': 'ریفنڈ جاری ہے',

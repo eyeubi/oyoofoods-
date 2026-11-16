@@ -251,8 +251,6 @@ export const EN = {
   'order.cancelNotAccepted': 'The restaurant has not accepted it yet, so you will not be charged.',
   'order.keep': 'Keep order',
   'order.cancel': 'Cancel order',
-  'order.reorderBlocked':
-    'Your cart has items from another restaurant. Clear it first to reorder from {store}.',
   'order.placed': 'Order placed! The restaurant will confirm it shortly.',
   'order.paymentNeeded': 'Payment needed',
   'order.paymentNeededBody':
@@ -272,6 +270,16 @@ export const EN = {
   'order.placedAt': '{payment} · placed {time}',
   'order.address': 'Delivery address',
   'order.again': 'Order again',
+  'reorder.otherStore': 'Your cart has items from {store}. Replace them with this order?',
+  'reorder.replace': 'Replace cart and order again',
+  'reorder.nothing': 'None of these dishes are available today.',
+  'reorder.skipped_one':
+    '{count} dish from your last order is not available today, so it was left out.',
+  'reorder.skipped_other':
+    '{count} dishes from your last order are not available today, so they were left out.',
+  'home.orderAgain': 'Order again',
+  'home.orderAgainSub': 'Your recent favourites, one tap away',
+  'home.orderAgainMeta': '{items} · {total}',
   'order.help': 'Get help with this order',
   'order.pay.refundPending': 'Refund in progress',
   'order.pay.refunded': 'Refunded',

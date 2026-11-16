@@ -27,7 +27,7 @@ import { RiderTracker } from '@/components/RiderTracker';
 import { PAYMENT_MESSAGES, payOnline, type PaymentOutcome } from '@/lib/payments';
 import { cacheKeys, dropCache, readCache, writeCache } from '@/state/cache';
 import { useAppState } from '@/state/app';
-import { useCart } from '@/state/cart';
+import { ReorderButton } from '@/components/ReorderButton';
 
 /** Happy-path steps shown as a progress timeline. */
 const STEPS: OrderStatus[] = [
@@ -51,7 +51,6 @@ export default function OrderScreen() {
   const t = useT();
   const { language } = useI18n();
   const { settings } = useAppState();
-  const cart = useCart();
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -145,39 +144,6 @@ export default function OrderScreen() {
         },
       ],
     );
-  }
-
-  function reorder() {
-    const store = order!.store;
-    if (!store) return;
-    let blocked = false;
-    for (const item of order!.items) {
-      if (!item.product_id) continue;
-      const result = cart.add(
-        { id: store.id, name: store.name },
-        {
-          productId: item.product_id,
-          productName: item.product_name,
-          variantId: item.variant_id,
-          variantName: item.variant_name,
-          addonIds: item.addons.map((a) => a.addon_id).filter((x): x is string => Boolean(x)),
-          addonNames: item.addons.map((a) => a.addon_name),
-          unitPrice: item.unit_price + item.addons_unit_total,
-          quantity: item.quantity,
-          notes: item.notes,
-        },
-      );
-      if (result === 'different_store') {
-        blocked = true;
-        break;
-      }
-    }
-    if (blocked) {
-      setNotice(t('order.reorderBlocked', { store: store.name }));
-      return;
-    }
-    // Prices and availability are re-checked at checkout.
-    router.push('/cart');
   }
 
   const arrival = estimateArrival({
@@ -394,9 +360,7 @@ export default function OrderScreen() {
           />
         ) : null}
         {order.status === 'delivered' ? <RateOrder order={order} onDone={load} /> : null}
-        {isTerminalStatus(order.status) ? (
-          <Button title={t('order.again')} variant="secondary" onPress={reorder} />
-        ) : null}
+        {isTerminalStatus(order.status) ? <ReorderButton order={order} /> : null}
         <Button
           title={t('order.help')}
           variant="ghost"

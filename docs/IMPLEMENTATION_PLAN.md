@@ -449,6 +449,18 @@ Features found missing after Phase 7 that need no outside accounts.
 - ✅ Tests: 5 database tests (team members only, allowed values, no stacking, visible to customers, edit guard and
   no direct writes, early and automatic end). Migration 031 applied to the hosted dev project
 
+### Phase 23 — Order again ✅ (2026-11-16)
+
+- ✅ Home screen "Order again" row for signed-in customers: the latest delivered order from each of up to 6
+  restaurants, with items and total; tapping the card opens the order, "Order again" refills the cart
+- ✅ Reordering checks today's menu (`planReorder` in `@oyoo/domain`): dishes, options or extras that were removed or
+  are unavailable are left out ("2 dishes from your last order are not available today…" in the cart) and prices are
+  today's; checkout still re-prices on the server
+- ✅ When the cart holds another restaurant's items, the app asks "Replace them with this order?" instead of only
+  refusing (new cart `fill`); the order screen uses the same `ReorderButton`. English and Urdu
+- ✅ Tests: 2 domain tests (today's prices; removed or unavailable dishes, options and extras). Checked in the
+  browser with the demo customer (row shown, order back in the cart). No database change
+
 ## Blocked / needs credentials
 
 | Item                    | Needed                                                                                   | Impact                                              |

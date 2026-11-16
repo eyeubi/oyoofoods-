@@ -46,6 +46,8 @@ interface CartContextValue extends CartState {
   add: (store: CartStore, line: Omit<CartLine, 'key'>) => AddResult;
   /** Empties the cart and starts a new one for `store`. */
   replace: (store: CartStore, line: Omit<CartLine, 'key'>) => void;
+  /** Empties the cart and fills it with `lines` from `store` (used to order again). */
+  fill: (store: CartStore, lines: Array<Omit<CartLine, 'key'>>) => void;
   setQuantity: (key: string, quantity: number) => void;
   clear: () => void;
   toCheckoutItems: () => CartItemInput[];
@@ -105,6 +107,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [merge],
   );
 
+  const fill = useCallback(
+    (store: CartStore, lines: Array<Omit<CartLine, 'key'>>) =>
+      setState({ store, lines: lines.reduce<CartLine[]>((all, l) => merge(all, l), []) }),
+    [merge],
+  );
+
   const setQuantity = useCallback((key: string, quantity: number) => {
     setState((s) => {
       const lines =
@@ -125,6 +133,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       estimatedSubtotal: state.lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0),
       add,
       replace,
+      fill,
       setQuantity,
       clear,
       toCheckoutItems: () =>
@@ -136,7 +145,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           notes: l.notes,
         })),
     }),
-    [state, hydrated, add, replace, setQuantity, clear],
+    [state, hydrated, add, replace, fill, setQuantity, clear],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

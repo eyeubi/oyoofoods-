@@ -1,8 +1,8 @@
 import { FlatList, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { formatMoney } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
-import { AppText, Button, EmptyState, QuantityStepper, useAuth, useT } from '@oyoo/ui';
+import { Alert, AppText, Button, EmptyState, QuantityStepper, useAuth, useT } from '@oyoo/ui';
 import { useAppState } from '@/state/app';
 import { useCart } from '@/state/cart';
 
@@ -11,6 +11,8 @@ export default function CartScreen() {
   const { currency } = useAppState();
   const { status } = useAuth();
   const t = useT();
+  // Set by "Order again" when some dishes of the old order are not available today.
+  const { skipped } = useLocalSearchParams<{ skipped?: string }>();
 
   if (!lines.length) {
     return (
@@ -34,6 +36,9 @@ export default function CartScreen() {
         ListHeaderComponent={
           <View style={{ gap: theme.spacing.xs }}>
             <AppText variant="h2">{store?.name}</AppText>
+            {Number(skipped) > 0 ? (
+              <Alert tone="info" message={t('reorder.skipped', { count: Number(skipped) })} />
+            ) : null}
             <Button
               title={t('cart.addMore')}
               variant="ghost"

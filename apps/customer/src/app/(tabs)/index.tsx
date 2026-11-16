@@ -29,6 +29,7 @@ import { dealPercent, useLiveDeals } from '@/state/deals';
 import { CartBar } from '@/components/CartBar';
 import { HomeBanners } from '@/components/HomeBanners';
 import { HomeHero } from '@/components/home/HomeHero';
+import { OrderAgainRow } from '@/components/home/OrderAgainRow';
 import { PromoPopup } from '@/components/home/PromoPopup';
 import {
   CategoryGrid,
@@ -217,6 +218,7 @@ export default function Home() {
             />
 
             <QuickFilters hasLocation={!!deliveryPoint} />
+            <OrderAgainRow />
             {savedAt ? (
               <View style={styles.pad}>
                 <SavedCopyNotice savedAt={savedAt} />
