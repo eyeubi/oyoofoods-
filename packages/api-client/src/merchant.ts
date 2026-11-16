@@ -679,3 +679,39 @@ export async function setStoreBusy(
     },
   };
 }
+
+/** Best-selling dishes, busy hours, kitchen speed, rating and problems for a period (owners and managers). */
+export interface SalesInsights {
+  top_items: Array<{ name: string; quantity: number; revenue: MinorUnits }>;
+  /** Delivered orders by hour of the day placed (0–23, restaurant-local); hours without orders are left out. */
+  hours: Array<{ hour: number; orders: number }>;
+  avg_ready_minutes: number | null;
+  rating: { average: number | null; count: number };
+  issues: Array<{ kind: string; count: number }>;
+}
+
+export async function getSalesInsights(
+  client: OyooClient,
+  storeId: string,
+  from: Date,
+  to: Date,
+): Promise<Result<SalesInsights>> {
+  const { data, error } = await client.rpc('merchant_sales_insights', {
+    p_store_id: storeId,
+    p_from: from.toISOString(),
+    p_to: to.toISOString(),
+  });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  const r = data as SalesInsights;
+  return {
+    ok: true,
+    data: {
+      ...r,
+      top_items: r.top_items.map((i) => ({ ...i, revenue: Number(i.revenue) })),
+      rating: {
+        average: r.rating.average === null ? null : Number(r.rating.average),
+        count: Number(r.rating.count),
+      },
+    },
+  };
+}

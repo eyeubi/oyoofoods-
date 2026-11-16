@@ -49,7 +49,7 @@ export default function MerchantOrder() {
   useEffect(() => {
     void load();
     const channel = client
-      .channel(`merchant-order-${id}`)
+      .channel(`merchant-order-${id}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${id}` },

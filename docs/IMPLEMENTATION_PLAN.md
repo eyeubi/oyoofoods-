@@ -477,6 +477,18 @@ Features found missing after Phase 7 that need no outside accounts.
   outcome). Migration 032 applied to the hosted dev project
 - Not included: photos with a report (needs a customer upload bucket) and automatic refunds
 
+### Phase 25 — Sales insights for restaurants ✅ (2026-11-16)
+
+- ✅ The restaurant app's Sales tab (owners and managers) now shows, for today, 7 or 30 days: the 5 best-selling
+  dishes with quantity and takings, the busiest hours of the day (restaurant-local time, as bars), the average time
+  from accepting an order to ready, the rating and number of reviews, and the problems customers reported by kind
+  (migration 033, `merchant_sales_insights`). Only delivered orders count towards dishes and hours
+- ✅ Tests: 2 database tests (ranking, local hours, cancelled orders left out, kitchen time, rating and problems;
+  owners and managers only). Migration 033 applied to the hosted dev project
+- ✅ Fix found while checking this in the browser: the restaurant app crashed on web ("cannot add
+  `postgres_changes` callbacks after `subscribe()`") because several notification bells shared one Realtime channel
+  name. Every Realtime channel in the apps now has a unique name per subscription
+
 ## Blocked / needs credentials
 
 | Item                    | Needed                                                                                   | Impact                                              |

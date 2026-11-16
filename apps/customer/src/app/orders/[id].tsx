@@ -92,7 +92,7 @@ export default function OrderScreen() {
     void load();
     // Live updates: RLS limits this subscription to the customer's own order.
     const channel = client
-      .channel(`order-${id}`)
+      .channel(`order-${id}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${id}` },

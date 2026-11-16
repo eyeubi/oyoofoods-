@@ -264,7 +264,7 @@ export function SupportConversationScreen({
     void load();
     // New replies arrive as notifications; re-read when one lands for this ticket.
     const channel = client
-      .channel(`ticket-${ticketId}`)
+      .channel(`ticket-${ticketId}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'notifications' },

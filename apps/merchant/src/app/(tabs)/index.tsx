@@ -78,7 +78,7 @@ export default function OrdersTab() {
   // New orders arrive via Realtime (RLS limits this to the merchant's own stores).
   useEffect(() => {
     const channel = client
-      .channel(`store-orders-${store.id}`)
+      .channel(`store-orders-${store.id}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'orders', filter: `store_id=eq.${store.id}` },

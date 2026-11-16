@@ -57,8 +57,10 @@ export function useUnreadNotifications(app: NotificationApp): number {
   useEffect(() => {
     void load();
     if (!userId) return;
+    // The name is unique per bell: several bells can be mounted at once (one per tab header), and
+    // supabase-js hands back the already-subscribed channel for a repeated name, which then throws.
     const channel = client
-      .channel(`notifications-badge-${app}-${userId}`)
+      .channel(`notifications-badge-${app}-${userId}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },

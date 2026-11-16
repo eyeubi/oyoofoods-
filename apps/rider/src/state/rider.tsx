@@ -144,7 +144,7 @@ export function RiderProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!approved || !userId) return;
     const channel = client
-      .channel(`rider-${userId}`)
+      .channel(`rider-${userId}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         {

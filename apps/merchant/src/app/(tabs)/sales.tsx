@@ -2,9 +2,11 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import {
+  getSalesInsights,
   getSalesSummary,
   listMerchantPayouts,
   type MerchantPayout,
+  type SalesInsights as Insights,
   type SalesSummary,
 } from '@oyoo/api-client';
 import { formatMoney } from '@oyoo/domain';
@@ -23,6 +25,7 @@ import {
   useAuth,
   useT,
 } from '@oyoo/ui';
+import { SalesInsights } from '@/components/SalesInsights';
 import { useCurrentStore } from '@/state/merchant';
 
 const PERIODS = [
@@ -47,15 +50,18 @@ export default function Sales() {
   const [period, setPeriod] = useState<(typeof PERIODS)[number]['key']>('today');
   const [summary, setSummary] = useState<SalesSummary | null>(null);
   const [payouts, setPayouts] = useState<MerchantPayout[]>([]);
+  const [insights, setInsights] = useState<Insights | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!canEditMenu) return;
     const [from, to] = range(period);
-    const [s, p] = await Promise.all([
+    const [s, p, i] = await Promise.all([
       getSalesSummary(client, store.id, from, to),
       listMerchantPayouts(client, store.id),
+      getSalesInsights(client, store.id, from, to),
     ]);
+    setInsights(i.ok ? i.data : null);
     if (s.ok) {
       setSummary(s.data);
       setError(null);
@@ -97,6 +103,7 @@ export default function Sales() {
         <Stat label={t('sales.inProgress')} value={String(summary.orders_in_progress)} />
         <Stat label={t('sales.cancelled')} value={String(summary.orders_cancelled)} />
       </View>
+      {insights ? <SalesInsights insights={insights} currency={summary.currency} /> : null}
       <Card>
         <AppText variant="h3">{t('sales.earningsTitle')}</AppText>
         <Line label={t('sales.gross')} value={m(summary.gross_sales)} />
