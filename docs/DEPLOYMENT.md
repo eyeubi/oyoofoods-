@@ -158,3 +158,11 @@ npx eas-cli@latest submit --profile production --platform all
 - **Admin:** redeploy the previous build (Vercel → Deployments → Promote).
 - **Mobile:** JS-only regressions can be fixed with `eas update --branch production` to a previous update. Native regressions
   need a new store build. Keep the previous build available for staged rollout halts.
+
+## App smoke tests
+
+`packages/e2e` holds Playwright smoke tests for the web builds of the customer, restaurant and rider apps. They
+sign in with demo accounts and only open screens. Set `E2E_CUSTOMER_EMAIL`/`E2E_CUSTOMER_PASSWORD`,
+`E2E_MERCHANT_EMAIL`/`E2E_MERCHANT_PASSWORD` (a restaurant owner) and `E2E_RIDER_EMAIL`/`E2E_RIDER_PASSWORD` (an
+approved rider), then run `pnpm --filter @oyoo/e2e e2e`. On Windows, start the Expo servers from an upper-case
+`C:\` path.

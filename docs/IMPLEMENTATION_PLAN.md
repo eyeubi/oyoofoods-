@@ -489,6 +489,21 @@ Features found missing after Phase 7 that need no outside accounts.
   `postgres_changes` callbacks after `subscribe()`") because several notification bells shared one Realtime channel
   name. Every Realtime channel in the apps now has a unique name per subscription
 
+### Phase 26 — Smoke tests for the three apps ✅ (2026-11-16)
+
+- ✅ New workspace package `@oyoo/e2e` (Playwright, local Chrome): one test per app signs in with a demo account on the
+  dev project and opens every main screen of the web build — customer: home, a restaurant menu, Search, Orders,
+  Account, notifications, addresses, support, cart; restaurant: Orders, Menu, Store, Sales, deal, hours, team,
+  notifications, support; rider: Deliveries, Earnings, Account, notifications, support, vehicle, documents. A test
+  fails on an uncaught JavaScript error or the apps' "Something went wrong on this screen"
+- ✅ Read-only: nothing is ordered, saved or switched on. Accounts come from `E2E_CUSTOMER_*`, `E2E_MERCHANT_*` and
+  `E2E_RIDER_*` (an app without one is skipped); the Expo web servers on ports 8081–8083 are started or reused.
+  Run with `pnpm --filter @oyoo/e2e e2e` (not part of `pnpm check`, which needs no servers or accounts)
+- ✅ All three pass against the dev project. Checked that the restaurant test catches the Phase 25 Realtime crash
+  when it is put back (it fails with "error screen on Menu tab")
+- Note: the Expo web servers must be started from `C:\…` (upper-case drive). Started from `c:\…`, Metro builds
+  paths like `c:\C:\…` and the page stays blank
+
 ## Blocked / needs credentials
 
 | Item                    | Needed                                                                                   | Impact                                              |
