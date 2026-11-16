@@ -559,6 +559,8 @@ export interface OrderDetail {
     created_at: string;
   }>;
   delivery_code: string | null;
+  /** The problem the customer reported after delivery, if any. */
+  issue: OrderIssue | null;
   review: {
     rating: number;
     rider_rating: number | null;
@@ -580,7 +582,8 @@ export async function getOrder(client: OyooClient, orderId: string): Promise<Res
                    order_item_addons(addon_id, addon_name, price)),
        order_status_history(to_status, actor, reason, created_at),
        order_delivery_codes(code),
-       reviews(rating, rider_rating, comment, merchant_reply, created_at)`,
+       reviews(rating, rider_rating, comment, merchant_reply, created_at),
+       order_issues(id, kind, status, resolution_note, suggested_refund, created_at)`,
     )
     .eq('id', orderId)
     .maybeSingle();
@@ -623,6 +626,7 @@ export async function getOrder(client: OyooClient, orderId: string): Promise<Res
       ),
       delivery_code: Array.isArray(codes) ? (codes[0]?.code ?? null) : (codes?.code ?? null),
       // One review per order; PostgREST may return it as an object or a one-item array.
+      issue: toIssue(Array.isArray(o.order_issues) ? o.order_issues[0] : o.order_issues),
       review: (Array.isArray(o.reviews) ? o.reviews[0] : o.reviews) ?? null,
     },
   };
@@ -871,4 +875,58 @@ export async function listHomeBanners(client: OyooClient): Promise<Result<HomeBa
     .limit(10);
   if (error) return { ok: false, error: toErrorMessage(error) };
   return { ok: true, data: (data ?? []) as HomeBanner[] };
+}
+
+// ---------------------------------------------------------------------------
+// Problems reported after delivery
+// ---------------------------------------------------------------------------
+
+export const ORDER_ISSUE_KINDS = [
+  'missing_items',
+  'wrong_items',
+  'quality',
+  'damaged',
+  'late',
+  'rider',
+  'other',
+] as const;
+export type OrderIssueKind = (typeof ORDER_ISSUE_KINDS)[number];
+/** Kinds that must name the items concerned. */
+export const ITEM_ISSUE_KINDS: OrderIssueKind[] = ['missing_items', 'wrong_items'];
+/** How long after delivery a problem can be reported (mirrors report_order_issue). */
+export const ISSUE_WINDOW_MS = 48 * 3600_000;
+
+export interface OrderIssue {
+  id: string;
+  kind: OrderIssueKind;
+  status: 'open' | 'resolved' | 'rejected';
+  resolution_note: string | null;
+  suggested_refund: MinorUnits;
+  created_at: string;
+}
+
+function toIssue(row: unknown): OrderIssue | null {
+  if (!row) return null;
+  const r = row as Record<string, unknown>;
+  return { ...(r as unknown as OrderIssue), suggested_refund: Number(r.suggested_refund) };
+}
+
+/** Reports one problem with a delivered order (up to 48 hours after delivery). */
+export async function reportOrderIssue(
+  client: OyooClient,
+  input: {
+    orderId: string;
+    kind: OrderIssueKind;
+    items: Array<{ orderItemId: string; quantity: number }>;
+    note: string | null;
+  },
+): Promise<Result<OrderIssue>> {
+  const { data, error } = await client.rpc('report_order_issue', {
+    p_order_id: input.orderId,
+    p_kind: input.kind,
+    p_items: input.items.map((i) => ({ order_item_id: i.orderItemId, quantity: i.quantity })),
+    p_note: input.note?.trim() || null,
+  });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: toIssue(data)! };
 }

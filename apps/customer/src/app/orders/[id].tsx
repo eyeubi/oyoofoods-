@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert as NativeAlert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { cancelMyOrder, getOrder, type OrderDetail } from '@oyoo/api-client';
+import { cancelMyOrder, getOrder, ISSUE_WINDOW_MS, type OrderDetail } from '@oyoo/api-client';
 import { estimateArrival, formatMoney, isTerminalStatus } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
 import type { OrderStatus } from '@oyoo/types';
@@ -81,6 +81,12 @@ export default function OrderScreen() {
     }
   }, [client, id, userId]);
   useOnReconnect(() => void load());
+  // Back from "Report a problem" (or any screen): show the latest state.
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
 
   useEffect(() => {
     void load();
@@ -361,6 +367,34 @@ export default function OrderScreen() {
         ) : null}
         {order.status === 'delivered' ? <RateOrder order={order} onDone={load} /> : null}
         {isTerminalStatus(order.status) ? <ReorderButton order={order} /> : null}
+        {order.issue ? (
+          <Card>
+            <AppText variant="h3">
+              {t('issue.reported', { kind: t(`issue.kind.${order.issue.kind}`) })}
+            </AppText>
+            <AppText muted>
+              {order.issue.status === 'open'
+                ? t('issue.statusOpen')
+                : t(
+                    order.issue.status === 'resolved'
+                      ? 'issue.statusResolved'
+                      : 'issue.statusRejected',
+                    {
+                      note: order.issue.resolution_note ?? '',
+                    },
+                  )}
+            </AppText>
+          </Card>
+        ) : order.status === 'delivered' &&
+          order.delivered_at &&
+          Date.now() - new Date(order.delivered_at).getTime() < ISSUE_WINDOW_MS ? (
+          <Button
+            title={t('issue.report')}
+            variant="secondary"
+            testID="report-problem"
+            onPress={() => router.push({ pathname: '/orders/report', params: { id: order.id } })}
+          />
+        ) : null}
         <Button
           title={t('order.help')}
           variant="ghost"

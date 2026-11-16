@@ -71,3 +71,24 @@ export async function requestRefund(
   revalidatePath(`/dashboard/orders/${orderId}`);
   return done('Refund requested. Pay it back, then complete it under Finance → Refunds.');
 }
+
+/** Closes a customer's problem report; the database sends the note to the customer. */
+export async function resolveIssue(
+  issueId: string,
+  orderId: string,
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const status = text(form, 'status') === 'rejected' ? 'rejected' : 'resolved';
+  const note = text(form, 'note');
+  if (!note) return fail('Write a note for the customer.');
+  const { error } = await supabase.rpc('admin_resolve_order_issue', {
+    p_issue_id: issueId,
+    p_status: status,
+    p_note: note,
+  });
+  if (error) return fail(error.message);
+  revalidatePath(`/dashboard/orders/${orderId}`);
+  return done('Report closed; the customer has been told.');
+}

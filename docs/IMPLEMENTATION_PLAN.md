@@ -461,6 +461,22 @@ Features found missing after Phase 7 that need no outside accounts.
 - ✅ Tests: 2 domain tests (today's prices; removed or unavailable dishes, options and extras). Checked in the
   browser with the demo customer (row shown, order back in the cart). No database change
 
+### Phase 24 — Report a problem with an order ✅ (2026-11-16)
+
+- ✅ Up to 48 hours after delivery the customer can report one problem per order from the order screen: missing
+  items, wrong items, food quality, damaged or spilled, very late, rider, or something else; item problems name the
+  items and how many, with an optional note (migration 032, `report_order_issue`)
+- ✅ The database works out a suggested refund from what was paid for the items named (none for late, rider or
+  other), opens a high-priority support ticket with a summary, and tells the restaurant team ("Problem reported ·
+  OY…", Urdu for Urdu readers)
+- ✅ Admin order page: "Problem reported by the customer" with the items, note, suggested refund (prefilled in the
+  refund form) and a link to the ticket; "Close report" (sorted out / not upheld) sends the admin's note to the
+  customer. The customer's order screen shows the report and its outcome
+- ✅ Tests: 4 database tests (report with refund, ticket and restaurant notice; access for team and strangers; one
+  per order, customer only, 48-hour window; item checks and no refund for late; admin-only closing, once, Urdu
+  outcome). Migration 032 applied to the hosted dev project
+- Not included: photos with a report (needs a customer upload bucket) and automatic refunds
+
 ## Blocked / needs credentials
 
 | Item                    | Needed                                                                                   | Impact                                              |

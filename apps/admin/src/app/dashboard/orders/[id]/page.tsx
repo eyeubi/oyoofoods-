@@ -6,7 +6,7 @@ import type { OrderStatus } from '@oyoo/types';
 import { ActionForm } from '@/components/ActionForm';
 import { requireAdmin } from '@/lib/auth';
 import { dateTime, label, money, moneyField, orderBadge } from '@/lib/format';
-import { assignRider, changeOrderStatus, requestRefund } from '../actions';
+import { assignRider, changeOrderStatus, requestRefund, resolveIssue } from '../actions';
 
 export const metadata: Metadata = { title: 'Order' };
 
@@ -72,6 +72,7 @@ interface OrderDetail {
     failure_reason: string | null;
     created_at: string;
   }>;
+  order_issues: OrderIssue | OrderIssue[] | null;
   refunds: Array<{
     id: string;
     amount: number;
@@ -100,6 +101,28 @@ interface RiderOption {
   profile: { full_name: string | null; status: string };
 }
 
+interface OrderIssue {
+  id: string;
+  kind: string;
+  items: Array<{ name: string; quantity: number; amount: number }>;
+  note: string | null;
+  suggested_refund: number;
+  status: 'open' | 'resolved' | 'rejected';
+  resolution_note: string | null;
+  ticket_id: string | null;
+  created_at: string;
+}
+
+const ISSUE_LABELS: Record<string, string> = {
+  missing_items: 'Missing items',
+  wrong_items: 'Wrong items',
+  quality: 'Food quality',
+  damaged: 'Damaged or spilled',
+  late: 'Very late',
+  rider: 'Rider',
+  other: 'Something else',
+};
+
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { supabase } = await requireAdmin();
   const { id } = await params;
@@ -113,13 +136,15 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
        delivery_assignments(id, status, assigned_by, rider_fee, offered_at, responded_at, failure_reason,
          rider:profiles!delivery_assignments_rider_id_fkey(id, full_name, phone)),
        payments(id, provider, provider_payment_id, amount, status, failure_reason, created_at),
-       refunds(id, amount, status, reason, charged_to, provider_refund_id, created_at)`,
+       refunds(id, amount, status, reason, charged_to, provider_refund_id, created_at),
+       order_issues(id, kind, items, note, suggested_refund, status, resolution_note, ticket_id, created_at)`,
     )
     .eq('id', id)
     .maybeSingle();
   if (!data) notFound();
   const o = data as unknown as OrderDetail;
   const c = o.currency;
+  const issue = Array.isArray(o.order_issues) ? (o.order_issues[0] ?? null) : o.order_issues;
   const history = [...o.order_status_history].sort((a, b) => a.id - b.id);
   const assignments = [...o.delivery_assignments].sort((a, b) =>
     b.offered_at.localeCompare(a.offered_at),
@@ -334,6 +359,64 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         </section>
       </div>
 
+      {issue ? (
+        <section className="card stack">
+          <h2>Problem reported by the customer</h2>
+          <p>
+            <span className={`badge ${issue.status === 'open' ? 'badge-warn' : 'badge-good'}`}>
+              {issue.status}
+            </span>{' '}
+            <strong>{ISSUE_LABELS[issue.kind] ?? issue.kind}</strong> · {dateTime(issue.created_at)}
+            {issue.ticket_id ? (
+              <>
+                {' '}
+                · <Link href={`/dashboard/support/${issue.ticket_id}`}>support ticket</Link>
+              </>
+            ) : null}
+          </p>
+          {issue.items.length ? (
+            <ul className="docs">
+              {issue.items.map((it, i) => (
+                <li key={i}>
+                  <span>
+                    {it.quantity}× {it.name}
+                  </span>
+                  <span className="num">{money(it.amount, c)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {issue.note ? <p className="muted">“{issue.note}”</p> : null}
+          <p>
+            Suggested refund: <strong>{money(issue.suggested_refund, c)}</strong>{' '}
+            <span className="muted">
+              (what was paid for the items named; it is prefilled below)
+            </span>
+          </p>
+          {issue.status === 'open' ? (
+            <ActionForm action={resolveIssue.bind(null, issue.id, o.id)}>
+              <div className="action-row">
+                <select name="status" aria-label="Outcome" defaultValue="resolved">
+                  <option value="resolved">Sorted out</option>
+                  <option value="rejected">Not upheld</option>
+                </select>
+                <input
+                  name="note"
+                  placeholder="Note for the customer (required)"
+                  aria-label="Note"
+                  required
+                />
+                <button className="btn btn-secondary" type="submit">
+                  Close report
+                </button>
+              </div>
+            </ActionForm>
+          ) : (
+            <p className="muted">Note to the customer: {issue.resolution_note}</p>
+          )}
+        </section>
+      ) : null}
+
       <section className="card stack">
         <h2>Payment</h2>
         <ul className="docs">
@@ -381,7 +464,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               <input
                 name="amount"
                 inputMode="decimal"
-                defaultValue={moneyField(o.total, c)}
+                defaultValue={moneyField(
+                  issue && issue.suggested_refund > 0 ? issue.suggested_refund : o.total,
+                  c,
+                )}
                 aria-label="Refund amount"
                 style={{ maxWidth: 140 }}
                 required

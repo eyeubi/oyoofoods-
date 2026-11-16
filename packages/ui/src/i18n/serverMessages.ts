@@ -22,6 +22,13 @@ const EXACT: Record<string, string> = {
     'تیاری کا وقت بدلنے سے پہلے مصروف موڈ ختم کریں۔',
   'Choose 10, 20 or 30 extra minutes for 30, 60 or 120 minutes':
     '30، 60 یا 120 منٹ کے لیے 10، 20 یا 30 اضافی منٹ منتخب کریں۔',
+  'Problems can be reported up to 48 hours after delivery':
+    'مسئلہ ڈیلیوری کے 48 گھنٹے کے اندر رپورٹ کیا جا سکتا ہے۔',
+  'Choose what went wrong': 'بتائیں کیا غلط ہوا۔',
+  'Choose the items that were missing or wrong': 'جو آئٹمز کم یا غلط تھے وہ منتخب کریں۔',
+  'Choose items from this order and how many': 'اس آرڈر کے آئٹمز اور ان کی تعداد منتخب کریں۔',
+  'A problem has already been reported for this order': 'اس آرڈر کا مسئلہ پہلے ہی رپورٹ ہو چکا ہے۔',
+  'Describe the problem (up to 1000 characters)': 'مسئلہ بیان کریں (زیادہ سے زیادہ 1000 حروف)۔',
   'The restaurant did not respond in time': 'ریسٹورنٹ نے وقت پر جواب نہیں دیا۔',
   'A tip must be whole rupees, up to Rs 1,000':
     'ٹپ پورے روپوں میں اور زیادہ سے زیادہ 1,000 روپے ہو سکتی ہے۔',

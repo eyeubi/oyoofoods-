@@ -103,6 +103,7 @@ function RootNavigator() {
       <Stack.Protected guard={signedIn} redirectTo="/sign-in">
         <Stack.Screen name="checkout" options={{ title: t('nav.checkout') }} />
         <Stack.Screen name="orders/[id]" options={{ title: t('nav.order') }} />
+        <Stack.Screen name="orders/report" options={{ title: t('nav.reportProblem') }} />
         <Stack.Screen name="chat/[id]" options={{ title: t('nav.chat') }} />
         <Stack.Screen name="payment-result" options={{ headerShown: false }} />
         <Stack.Screen name="notifications" options={{ title: t('nav.notifications') }} />
