@@ -166,3 +166,12 @@ sign in with demo accounts and only open screens. Set `E2E_CUSTOMER_EMAIL`/`E2E_
 `E2E_MERCHANT_EMAIL`/`E2E_MERCHANT_PASSWORD` (a restaurant owner) and `E2E_RIDER_EMAIL`/`E2E_RIDER_PASSWORD` (an
 approved rider), then run `pnpm --filter @oyoo/e2e e2e`. On Windows, start the Expo servers from an upper-case
 `C:\` path.
+
+## Client demo on this PC
+
+`scripts/demo/start-demo.bat` starts the customer (8081), restaurant (8082) and rider (8083) web apps and the admin
+dashboard (3000), waits until they answer and opens the three apps in phone-sized Chrome windows (own Chrome profile
+in `%LOCALAPPDATA%\OyooDemoChrome`) and the dashboard in a normal window. `scripts/demo/stop-demo.bat` stops whatever
+listens on those ports. Desktop shortcuts "Oyoo Demo - Start" / "Oyoo Demo - Stop" point to them. The apps use the
+hosted dev project, so the PC needs internet. Expo starts with `--clear` so a reinstalled `node_modules` never leaves
+Metro's cache pointing at old folders. Demo logins are kept outside the repo.
