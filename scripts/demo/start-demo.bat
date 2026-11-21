@@ -1,8 +1,8 @@
 @echo off
-rem Starts the Oyoo Foods demo: customer, restaurant and rider apps (web builds) and the admin dashboard,
+rem Starts the Oyoo Food demo: customer, restaurant and rider apps (web builds) and the admin dashboard,
 rem then opens them in Chrome. The apps use the hosted Supabase dev project, so the PC needs internet.
 setlocal
-title Oyoo Foods demo
+title Oyoo Food demo
 set "ROOT=%~dp0..\.."
 pushd "%ROOT%"
 set "ROOT=%CD%"
@@ -11,7 +11,7 @@ popd
 rem Expo should not open its own browser tab; this script opens the windows below.
 set BROWSER=none
 
-echo Starting the Oyoo Foods demo servers. The first start takes a minute or two...
+echo Starting the Oyoo Food demo servers. The first start takes a minute or two...
 rem --clear rebuilds Metro's cache each time, so a reinstall of node_modules never leaves it stale.
 rem /D sets each window's folder; Expo needs the folder with an upper-case drive letter (C:\...).
 start "Oyoo Customer app (8081)" /min /D "%ROOT%\apps\customer" cmd /c npx expo start --web --clear --port 8081
