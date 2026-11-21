@@ -1,6 +1,7 @@
 import { requireAdmin } from '@/lib/auth';
+import { Icon } from '@/components/Icon';
 import { logout } from '../login/actions';
-import { Nav } from './Nav';
+import { Nav, TopBar } from './Nav';
 
 // Admin pages are per-user and must never be statically prerendered or cached.
 export const dynamic = 'force-dynamic';
@@ -10,23 +11,25 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand">
-          <img src="/oyoo-mark.svg" alt="" width={32} height={32} />
-          Oyoo Food
+        <div className="sidebar-brand">
+          <img src="/oyoo-mark.svg" alt="" width={36} height={36} />
+          <div>
+            <div className="sidebar-name">Oyoo Food</div>
+            <div className="sidebar-sub">Admin</div>
+          </div>
         </div>
         <Nav />
-        <div style={{ marginTop: 'auto', display: 'grid', gap: 'var(--space-sm)' }}>
-          <span className="muted" style={{ fontSize: '0.875rem', wordBreak: 'break-all' }}>
-            {email}
-          </span>
-          <form action={logout}>
-            <button className="btn btn-secondary" type="submit" style={{ width: '100%' }}>
-              Sign out
-            </button>
-          </form>
-        </div>
+        <form action={logout} className="sidebar-footer">
+          <button className="sidebar-logout" type="submit">
+            <Icon name="logout" size={18} />
+            Sign out
+          </button>
+        </form>
       </aside>
-      <main className="main">{children}</main>
+      <div className="main-wrap">
+        <TopBar email={email} />
+        <main className="main">{children}</main>
+      </div>
     </div>
   );
 }
