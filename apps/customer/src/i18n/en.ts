@@ -362,6 +362,9 @@ export const EN = {
 
   'storePage.removeFavourite': 'Remove from favourites',
   'storePage.saveFavourite': 'Save to favourites',
+  'storePage.openNow': 'Open now',
+  'storePage.closedNow': 'Closed',
+  'storePage.minShort': 'Min. {amount}',
   'storePage.prep': '{minutes} min prep',
   'storePage.minOrder': 'Minimum order {amount}',
   'storePage.closedBody':

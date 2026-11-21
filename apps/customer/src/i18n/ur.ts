@@ -359,6 +359,9 @@ export const UR: Record<CustomerKey, string> = {
 
   'storePage.removeFavourite': 'پسندیدہ سے ہٹائیں',
   'storePage.saveFavourite': 'پسندیدہ میں شامل کریں',
+  'storePage.openNow': 'ابھی کھلا ہے',
+  'storePage.closedNow': 'بند ہے',
+  'storePage.minShort': 'کم از کم {amount}',
   'storePage.prep': '{minutes} منٹ تیاری',
   'storePage.minOrder': 'کم از کم آرڈر {amount}',
   'storePage.closedBody':

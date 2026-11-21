@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
@@ -8,7 +8,7 @@ import { formatMoney } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
 import { Alert, AppText, Badge, ErrorState, LoadingState, useAuth, useT } from '@oyoo/ui';
 import { CartBar } from '@/components/CartBar';
-import { DealBanner } from '@/components/DealBanner';
+import { StoreHeader } from '@/components/StoreHeader';
 import { StoreReviews } from '@/components/StoreReviews';
 import { useAppState } from '@/state/app';
 import { useLiveDeals } from '@/state/deals';
@@ -24,6 +24,8 @@ export default function StoreScreen() {
   const { isFavorite, toggle } = useFavorites();
   const [store, setStore] = useState<StoreDetail | null>(menuCache.get(id) ?? null);
   const [error, setError] = useState<string | null>(null);
+  const [activeSection, setActiveSection] = useState(0);
+  const listRef = useRef<ComponentRef<typeof SectionList<MenuProduct>>>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -75,6 +77,8 @@ export default function StoreScreen() {
         }}
       />
       <SectionList
+        ref={listRef}
+        onScrollToIndexFailed={() => undefined}
         sections={store.sections.map((s) => ({
           key: s.id ?? 'other',
           title: s.name,
@@ -85,34 +89,21 @@ export default function StoreScreen() {
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <View style={styles.header}>
-            {store.cover_url ? (
-              <Image
-                source={store.cover_url}
-                style={styles.cover}
-                contentFit="cover"
-                transition={150}
-                accessibilityIgnoresInvertColors
-              />
-            ) : null}
-            <AppText variant="h1">{store.name}</AppText>
-            {store.description ? <AppText muted>{store.description}</AppText> : null}
-            <AppText variant="caption" muted>
-              {store.rating_count > 0
-                ? `★ ${store.rating_avg.toFixed(1)} (${store.rating_count}) · `
-                : ''}
-              {t('storePage.prep', { minutes: store.prep_time_minutes })} · {store.address_line},{' '}
-              {store.city}
-            </AppText>
-            {store.min_order_amount > 0 ? (
-              <AppText variant="caption" muted>
-                {t('storePage.minOrder', {
-                  amount: formatMoney(store.min_order_amount, currency),
-                })}
-              </AppText>
-            ) : null}
-            {deals.get(store.id) ? (
-              <DealBanner deal={deals.get(store.id)!} currency={currency} />
-            ) : null}
+            <StoreHeader
+              store={store}
+              currency={currency}
+              deal={deals.get(store.id)}
+              sections={store.sections.map((sec) => sec.name)}
+              active={activeSection}
+              onJump={(index) => {
+                setActiveSection(index);
+                listRef.current?.scrollToLocation({
+                  sectionIndex: index,
+                  itemIndex: 0,
+                  viewOffset: 8,
+                });
+              }}
+            />
             {!store.is_open ? <Alert tone="warning" message={t('storePage.closedBody')} /> : null}
             {store.is_open && store.busy_extra_minutes > 0 ? (
               <Alert tone="info" message={t('storePage.busy')} />
