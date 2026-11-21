@@ -263,7 +263,7 @@ describe('admin control', () => {
     );
     expect(note.rows[0]).toEqual({
       title: 'Your deal was turned off',
-      body: 'Oyoo Foods turned off your restaurant deal. Reason: Misleading prices',
+      body: 'Oyoo Food turned off your restaurant deal. Reason: Misleading prices',
     });
     await expect(
       as(db, owner, (tx) => tx.query(`select public.admin_set_deal_blocked($1, false)`, [store])),
@@ -286,6 +286,6 @@ describe('admin control', () => {
       [otherOwner],
     );
     expect(note.rows[0]!.title).toBe('آپ کی ڈیل بند کر دی گئی');
-    expect(note.rows[0]!.body).toMatch(/^Oyoo Foods نے آپ کے ریسٹورنٹ کی ڈیل بند کر دی ہے۔/);
+    expect(note.rows[0]!.body).toMatch(/^Oyoo Food نے آپ کے ریسٹورنٹ کی ڈیل بند کر دی ہے۔/);
   });
 });

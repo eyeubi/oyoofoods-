@@ -27,8 +27,8 @@ async function readParams(req: Request): Promise<URLSearchParams> {
 
 function page(message: string): Response {
   return new Response(
-    `<!doctype html><meta name="viewport" content="width=device-width"><title>Oyoo Foods</title>` +
-      `<body style="font-family:system-ui;padding:24px"><p>${message}</p><p>You can return to the Oyoo Foods app.</p></body>`,
+    `<!doctype html><meta name="viewport" content="width=device-width"><title>Oyoo Food</title>` +
+      `<body style="font-family:system-ui;padding:24px"><p>${message}</p><p>You can return to the Oyoo Food app.</p></body>`,
     { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
   );
 }

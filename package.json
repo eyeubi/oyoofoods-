@@ -32,5 +32,10 @@
     "typescript-eslint": "^8.72.1",
     "vitest": "^5.0.5",
     "@resvg/resvg-js": "^2.6.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "node-forge": "^1.4.3"
+    }
   }
 }

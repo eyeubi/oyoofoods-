@@ -48,7 +48,8 @@
         {
           "color": "#FF5D00"
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true
