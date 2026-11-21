@@ -1,11 +1,11 @@
 /**
- * Oyoo Foods brand palette. This is the only place brand colors are defined;
+ * Oyoo Food brand palette. This is the only place brand colors are defined;
  * apps and components must import from here instead of hard-coding hex values.
  */
 export const palette = {
-  brand: '#FF322E',
-  brandDark: '#D91F1B',
-  brandLight: '#FFE5E4',
+  brand: '#FF5D00',
+  brandDark: '#B84300',
+  brandLight: '#FFEFE5',
   white: '#FFFFFF',
   black: '#000000',
   textDark: '#1F2937',
@@ -43,7 +43,7 @@ export const funPalette = {
     { bg: '#DDF5F2', fg: '#115E59' },
   ],
   gradients: [
-    ['#FF322E', '#FF8A3D'],
+    ['#FF5D00', '#FF9A3D'],
     ['#6D28D9', '#DB2777'],
     ['#0F766E', '#15803D'],
     ['#1D4ED8', '#6D28D9'],

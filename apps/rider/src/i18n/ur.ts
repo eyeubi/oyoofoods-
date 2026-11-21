@@ -117,7 +117,7 @@ export const UR: Record<RiderKey, string> = {
   'earnings.summary_one': '{count} ڈیلیوری · وصول شدہ کیش {cash}',
   'earnings.summary_other': '{count} ڈیلیوریاں · وصول شدہ کیش {cash}',
   'earnings.cashInHand': 'ہاتھ میں کیش',
-  'earnings.cashInHandHint': 'کسٹمرز سے ملا کیش جو Oyoo Foods کو جمع کروانا ہے',
+  'earnings.cashInHandHint': 'کسٹمرز سے ملا کیش جو Oyoo Food کو جمع کروانا ہے',
   'earnings.unpaid': 'غیر ادا شدہ کمائی',
   'earnings.unpaidHint': 'اگلی ادائیگی میں دی جائے گی',
   'earnings.recent': 'حالیہ ڈیلیوریاں',
@@ -152,15 +152,14 @@ export const UR: Record<RiderKey, string> = {
   'docs.other': 'دیگر',
   'docs.uploaded': 'دستاویز جانچ کے لیے اپ لوڈ ہو گئی۔',
   'docs.privacy':
-    'دستاویزات محفوظ رکھی جاتی ہیں اور صرف Oyoo Foods کی جانچ ٹیم دیکھ سکتی ہے۔ JPEG، PNG یا PDF، زیادہ سے زیادہ 10 MB۔',
+    'دستاویزات محفوظ رکھی جاتی ہیں اور صرف Oyoo Food کی جانچ ٹیم دیکھ سکتی ہے۔ JPEG، PNG یا PDF، زیادہ سے زیادہ 10 MB۔',
   'docs.upload': 'دستاویز اپ لوڈ کریں',
   'docs.choose': 'فائل منتخب کریں',
   'docs.uploadedOn': 'اپ لوڈ: {date}',
   'docs.reviewerNote': 'جانچ کرنے والے کا نوٹ: {note}',
 
   'onboarding.status': 'درخواست کی صورتحال',
-  'onboarding.blocked':
-    'آپ کا رائیڈر اکاؤنٹ فعال نہیں ہے۔ براہ کرم Oyoo Foods سپورٹ سے رابطہ کریں۔',
+  'onboarding.blocked': 'آپ کا رائیڈر اکاؤنٹ فعال نہیں ہے۔ براہ کرم Oyoo Food سپورٹ سے رابطہ کریں۔',
   'onboarding.steps':
     'نیچے دیے گئے مراحل مکمل کریں۔ ہماری ٹیم عام طور پر ایک کاروباری دن میں نئے رائیڈرز کو چیک کرتی ہے۔',
   'onboarding.teamNote': 'ہماری ٹیم کا نوٹ: {note}',

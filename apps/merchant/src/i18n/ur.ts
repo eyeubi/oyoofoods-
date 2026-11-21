@@ -54,7 +54,7 @@ export const UR: Record<MerchantKey, string> = {
   'deal.statusLive': 'جاری: \u2066{percent}%\u2069 رعایت{until}',
   'deal.statusUntil': '، {time} تک',
   'deal.statusOff': 'کوئی ڈیل جاری نہیں',
-  'deal.statusBlocked': 'Oyoo Foods نے بند کر دی ہے۔ دوبارہ ڈیل لگانے کے لیے سپورٹ سے رابطہ کریں۔',
+  'deal.statusBlocked': 'Oyoo Food نے بند کر دی ہے۔ دوبارہ ڈیل لگانے کے لیے سپورٹ سے رابطہ کریں۔',
   'deal.percent': 'رعایت',
   'deal.minLabel': 'کم از کم آرڈر (اختیاری)',
   'deal.minHint': 'ڈیل لگنے کے لیے کھانے کی کم از کم رقم',
@@ -104,7 +104,7 @@ export const UR: Record<MerchantKey, string> = {
   'orders.pendingApproval':
     'آپ کا ریسٹورنٹ منظوری کا منتظر ہے۔ کسٹمرز ابھی اسے نہیں دیکھ سکتے — ریسٹورنٹ ٹیب میں اپنا مینو مکمل کریں اور دستاویزات اپ لوڈ کریں۔',
   'orders.blocked': 'آپ کا ریسٹورنٹ {status} ہے۔ {note}',
-  'orders.contactSupport': 'Oyoo Foods سپورٹ سے رابطہ کریں۔',
+  'orders.contactSupport': 'Oyoo Food سپورٹ سے رابطہ کریں۔',
   'orders.storeClosed': 'آپ کا ریسٹورنٹ بند ہے۔ آرڈرز لینے کے لیے ریسٹورنٹ ٹیب سے اسے کھولیں۔',
   'orders.empty.new': 'کوئی نیا آرڈر نہیں',
   'orders.empty.active': 'کوئی آرڈر جاری نہیں',
@@ -171,10 +171,10 @@ export const UR: Record<MerchantKey, string> = {
   'sales.cancelled': 'منسوخ / مسترد',
   'sales.earningsTitle': 'پہنچائے گئے آرڈرز سے کمائی',
   'sales.gross': 'سیلز (رعایت کے بعد آئٹمز)',
-  'sales.commission': 'Oyoo Foods کمیشن',
+  'sales.commission': 'Oyoo Food کمیشن',
   'sales.refunds': 'ریفنڈز',
   'sales.net': 'آپ کی خالص کمائی',
-  'sales.feesNote': 'ڈیلیوری اور سروس فیس Oyoo Foods وصول کرتا ہے، یہ آپ کی سیلز کا حصہ نہیں۔',
+  'sales.feesNote': 'ڈیلیوری اور سروس فیس Oyoo Food وصول کرتا ہے، یہ آپ کی سیلز کا حصہ نہیں۔',
   'sales.settlement': 'ادائیگی کا حساب',
   'sales.awaiting': 'ادائیگی کا انتظار (اب تک کل)',
   'sales.settlementNote':
@@ -195,7 +195,7 @@ export const UR: Record<MerchantKey, string> = {
   'store.imageUpdated': 'تصویر اپ ڈیٹ ہو گئی۔',
   'store.reviewing':
     'ہماری ٹیم آپ کا ریسٹورنٹ چیک کر رہی ہے۔ جلدی منظوری کے لیے کاروباری دستاویزات اپ لوڈ کریں۔',
-  'store.adminNote': 'Oyoo Foods کی طرف سے نوٹ: {note}',
+  'store.adminNote': 'Oyoo Food کی طرف سے نوٹ: {note}',
   'store.outsideArea':
     'آپ کی جگہ ہمارے موجودہ ڈیلیوری علاقوں سے باہر ہے، اس لیے کسٹمرز ابھی آرڈر نہیں کر سکتے۔',
   'store.reviewsButton': 'ریویوز · {rating} ★ ({count})',
@@ -243,7 +243,7 @@ export const UR: Record<MerchantKey, string> = {
   'doc.type.other': 'دیگر',
   'doc.uploaded': 'دستاویز جانچ کے لیے اپ لوڈ ہو گئی۔',
   'doc.intro':
-    'دستاویزات محفوظ طریقے سے رکھی جاتی ہیں اور صرف Oyoo Foods کی جانچ ٹیم دیکھ سکتی ہے۔ JPEG، PNG یا PDF، زیادہ سے زیادہ 10 MB۔',
+    'دستاویزات محفوظ طریقے سے رکھی جاتی ہیں اور صرف Oyoo Food کی جانچ ٹیم دیکھ سکتی ہے۔ JPEG، PNG یا PDF، زیادہ سے زیادہ 10 MB۔',
   'doc.uploadTitle': 'دستاویز اپ لوڈ کریں',
   'doc.choose': 'فائل منتخب کریں',
   'doc.uploadedOn': '{date} کو اپ لوڈ ہوئی',

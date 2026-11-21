@@ -32,14 +32,14 @@ import { HomeHero } from '@/components/home/HomeHero';
 import { OrderAgainRow } from '@/components/home/OrderAgainRow';
 import { PromoPopup } from '@/components/home/PromoPopup';
 import {
-  CategoryGrid,
   HomeFooter,
-  QuickFilters,
   RankedCarousel,
   SectionTitle,
   SpotlightCard,
   TipCard,
 } from '@/components/home/HomeSections';
+import { CategoryPhotos, DealCards, LiveDealBar, ServiceTiles } from '@/components/home/HomeShop';
+import { useCart } from '@/state/cart';
 import { useAppState } from '@/state/app';
 import { useFavorites } from '@/state/favorites';
 import { placeLabel } from '@/i18n/helpers';
@@ -92,6 +92,7 @@ export default function Home() {
   const [topRated, setTopRated] = useState<StoreSummary[]>([]);
   const { ids: favoriteIds } = useFavorites();
   const deals = useLiveDeals();
+  const { itemCount } = useCart();
   // Favourites that deliver to the current location, from the list already loaded.
   const favorites = (stores ?? []).filter((s) => favoriteIds.has(s.id));
   const [error, setError] = useState<string | null>(null);
@@ -217,7 +218,10 @@ export default function Home() {
               signedIn={status === 'signedIn'}
             />
 
-            <QuickFilters hasLocation={!!deliveryPoint} />
+            {/* White sheet rising over the orange header, with the four service doors. */}
+            <View style={styles.sheet}>
+              <ServiceTiles />
+            </View>
             <OrderAgainRow />
             {savedAt ? (
               <View style={styles.pad}>
@@ -259,9 +263,11 @@ export default function Home() {
             ) : null}
 
             {categories.length ? (
-              <View style={[styles.pad, styles.section]}>
-                <SectionTitle icon="fast-food" tone={0} title={t('home.categories')} />
-                <CategoryGrid categories={categories} />
+              <View style={styles.section}>
+                <View style={styles.pad}>
+                  <SectionTitle icon="fast-food" tone={0} title={t('home.categories')} />
+                </View>
+                <CategoryPhotos categories={categories} />
               </View>
             ) : null}
 
@@ -281,12 +287,7 @@ export default function Home() {
                     subtitle={t('home.dealsSub')}
                   />
                 </View>
-                <RankedCarousel
-                  stores={dealStores}
-                  currency={currency}
-                  deals={deals}
-                  ranked={false}
-                />
+                <DealCards stores={dealStores} deals={deals} currency={currency} />
               </View>
             ) : null}
 
@@ -352,6 +353,7 @@ export default function Home() {
         )}
       />
       <CartBar bottomInset={false} />
+      {itemCount === 0 ? <LiveDealBar stores={dealStores} deals={deals} /> : null}
       <PromoPopup banners={banners} />
     </View>
   );
@@ -361,6 +363,15 @@ const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: theme.colors.background },
   list: { gap: theme.spacing.lg, flexGrow: 1 },
   header: { gap: theme.spacing.xl },
+  sheet: {
+    marginTop: -28 - theme.spacing.xl,
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.lg,
+    paddingBottom: theme.spacing.xs,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    backgroundColor: theme.colors.background,
+  },
   pad: { paddingHorizontal: theme.spacing.lg },
   section: { gap: theme.spacing.md },
   whereCard: {

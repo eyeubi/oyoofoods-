@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Oyoo Foods",
+    "name": "Oyoo Food",
     "slug": "oyoo-foods-customer",
     "scheme": "oyoo-customer",
     "version": "0.1.0",
@@ -14,7 +14,7 @@
     "android": {
       "package": "com.oyoofoods.customer",
       "adaptiveIcon": {
-        "backgroundColor": "#FF322E",
+        "backgroundColor": "#FF5D00",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -32,21 +32,21 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 180,
-          "backgroundColor": "#FF322E"
+          "backgroundColor": "#FF5D00"
         }
       ],
       "expo-image",
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Oyoo Foods uses your location to show restaurants that deliver to you and to pin your delivery address."
+          "locationWhenInUsePermission": "Oyoo Food uses your location to show restaurants that deliver to you and to pin your delivery address."
         }
       ],
       "expo-web-browser",
       [
         "expo-notifications",
         {
-          "color": "#FF322E"
+          "color": "#FF5D00"
         }
       ]
     ],

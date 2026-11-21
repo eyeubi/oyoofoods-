@@ -4,7 +4,7 @@ import { BRAND_NAME, palette, theme } from '@oyoo/theme';
 import { AppText } from './AppText';
 
 /**
- * Oyoo Foods mark: a steaming bowl whose rim forms a smile, on a brand-red tile.
+ * Oyoo Food mark: a steaming bowl whose rim forms a smile, on a brand-red tile.
  * Original artwork; the same geometry is used in assets/brand/oyoo-mark.svg.
  */
 export function LogoMark({ size = 64 }: { size?: number }) {

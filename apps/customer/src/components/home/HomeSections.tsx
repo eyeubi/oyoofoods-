@@ -312,10 +312,11 @@ const styles = StyleSheet.create({
   tileLabel: { fontWeight: theme.fontWeights.semibold },
   rankRow: { gap: theme.spacing.md, paddingHorizontal: theme.spacing.lg, paddingTop: 10 },
   rankItem: { width: 240 },
+  // Bottom-right of the photo, clear of the deal and rating tags at the top.
   rankBadge: {
     position: 'absolute',
-    top: -8,
-    left: -6,
+    top: 82,
+    right: 8,
     minWidth: 44,
     height: 32,
     paddingHorizontal: theme.spacing.sm,

@@ -504,6 +504,22 @@ Features found missing after Phase 7 that need no outside accounts.
 - Note: the Expo web servers must be started from `C:\…` (upper-case drive). Started from `c:\…`, Metro builds
   paths like `c:\C:\…` and the page stays blank
 
+### Phase 27 — Rebrand and a richer customer app ✅ (2026-11-21)
+
+- ✅ Client feedback: the brand name is **Oyoo Food** (was "Oyoo Foods") and the primary colour is **#FF5D00**. The
+  palette, app names, icons, splash screens, notification colour and admin dashboard follow; the darker shade used
+  for links is #B84300 (5.5:1 on white; theme test added). Database messages still say "Oyoo Foods" (next step)
+- ✅ Customer home in a food-delivery style: orange header with location, favourites, cart (with count) and
+  notifications, a slim 42 px search bar and a greeting beside a plate of food; a white sheet with four service
+  doors with photos — Food, **Oyoo Mart** (the new "Grocery & Mart" category), Offers and Top rated; categories as
+  round food photos; big coloured deal cards; and a "Save 20% · Hurry! Limited time offer" bar with a live countdown
+- ✅ Welcome/splash: orange screen with turning plates of food, the logo and "Start ordering". Sign-in, sign-up and
+  password screens in all three apps: orange header with plates of food and the logo above a white form sheet
+- ✅ Search: slim pill search field; "Offers" and "Favourites" filters (opened from the home tiles and heart)
+- ✅ Food photos are bundled in `packages/ui/assets/food` (TheMealDB / TheCocktailDB, see SOURCES.txt) — **replace
+  them with licensed or own photography before launch**
+- ✅ Checks 34/34; smoke tests pass for all three apps; checked in English and Urdu in the browser
+
 ## Blocked / needs credentials
 
 | Item                    | Needed                                                                                   | Impact                                              |

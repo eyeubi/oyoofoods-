@@ -108,7 +108,7 @@ export default async function PromosPage() {
             <div className="field">
               <label htmlFor="funded_by">Who pays the discount</label>
               <select id="funded_by" name="funded_by" defaultValue="platform">
-                <option value="platform">Oyoo Foods (reimbursed to the store)</option>
+                <option value="platform">Oyoo Food (reimbursed to the store)</option>
                 <option value="merchant">The store</option>
               </select>
             </div>

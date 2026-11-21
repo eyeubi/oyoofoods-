@@ -117,7 +117,7 @@ export const EN = {
   'earnings.summary_one': '{count} delivery · cash collected {cash}',
   'earnings.summary_other': '{count} deliveries · cash collected {cash}',
   'earnings.cashInHand': 'CASH IN HAND',
-  'earnings.cashInHandHint': 'Cash from customers to hand over to Oyoo Foods',
+  'earnings.cashInHandHint': 'Cash from customers to hand over to Oyoo Food',
   'earnings.unpaid': 'UNPAID EARNINGS',
   'earnings.unpaidHint': 'Paid out in your next settlement',
   'earnings.recent': 'Recent deliveries',
@@ -152,14 +152,14 @@ export const EN = {
   'docs.other': 'Other',
   'docs.uploaded': 'Document uploaded for review.',
   'docs.privacy':
-    'Documents are stored privately and only Oyoo Foods reviewers can see them. Accepted formats: JPEG, PNG or PDF up to 10 MB.',
+    'Documents are stored privately and only Oyoo Food reviewers can see them. Accepted formats: JPEG, PNG or PDF up to 10 MB.',
   'docs.upload': 'Upload a document',
   'docs.choose': 'Choose file',
   'docs.uploadedOn': 'Uploaded {date}',
   'docs.reviewerNote': 'Reviewer note: {note}',
 
   'onboarding.status': 'Application status',
-  'onboarding.blocked': 'Your rider account is not active. Please contact Oyoo Foods support.',
+  'onboarding.blocked': 'Your rider account is not active. Please contact Oyoo Food support.',
   'onboarding.steps':
     'Complete the steps below. Our team reviews new riders, usually within one working day.',
   'onboarding.teamNote': 'Note from our team: {note}',

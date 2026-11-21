@@ -12,7 +12,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <aside className="sidebar">
         <div className="brand">
           <img src="/oyoo-mark.svg" alt="" width={32} height={32} />
-          Oyoo Foods
+          Oyoo Food
         </div>
         <Nav />
         <div style={{ marginTop: 'auto', display: 'grid', gap: 'var(--space-sm)' }}>

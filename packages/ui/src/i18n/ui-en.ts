@@ -24,7 +24,7 @@ export const UI_EN = {
   'auth.password': 'Password',
   'auth.signIn': 'Sign in',
   'auth.forgot': 'Forgot your password?',
-  'auth.newHere': 'New to Oyoo Foods?',
+  'auth.newHere': 'New to Oyoo Food?',
   'auth.createAccountLink': 'Create an account',
   'auth.checkEmail': 'Check your email',
   'auth.verificationSent':
@@ -48,7 +48,7 @@ export const UI_EN = {
   'access.checking': 'Checking your account…',
   'access.unavailable': 'Account unavailable',
   'access.unavailableBody':
-    'This account has been {status}. Please contact Oyoo Foods support if you believe this is a mistake.',
+    'This account has been {status}. Please contact Oyoo Food support if you believe this is a mistake.',
   'access.status.active': 'active',
   'access.status.suspended': 'suspended',
   'access.status.deleted': 'deleted',
@@ -57,7 +57,7 @@ export const UI_EN = {
   'access.notRegistered.rider': "This account isn't registered as a rider.",
   'access.notRegistered.merchant': "This account isn't registered as a merchant.",
   'access.notRegistered.admin': "This account isn't registered as an admin.",
-  'access.otherApp': 'Sign in with a different account or download the matching Oyoo Foods app.',
+  'access.otherApp': 'Sign in with a different account or download the matching Oyoo Food app.',
 
   'status.order.pending_payment': 'Awaiting payment',
   'status.order.placed': 'Order placed',

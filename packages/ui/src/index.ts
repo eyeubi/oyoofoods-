@@ -45,3 +45,5 @@ export { LanguageSwitch } from './i18n/LanguageSwitch';
 export { localizeMessage } from './i18n/serverMessages';
 export { UI_EN, type UiKey } from './i18n/ui-en';
 export { UI_UR } from './i18n/ui-ur';
+export { FOOD_PHOTOS } from './food';
+export { AuthLayout } from './auth/AuthLayout';

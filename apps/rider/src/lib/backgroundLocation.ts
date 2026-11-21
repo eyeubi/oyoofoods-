@@ -68,7 +68,7 @@ export async function startDeliveryTracking(intervalSeconds: number): Promise<Ba
     foregroundService: {
       notificationTitle: 'Delivery in progress',
       notificationBody: 'Oyoo Rider is sharing your location with the customer until you deliver.',
-      notificationColor: '#FF322E',
+      notificationColor: '#FF5D00',
     },
   });
   return 'running';

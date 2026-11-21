@@ -53,7 +53,7 @@ export const EN = {
   'deal.statusLive': 'Live: {percent}% off{until}',
   'deal.statusUntil': ' until {time}',
   'deal.statusOff': 'No deal running',
-  'deal.statusBlocked': 'Turned off by Oyoo Foods. Contact support to run deals again.',
+  'deal.statusBlocked': 'Turned off by Oyoo Food. Contact support to run deals again.',
   'deal.percent': 'Discount',
   'deal.minLabel': 'Minimum order (optional)',
   'deal.minHint': 'Food total needed before the deal applies',
@@ -102,7 +102,7 @@ export const EN = {
   'orders.pendingApproval':
     'Your store is awaiting approval. Customers cannot see it yet — finish your menu and upload documents in the Store tab.',
   'orders.blocked': 'Your store is {status}. {note}',
-  'orders.contactSupport': 'Contact Oyoo Foods support.',
+  'orders.contactSupport': 'Contact Oyoo Food support.',
   'orders.storeClosed': 'Your store is closed. Open it from the Store tab to receive orders.',
   'orders.empty.new': 'No new orders',
   'orders.empty.active': 'Nothing in progress',
@@ -169,11 +169,11 @@ export const EN = {
   'sales.cancelled': 'Cancelled / rejected',
   'sales.earningsTitle': 'Earnings from delivered orders',
   'sales.gross': 'Sales (items after discounts)',
-  'sales.commission': 'Oyoo Foods commission',
+  'sales.commission': 'Oyoo Food commission',
   'sales.refunds': 'Refunds',
   'sales.net': 'Your net earnings',
   'sales.feesNote':
-    'Delivery and service fees are collected by Oyoo Foods and are not part of your sales.',
+    'Delivery and service fees are collected by Oyoo Food and are not part of your sales.',
   'sales.settlement': 'Settlement',
   'sales.awaiting': 'Awaiting payout (all time)',
   'sales.settlementNote':
@@ -194,7 +194,7 @@ export const EN = {
   'store.imageUpdated': 'Image updated.',
   'store.reviewing':
     'Our team is reviewing your store. Upload your business documents to speed this up.',
-  'store.adminNote': 'Note from Oyoo Foods: {note}',
+  'store.adminNote': 'Note from Oyoo Food: {note}',
   'store.outsideArea':
     'Your location is outside our current delivery areas, so customers cannot order from you yet.',
   'store.reviewsButton': 'Reviews · {rating} ★ ({count})',
@@ -241,7 +241,7 @@ export const EN = {
   'doc.type.other': 'Other',
   'doc.uploaded': 'Document uploaded for review.',
   'doc.intro':
-    'Documents are stored privately and only Oyoo Foods reviewers can see them. Accepted formats: JPEG, PNG or PDF up to 10 MB.',
+    'Documents are stored privately and only Oyoo Food reviewers can see them. Accepted formats: JPEG, PNG or PDF up to 10 MB.',
   'doc.uploadTitle': 'Upload a document',
   'doc.choose': 'Choose file',
   'doc.uploadedOn': 'Uploaded {date}',

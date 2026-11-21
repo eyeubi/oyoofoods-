@@ -14,7 +14,7 @@ export default async function LoginPage({
       <div className="card auth-card">
         <div className="brand">
           <img src="/oyoo-mark.svg" alt="" width={40} height={40} />
-          Oyoo Foods Admin
+          Oyoo Food Admin
         </div>
         <h1>Sign in</h1>
         <LoginForm

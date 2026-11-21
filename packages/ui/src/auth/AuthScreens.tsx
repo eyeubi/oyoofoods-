@@ -5,11 +5,10 @@ import { requestPasswordReset, signIn, signUp } from '@oyoo/api-client';
 import { theme } from '@oyoo/theme';
 import { AppText } from '../components/AppText';
 import { Button } from '../components/Button';
-import { Screen } from '../components/Layout';
-import { Logo } from '../components/Logo';
 import { Alert } from '../components/States';
 import { TextField } from '../components/TextField';
 import { useAuth } from './AuthProvider';
+import { AuthLayout } from './AuthLayout';
 import { LegalLinks } from '../account/Account';
 import { useT } from '../i18n/I18nProvider';
 
@@ -36,8 +35,7 @@ export function SignInScreen({ appLabel }: AuthScreenProps) {
   }
 
   return (
-    <Screen scroll>
-      <Logo size={72} subtitle={appLabel} />
+    <AuthLayout appLabel={appLabel} photo={1}>
       <AppText variant="h1">{t('auth.welcomeBack')}</AppText>
       {sessionExpired ? <Alert tone="info" message={t('auth.sessionExpired')} /> : null}
       {error ? <Alert message={error} /> : null}
@@ -73,7 +71,7 @@ export function SignInScreen({ appLabel }: AuthScreenProps) {
           </AppText>
         </Pressable>
       </Link>
-    </Screen>
+    </AuthLayout>
   );
 }
 
@@ -107,8 +105,7 @@ export function SignUpScreen({
 
   if (done) {
     return (
-      <Screen scroll>
-        <Logo size={72} subtitle={appLabel} />
+      <AuthLayout appLabel={appLabel} photo={3}>
         <AppText variant="h2">{t('auth.checkEmail')}</AppText>
         <AppText muted>{t('auth.verificationSent', { email })}</AppText>
         <Link href="/sign-in" asChild>
@@ -116,13 +113,12 @@ export function SignUpScreen({
             <AppText color={theme.colors.primaryPressed}>{t('auth.backToSignIn')}</AppText>
           </Pressable>
         </Link>
-      </Screen>
+      </AuthLayout>
     );
   }
 
   return (
-    <Screen scroll>
-      <Logo size={56} subtitle={appLabel} />
+    <AuthLayout appLabel={appLabel} photo={3} compact>
       <AppText variant="h1">{t('auth.createTitle')}</AppText>
       {role !== 'customer' ? <Alert tone="info" message={t('auth.reviewNotice')} /> : null}
       {error ? <Alert message={error} /> : null}
@@ -178,7 +174,7 @@ export function SignUpScreen({
           </AppText>
         </Pressable>
       </Link>
-    </Screen>
+    </AuthLayout>
   );
 }
 
@@ -200,7 +196,7 @@ export function ForgotPasswordScreen({ redirectTo }: { redirectTo?: string }) {
   }
 
   return (
-    <Screen scroll>
+    <AuthLayout photo={2} compact>
       <AppText variant="h1">{t('auth.resetTitle')}</AppText>
       {sent ? (
         <Alert tone="success" message={t('auth.resetSent')} />
@@ -224,7 +220,7 @@ export function ForgotPasswordScreen({ redirectTo }: { redirectTo?: string }) {
           <AppText color={theme.colors.primaryPressed}>{t('auth.backToSignIn')}</AppText>
         </Pressable>
       </Link>
-    </Screen>
+    </AuthLayout>
   );
 }
 

@@ -17,7 +17,7 @@ const EXACT: Record<string, string> = {
     'ڈیل میں 5 سے 50 فیصد تک پورے فیصد کی رعایت ہو سکتی ہے۔',
   'Choose an end time in the future': 'ختم ہونے کا وقت آگے کا منتخب کریں۔',
   'Oyoo Foods has turned off deals for this restaurant. Please contact support':
-    'Oyoo Foods نے اس ریسٹورنٹ کی ڈیلز بند کر دی ہیں۔ براہ کرم سپورٹ سے رابطہ کریں۔',
+    'Oyoo Food نے اس ریسٹورنٹ کی ڈیلز بند کر دی ہیں۔ براہ کرم سپورٹ سے رابطہ کریں۔',
   'End busy mode before changing the preparation time':
     'تیاری کا وقت بدلنے سے پہلے مصروف موڈ ختم کریں۔',
   'Choose 10, 20 or 30 extra minutes for 30, 60 or 120 minutes':
@@ -135,7 +135,7 @@ const EXACT: Record<string, string> = {
   'File is too large (max 10 MB)': 'فائل بہت بڑی ہے (زیادہ سے زیادہ 10 MB)۔',
   'Image is too large (max 5 MB)': 'تصویر بہت بڑی ہے (زیادہ سے زیادہ 5 MB)۔',
   'Upload a JPEG, PNG or PDF file': 'JPEG، PNG یا PDF فائل اپ لوڈ کریں۔',
-  'Images must be uploaded through Oyoo Foods': 'تصاویر Oyoo Foods کے ذریعے ہی اپ لوڈ کریں۔',
+  'Images must be uploaded through Oyoo Foods': 'تصاویر Oyoo Food کے ذریعے ہی اپ لوڈ کریں۔',
   'Document not found': 'دستاویز نہیں ملی۔',
 
   // Restaurant

@@ -1,10 +1,10 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { funPalette, theme } from '@oyoo/theme';
-import { AppText, NotificationBell, useT } from '@oyoo/ui';
-import { Gradient, Mountains } from './Decor';
+import { palette, theme } from '@oyoo/theme';
+import { AppText, FOOD_PHOTOS, NotificationBell, useT } from '@oyoo/ui';
+import { useCart } from '@/state/cart';
 
 type DayPart = 'morning' | 'afternoon' | 'evening' | 'night';
 
@@ -15,9 +15,41 @@ function dayPart(hour: number): DayPart {
   return 'night';
 }
 
+/** A round white icon button in the header, with an optional count badge. */
+function HeaderIcon({
+  icon,
+  label,
+  onPress,
+  count = 0,
+}: {
+  icon: 'heart-outline' | 'bag-handle-outline';
+  label: string;
+  onPress: () => void;
+  count?: number;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={6}
+      style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.7 }]}
+    >
+      <Ionicons name={icon} size={22} color={palette.white} />
+      {count > 0 ? (
+        <View style={styles.badge}>
+          <AppText variant="small" color={palette.brand} style={styles.badgeText}>
+            {count > 9 ? '9+' : count}
+          </AppText>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
 /**
- * Coloured header of the home screen: delivery location, notifications, a greeting for the time of
- * day and the search bar, over the brand gradient with the Gilgit mountains.
+ * Brand-orange header of the home screen: delivery location, favourites, cart and notifications,
+ * a slim search bar, and a greeting for the time of day next to a plate of food.
  */
 export function HomeHero({
   locationLabel,
@@ -32,13 +64,15 @@ export function HomeHero({
 }) {
   const t = useT();
   const insets = useSafeAreaInsets();
+  const { itemCount } = useCart();
   const part = dayPart(new Date().getHours());
   const greeting = t(`home.greet.${part}`);
 
   return (
-    <View style={[styles.hero, { paddingTop: insets.top + theme.spacing.md }]}>
-      <Gradient colors={funPalette.gradients[0]} />
-      <Mountains height={84} />
+    <View style={[styles.hero, { paddingTop: insets.top + theme.spacing.sm }]}>
+      {/* Soft circles for depth. */}
+      <View style={[styles.blob, { width: 260, height: 260, top: -120, right: -90 }]} />
+      <View style={[styles.blob, { width: 160, height: 160, bottom: -40, left: -60 }]} />
 
       <View style={styles.topRow}>
         <Pressable
@@ -47,51 +81,68 @@ export function HomeHero({
           accessibilityLabel={t('home.deliveringTo', { place: locationLabel })}
           style={({ pressed }) => [styles.location, pressed && { opacity: 0.8 }]}
         >
-          <View style={styles.pin}>
-            <Ionicons name="location" size={16} color={theme.colors.primary} />
-          </View>
+          <Ionicons name="location-outline" size={22} color={palette.white} />
           <View style={{ flexShrink: 1 }}>
             <AppText variant="small" color="rgba(255,255,255,0.85)">
               {t('home.deliverTo')}
             </AppText>
-            <AppText variant="bodyStrong" color={theme.colors.onPrimary} numberOfLines={1}>
-              {locationLabel}
-            </AppText>
+            <View style={styles.placeRow}>
+              <AppText
+                variant="bodyStrong"
+                color={palette.white}
+                numberOfLines={1}
+                style={{ flexShrink: 1 }}
+              >
+                {locationLabel}
+              </AppText>
+              <Ionicons name="chevron-down" size={14} color={palette.white} />
+            </View>
           </View>
-          <Ionicons name="chevron-down" size={16} color={theme.colors.onPrimary} />
         </Pressable>
+        <HeaderIcon
+          icon="heart-outline"
+          label={t('home.favourites')}
+          onPress={() => router.push({ pathname: '/search', params: { favourites: '1' } })}
+        />
+        <HeaderIcon
+          icon="bag-handle-outline"
+          label={t('home.cart', { count: itemCount })}
+          count={itemCount}
+          onPress={() => router.push('/cart')}
+        />
         {signedIn ? (
-          <View style={styles.bell}>
-            <NotificationBell
-              app="customer"
-              color={theme.colors.onPrimary}
-              onPress={() => router.push('/notifications')}
-            />
-          </View>
+          <NotificationBell
+            app="customer"
+            color={palette.white}
+            onPress={() => router.push('/notifications')}
+          />
         ) : null}
-      </View>
-
-      <View style={styles.greeting}>
-        <AppText variant="h1" color={theme.colors.onPrimary}>
-          {firstName ? t('home.greetName', { greeting, name: firstName }) : greeting}
-        </AppText>
-        <AppText color="rgba(255,255,255,0.92)">{t(`home.hero.${part}`)}</AppText>
       </View>
 
       <Pressable
         onPress={() => router.push('/search')}
         accessibilityRole="search"
         accessibilityLabel={t('home.searchLabel')}
-        style={({ pressed }) => [styles.search, pressed && { opacity: 0.9 }]}
+        style={({ pressed }) => [styles.search, pressed && { opacity: 0.92 }]}
       >
-        <Ionicons name="search" size={20} color={theme.colors.primary} />
-        <AppText muted style={{ flex: 1 }}>
+        <Ionicons name="search-outline" size={18} color={theme.colors.textMuted} />
+        <AppText muted style={styles.searchText} numberOfLines={1}>
           {t('home.searchPlaceholder')}
         </AppText>
-        <View style={styles.searchGo}>
-          <Ionicons name="options-outline" size={16} color={theme.colors.onPrimary} />
-        </View>
       </Pressable>
+
+      <View style={styles.promo}>
+        <View style={{ flex: 1, gap: theme.spacing.xs }}>
+          <AppText style={styles.greeting} numberOfLines={2}>
+            {firstName ? t('home.greetName', { greeting, name: firstName }) : greeting}
+          </AppText>
+          <AppText color="rgba(255,255,255,0.95)">{t(`home.hero.${part}`)}</AppText>
+        </View>
+        <View style={styles.plateWrap}>
+          <Image source={FOOD_PHOTOS.plates[4]!} style={styles.plate} />
+          <Ionicons name="sparkles" size={22} color="#FFE08A" style={styles.sparkle} />
+        </View>
+      </View>
     </View>
   );
 }
@@ -99,55 +150,60 @@ export function HomeHero({
 const styles = StyleSheet.create({
   hero: {
     paddingHorizontal: theme.spacing.lg,
-    paddingBottom: theme.spacing.xl,
-    gap: theme.spacing.lg,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
+    paddingBottom: 44,
+    gap: theme.spacing.md,
     overflow: 'hidden',
-    backgroundColor: theme.colors.primary,
+    backgroundColor: palette.brand,
   },
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  blob: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.08)' },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
   location: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.spacing.sm,
+    gap: theme.spacing.xs,
     minHeight: theme.minTouchTarget,
   },
-  pin: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: theme.colors.surface,
+  placeRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  iconButton: {
+    width: 40,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  bell: {
-    borderRadius: theme.radii.pill,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+  badge: {
+    position: 'absolute',
+    top: 2,
+    right: 0,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    backgroundColor: palette.white,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  greeting: { gap: theme.spacing.xxs },
+  badgeText: { fontWeight: '800', fontSize: 11, lineHeight: 14 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.sm,
-    minHeight: 52,
-    paddingLeft: theme.spacing.md,
-    paddingRight: theme.spacing.xs,
-    borderRadius: theme.radii.pill,
-    backgroundColor: theme.colors.surface,
-    shadowColor: '#7F1D1D',
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
+    height: 42,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: 21,
+    backgroundColor: palette.white,
   },
-  searchGo: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+  searchText: { flex: 1, fontSize: 15 },
+  promo: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  greeting: { color: palette.white, fontSize: 24, lineHeight: 30, fontWeight: '800' },
+  plateWrap: { width: 112, height: 112 },
+  plate: {
+    width: 112,
+    height: 112,
+    borderRadius: 56,
+    borderWidth: 4,
+    borderColor: 'rgba(255,255,255,0.9)',
+    transform: [{ rotate: '-8deg' }],
   },
+  sparkle: { position: 'absolute', top: -4, left: -6 },
 });

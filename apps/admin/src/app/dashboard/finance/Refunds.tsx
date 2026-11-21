@@ -88,7 +88,7 @@ export async function Refunds() {
                       <option value="failed">Failed</option>
                     </select>
                     <select name="charged_to" aria-label="Who pays" defaultValue={r.charged_to}>
-                      <option value="platform">Oyoo Foods pays</option>
+                      <option value="platform">Oyoo Food pays</option>
                       <option value="merchant">Restaurant pays</option>
                     </select>
                     <input

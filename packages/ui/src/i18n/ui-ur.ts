@@ -26,7 +26,7 @@ export const UI_UR: Record<UiKey, string> = {
   'auth.password': 'پاس ورڈ',
   'auth.signIn': 'سائن ان',
   'auth.forgot': 'پاس ورڈ بھول گئے؟',
-  'auth.newHere': 'Oyoo Foods پر نئے ہیں؟',
+  'auth.newHere': 'Oyoo Food پر نئے ہیں؟',
   'auth.createAccountLink': 'اکاؤنٹ بنائیں',
   'auth.checkEmail': 'اپنی ای میل دیکھیں',
   'auth.verificationSent':
@@ -49,7 +49,7 @@ export const UI_UR: Record<UiKey, string> = {
   'access.checking': 'آپ کا اکاؤنٹ چیک ہو رہا ہے…',
   'access.unavailable': 'اکاؤنٹ دستیاب نہیں',
   'access.unavailableBody':
-    'یہ اکاؤنٹ {status} کر دیا گیا ہے۔ اگر آپ کے خیال میں یہ غلطی ہے تو Oyoo Foods سپورٹ سے رابطہ کریں۔',
+    'یہ اکاؤنٹ {status} کر دیا گیا ہے۔ اگر آپ کے خیال میں یہ غلطی ہے تو Oyoo Food سپورٹ سے رابطہ کریں۔',
   'access.status.active': 'فعال',
   'access.status.suspended': 'معطل',
   'access.status.deleted': 'ختم',
@@ -58,7 +58,7 @@ export const UI_UR: Record<UiKey, string> = {
   'access.notRegistered.rider': 'یہ اکاؤنٹ بطور رائیڈر رجسٹر نہیں ہے۔',
   'access.notRegistered.merchant': 'یہ اکاؤنٹ بطور ریسٹورنٹ رجسٹر نہیں ہے۔',
   'access.notRegistered.admin': 'یہ اکاؤنٹ بطور ایڈمن رجسٹر نہیں ہے۔',
-  'access.otherApp': 'کسی دوسرے اکاؤنٹ سے سائن ان کریں یا متعلقہ Oyoo Foods ایپ ڈاؤن لوڈ کریں۔',
+  'access.otherApp': 'کسی دوسرے اکاؤنٹ سے سائن ان کریں یا متعلقہ Oyoo Food ایپ ڈاؤن لوڈ کریں۔',
 
   'status.order.pending_payment': 'ادائیگی کا انتظار',
   'status.order.placed': 'آرڈر ہو گیا',

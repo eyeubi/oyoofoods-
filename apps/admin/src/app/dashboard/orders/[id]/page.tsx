@@ -473,7 +473,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                 required
               />
               <select name="charged_to" aria-label="Who pays" defaultValue="platform">
-                <option value="platform">Oyoo Foods pays</option>
+                <option value="platform">Oyoo Food pays</option>
                 <option value="merchant">Deduct from the restaurant</option>
               </select>
               <input name="reason" placeholder="Reason (required)" aria-label="Reason" required />

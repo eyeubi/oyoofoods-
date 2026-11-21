@@ -17,4 +17,4 @@ export const theme = {
 
 export type Theme = typeof theme & { colors: ColorScheme };
 
-export const BRAND_NAME = 'Oyoo Foods';
+export const BRAND_NAME = 'Oyoo Food';

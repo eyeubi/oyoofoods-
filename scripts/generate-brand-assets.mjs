@@ -1,4 +1,4 @@
-// Renders Oyoo Foods app icons, adaptive icons and splash images from the brand mark.
+// Renders Oyoo Food app icons, adaptive icons and splash images from the brand mark.
 // Usage: pnpm brand:assets
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const BRAND = '#FF322E';
+const BRAND = '#FF5D00';
 const WHITE = '#FFFFFF';
 const mark = readFileSync(join(root, 'assets/brand/oyoo-mark.svg'), 'utf8');
 
