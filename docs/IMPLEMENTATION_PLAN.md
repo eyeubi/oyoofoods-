@@ -68,7 +68,7 @@ Last updated: 2026-10-30 (end of Phase 3)
 - ✅ Onboarding/welcome screens (first launch), guest browsing (home, search, store, cart)
 - ✅ Address management: GPS pin (permission-aware), device reverse-geocode prefill, default/select/delete
 - ✅ Home: delivery location selector, categories, top rated, nearby/all restaurants, closed-state badges
-- 🟡 Promotional banners — needs an admin-managed banner model (Phase 5)
+- ✅ Promotional banners — admin-managed home banners with schedules (Phase 11, Dashboard → Home banners)
 - ✅ Search: store and dish names, category filter, open-now, sort (recommended/rating/nearest/fastest)
 - ✅ Store page with hours and minimum order; product sheet with variants, add-on min/max rules, notes, quantity
 - ✅ Cart: single store (explicit "start new cart" confirmation), persisted on device, merges identical lines
@@ -250,9 +250,11 @@ Features found missing after Phase 7 that need no outside accounts.
   account you agree…"), Account screens and the delete-account screen
 - ✅ Fixed duplicate screen declarations left by an earlier patch (notifications/team/reviews) in the app layouts
 - ✅ Tests: 4 database tests (deletion, refusals, anonymous calls, per-app support replies)
-- ⬜ KYC files in the private storage bucket are not removed by account deletion (SQL cannot delete storage objects);
-  remove them with the Storage API or dashboard when processing deletions, or add a scheduled Edge Function
-- ⬜ Publish the privacy policy and terms pages (legal text needed from you) and enter their URLs in admin
+- ✅ KYC files and avatars of deleted accounts are queued (Phase 10, `storage_cleanup_queue`) and removed by an admin
+  from Security → Privacy cleanup in the dashboard (Storage API)
+- 🟡 Draft privacy policy and terms at `/legal/privacy` and `/legal/terms` on the admin site (Phase 30), written from
+  how the apps work; company details and the liability section need the client and a lawyer, then enter the URLs in
+  admin Settings
 
 ### Phase 10 — Privacy cleanup, background tracking, favourites ✅ (2026-10-30)
 
@@ -519,6 +521,25 @@ Features found missing after Phase 7 that need no outside accounts.
 - ✅ Food photos are bundled in `packages/ui/assets/food` (TheMealDB / TheCocktailDB, see SOURCES.txt) — **replace
   them with licensed or own photography before launch**
 - ✅ Checks 34/34; smoke tests pass for all three apps; checked in English and Urdu in the browser
+
+### Phase 28 — Brand name in database messages; security updates ✅ (2026-11-21)
+
+- ✅ Migration 034: every message the database sends says "Oyoo Food" (image checks, cash deposit notice, deal
+  messages, Urdu templates); a test fails if any function keeps the old name. Payment return page renamed too
+- ✅ Next.js 16.4.3 → 16.4.6 (moderate advisories), Expo packages to SDK 58's recommended versions, node-forge pinned
+  to a patched release; the one remaining advisory (minimatch) is inside Expo's command-line tool only
+
+### Phase 29 — Restaurant page header ✅ (2026-11-21)
+
+- ✅ Cover photo (or a plate of food on the brand gradient), logo, name and address on a rising card, quick facts
+  (open/closed, rating, prep time, minimum order), the deal banner and section tabs that jump through the menu
+
+### Phase 30 — Oyoo Mart demo store and legal page drafts ✅ (2026-11-21)
+
+- ✅ Dev project: "Oyoo Fresh Mart" in the Grocery & Mart category with 18 products in four sections (dairy and eggs,
+  bakery, fruit and veg, pantry), product photos, cover and logo; its owner account is kept with the demo logins
+- 🟡 Draft privacy policy (`/legal/privacy`) and terms (`/legal/terms`) on the admin site, describing how the apps
+  actually handle data; company details and liability need the client and a lawyer
 
 ## Blocked / needs credentials
 
