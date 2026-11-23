@@ -1,32 +1,25 @@
 import { View } from 'react-native';
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Circle, G, Path } from 'react-native-svg';
 import { BRAND_NAME, palette, theme } from '@oyoo/theme';
 import { AppText } from './AppText';
+import { LOGO_SCOOTER, LOGO_SCOOTER_TRANSFORM, LOGO_VIEWBOX, LOGO_WORDS } from './logoArt';
 
-/**
- * Oyoo Food mark: a steaming bowl whose rim forms a smile, on a brand-red tile.
- * Original artwork; the same geometry is used in assets/brand/oyoo-mark.svg.
- */
+/** The official Oyoo Food logo: "OYOO FOOD" over a delivery scooter on an orange disc. */
 export function LogoMark({ size = 64 }: { size?: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 512 512" accessibilityLabel={`${BRAND_NAME} logo`}>
-      <Rect width="512" height="512" rx="112" fill={palette.brand} />
-      <Path
-        d="M206 108c-22 26 22 44 0 70M256 96c-22 30 22 50 0 82M306 108c-22 26 22 44 0 70"
-        stroke={palette.white}
-        strokeWidth="22"
-        strokeLinecap="round"
-        fill="none"
-      />
-      <Path d="M104 236h304c0 92-68 164-152 164S104 328 104 236z" fill={palette.white} />
-      <Path
-        d="M178 288c22 30 50 44 78 44s56-14 78-44"
-        stroke={palette.brand}
-        strokeWidth="20"
-        strokeLinecap="round"
-        fill="none"
-      />
-      <Rect x="196" y="404" width="120" height="22" rx="11" fill={palette.white} />
+    <Svg
+      width={size}
+      height={size}
+      viewBox={LOGO_VIEWBOX}
+      accessibilityLabel={`${BRAND_NAME} logo`}
+    >
+      <Circle cx="500" cy="500" r="490" fill={palette.brand} />
+      <Path d={LOGO_WORDS} fill={palette.white} />
+      <G transform={LOGO_SCOOTER_TRANSFORM}>
+        {LOGO_SCOOTER.map(([tone, d], i) => (
+          <Path key={i} d={d} fill={tone === 'fg' ? palette.white : palette.brand} />
+        ))}
+      </G>
     </Svg>
   );
 }
