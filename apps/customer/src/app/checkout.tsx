@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { Ionicons } from '@expo/vector-icons';
@@ -33,6 +34,8 @@ const PENDING_CHECKOUT_KEY = 'oyoo.pendingCheckout.v1';
 export default function Checkout() {
   const { client } = useAuth();
   const t = useT();
+  // Keeps the bottom button above the phone's navigation bar (Android draws apps edge to edge).
+  const insets = useSafeAreaInsets();
   const { addresses, deliveryPoint, selectAddress, settings } = useAppState();
   const cart = useCart();
   const [addressId, setAddressId] = useState<string | null>(
@@ -336,7 +339,7 @@ export default function Checkout() {
           <Alert tone="info" message={t('checkout.safeRetry')} />
         ) : null}
       </ScrollView>
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: theme.spacing.lg + insets.bottom }]}>
         <Button
           title={
             quote?.ok

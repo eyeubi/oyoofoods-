@@ -24,7 +24,7 @@ export function ServiceTiles() {
       key: 'food',
       label: t('home.svc.food'),
       sub: t('home.svc.foodSub'),
-      bg: '#FFF1E8',
+      bg: funPalette.tiles[0].bg,
       image: FOOD_PHOTOS.services.food,
       onPress: () => router.push('/search'),
     },
@@ -32,7 +32,7 @@ export function ServiceTiles() {
       key: 'mart',
       label: t('home.svc.mart'),
       sub: t('home.svc.martSub'),
-      bg: '#E8F7EC',
+      bg: funPalette.tiles[2].bg,
       image: null,
       onPress: () => router.push({ pathname: '/search', params: { category: MART_CATEGORY } }),
     },
@@ -40,7 +40,7 @@ export function ServiceTiles() {
       key: 'offers',
       label: t('home.svc.offers'),
       sub: t('home.svc.offersSub'),
-      bg: '#FFF4D6',
+      bg: funPalette.tiles[1].bg,
       image: FOOD_PHOTOS.services.offers,
       onPress: () => router.push({ pathname: '/search', params: { deals: '1' } }),
     },
@@ -48,7 +48,7 @@ export function ServiceTiles() {
       key: 'top',
       label: t('home.svc.top'),
       sub: t('home.svc.topSub'),
-      bg: '#F1ECFF',
+      bg: funPalette.tiles[3].bg,
       image: FOOD_PHOTOS.services.fresh,
       onPress: () => router.push({ pathname: '/search', params: { sort: 'rating' } }),
     },
@@ -126,7 +126,7 @@ export function CategoryPhotos({ categories }: { categories: StoreCategory[] }) 
             onPress={() => router.push({ pathname: '/search', params: { category: c.slug } })}
             accessibilityRole="button"
             accessibilityLabel={t('home.categoryA11y', { name: c.name })}
-            style={({ pressed }) => [styles.cat, pressed && { opacity: 0.85 }]}
+            style={({ pressed }) => [styles.cat, pressed && { transform: [{ scale: 0.93 }] }]}
           >
             <View style={[styles.catCircle, { backgroundColor: tone.bg }]}>
               {photo ? (
@@ -370,9 +370,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 18,
-    backgroundColor: '#FFF3EB',
+    backgroundColor: funPalette.tiles[4].bg,
     borderWidth: 1,
-    borderColor: '#FFD6BD',
+    borderColor: funPalette.tiles[3].bg,
     shadowColor: '#000',
     shadowOpacity: 0.15,
     shadowRadius: 12,

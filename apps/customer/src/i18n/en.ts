@@ -421,6 +421,21 @@ export const EN = {
   'vehicle.bicycle': 'bicycle',
   'vehicle.car': 'car',
   'vehicle.on_foot': 'on foot',
+  'carousel.label': 'Offers and highlights',
+  'carousel.limited': 'Limited time',
+  'carousel.off': '{percent}% OFF',
+  'carousel.at': 'at {store}',
+  'carousel.orderNow': 'Order now',
+  'carousel.shopNow': 'Shop now',
+  'carousel.explore': 'Explore',
+  'carousel.martTitle': 'Groceries, delivered',
+  'carousel.martBody': 'Milk, bread, eggs and more from Oyoo Mart.',
+  'carousel.codTitle': 'Pay cash on delivery',
+  'carousel.codBody': 'Pay the rider when your order arrives.',
+  'carousel.topTitle': 'Top rated near you',
+  'carousel.topBody': 'The kitchens our customers love most.',
+  'placed.title': 'Order placed!',
+  'placed.body': 'We have sent it to the restaurant.',
 } as const;
 
 export type CustomerKey = keyof typeof EN;

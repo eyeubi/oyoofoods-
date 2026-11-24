@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Platform, Pressable, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatMoney } from '@oyoo/domain';
@@ -13,10 +14,41 @@ export function CartBar({ bottomInset = true }: { bottomInset?: boolean }) {
   const { currency } = useAppState();
   const insets = useSafeAreaInsets();
   const t = useT();
-  if (itemCount === 0) return null;
+  // Slides up when the first item goes in, and gives a small bounce each time the count changes.
+  const enter = useRef(new Animated.Value(0)).current;
+  const bump = useRef(new Animated.Value(1)).current;
+  const shown = itemCount > 0;
+  useEffect(() => {
+    Animated.spring(enter, {
+      toValue: shown ? 1 : 0,
+      friction: 7,
+      tension: 80,
+      useNativeDriver: native,
+    }).start();
+  }, [shown, enter]);
+  useEffect(() => {
+    if (!itemCount) return;
+    bump.setValue(1.12);
+    Animated.spring(bump, {
+      toValue: 1,
+      friction: 4,
+      tension: 160,
+      useNativeDriver: native,
+    }).start();
+  }, [itemCount, bump]);
+  if (!shown) return null;
   return (
-    <View
-      style={[styles.wrap, { paddingBottom: (bottomInset ? insets.bottom : 0) + theme.spacing.sm }]}
+    <Animated.View
+      style={[
+        styles.wrap,
+        { paddingBottom: (bottomInset ? insets.bottom : 0) + theme.spacing.sm },
+        {
+          opacity: enter,
+          transform: [
+            { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [80, 0] }) },
+          ],
+        },
+      ]}
     >
       <Pressable
         onPress={() => router.push('/cart')}
@@ -30,11 +62,11 @@ export function CartBar({ bottomInset = true }: { bottomInset?: boolean }) {
           pressed && { backgroundColor: theme.colors.primaryPressed },
         ]}
       >
-        <View style={styles.count}>
+        <Animated.View style={[styles.count, { transform: [{ scale: bump }] }]}>
           <AppText variant="bodyStrong" color={theme.colors.primaryPressed}>
             {itemCount}
           </AppText>
-        </View>
+        </Animated.View>
         <AppText variant="bodyStrong" color={theme.colors.onPrimary} style={styles.label}>
           {t('cartBar.view')}
         </AppText>
@@ -42,9 +74,11 @@ export function CartBar({ bottomInset = true }: { bottomInset?: boolean }) {
           {formatMoney(estimatedSubtotal, currency)}
         </AppText>
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }
+
+const native = Platform.OS !== 'web';
 
 const styles = StyleSheet.create({
   wrap: {

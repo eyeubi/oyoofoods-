@@ -27,7 +27,8 @@ import {
 import { cacheKeys, readCache, writeCache } from '@/state/cache';
 import { dealPercent, useLiveDeals } from '@/state/deals';
 import { CartBar } from '@/components/CartBar';
-import { HomeBanners } from '@/components/HomeBanners';
+import { HeroCarousel } from '@/components/home/HeroCarousel';
+import { PopIn } from '@/components/home/Decor';
 import { HomeHero } from '@/components/home/HomeHero';
 import { OrderAgainRow } from '@/components/home/OrderAgainRow';
 import { PromoPopup } from '@/components/home/PromoPopup';
@@ -222,6 +223,9 @@ export default function Home() {
             <View style={styles.sheet}>
               <ServiceTiles />
             </View>
+            <PopIn delay={120}>
+              <HeroCarousel banners={banners} dealStores={dealStores} deals={deals} />
+            </PopIn>
             <OrderAgainRow />
             {savedAt ? (
               <View style={styles.pad}>
@@ -263,18 +267,12 @@ export default function Home() {
             ) : null}
 
             {categories.length ? (
-              <View style={styles.section}>
+              <PopIn delay={220} style={styles.section}>
                 <View style={styles.pad}>
                   <SectionTitle icon="fast-food" tone={0} title={t('home.categories')} />
                 </View>
                 <CategoryPhotos categories={categories} />
-              </View>
-            ) : null}
-
-            {banners.length ? (
-              <View style={styles.pad}>
-                <HomeBanners banners={banners} />
-              </View>
+              </PopIn>
             ) : null}
 
             {dealStores.length ? (
@@ -335,8 +333,9 @@ export default function Home() {
           </View>
         }
         ListFooterComponent={stores.length ? <HomeFooter /> : undefined}
-        renderItem={({ item }) => (
-          <View style={styles.pad}>
+        renderItem={({ item, index }) => (
+          // Cards pop in as they first appear; the first few one after another.
+          <PopIn delay={Math.min(index, 4) * 70} style={styles.pad}>
             {item.kind === 'store' ? (
               <StoreCard
                 store={item.store}
@@ -349,7 +348,7 @@ export default function Home() {
             ) : (
               <TipCard kind={item.tip} index={item.n} />
             )}
-          </View>
+          </PopIn>
         )}
       />
       <CartBar bottomInset={false} />

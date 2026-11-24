@@ -22,6 +22,7 @@ import {
   useT,
 } from '@oyoo/ui';
 import { PriceBreakdown } from '@/components/PriceBreakdown';
+import { OrderPlacedCelebration } from '@/components/OrderPlacedCelebration';
 import { RateOrder } from '@/components/RateOrder';
 import { RiderTracker } from '@/components/RiderTracker';
 import { PAYMENT_MESSAGES, payOnline, type PaymentOutcome } from '@/lib/payments';
@@ -406,6 +407,7 @@ export default function OrderScreen() {
           }
         />
       </ScrollView>
+      {placed ? <OrderPlacedCelebration /> : null}
     </View>
   );
 }

@@ -33,21 +33,22 @@ export const palette = {
  * background with a text colour that keeps >= 4.5:1 contrast on it; gradients carry white text.
  */
 export const funPalette = {
+  // Warm shades around the brand orange, plus amber and a fresh green, so every screen stays on brand.
   tiles: [
     { bg: '#FFEDE0', fg: '#9A3412' },
     { bg: '#FFF4CC', fg: '#854D0E' },
     { bg: '#E3F8E8', fg: '#166534' },
-    { bg: '#E5EEFF', fg: '#1E40AF' },
-    { bg: '#F1E8FF', fg: '#5B21B6' },
-    { bg: '#FFE4EE', fg: '#9D174D' },
-    { bg: '#DDF5F2', fg: '#115E59' },
+    { bg: '#FFE8D6', fg: '#9A3412' },
+    { bg: '#FFF0E5', fg: '#B23C00' },
+    { bg: '#FFE4DE', fg: '#B42318' },
+    { bg: '#FFF7E6', fg: '#92400E' },
   ],
   gradients: [
     ['#FF5D00', '#FF9A3D'],
-    ['#6D28D9', '#DB2777'],
-    ['#0F766E', '#15803D'],
-    ['#1D4ED8', '#6D28D9'],
-    ['#C2410C', '#DC2626'],
+    ['#E14F00', '#FF7A1A'],
+    ['#C2410C', '#FF8A3D'],
+    ['#FF6A13', '#FFB347'],
+    ['#B84300', '#FF5D00'],
   ],
   star: '#F59E0B',
   fresh: '#16A34A',

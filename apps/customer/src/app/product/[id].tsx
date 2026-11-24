@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert as NativeAlert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -72,6 +73,8 @@ function ProductForm({
   const [notes, setNotes] = useState('');
   const [showProblems, setShowProblems] = useState(false);
   const t = useT();
+  // Keeps the bottom button above the phone's navigation bar (Android draws apps edge to edge).
+  const insets = useSafeAreaInsets();
 
   const selection = { variantId, addonIds };
   const problems = selectionProblems(product, selection);
@@ -186,7 +189,7 @@ function ProductForm({
         />
         {showProblems && problems.length ? <Alert message={problems.join(' ')} /> : null}
       </ScrollView>
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: theme.spacing.lg + insets.bottom }]}>
         <Button
           title={t('product.add', {
             count: quantity,

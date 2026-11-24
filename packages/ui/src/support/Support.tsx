@@ -18,6 +18,7 @@ import {
   type TicketMessage,
   type TicketSummary,
 } from '@oyoo/api-client';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@oyoo/theme';
 import { useAuth } from '../auth/AuthProvider';
 import { AppText } from '../components/AppText';
@@ -245,6 +246,8 @@ export function SupportConversationScreen({
 }) {
   const { client, session } = useAuth();
   const t = useT();
+  // Keeps the message box above the phone's navigation bar.
+  const insets = useSafeAreaInsets();
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reply, setReply] = useState('');
@@ -326,7 +329,7 @@ export function SupportConversationScreen({
           );
         })}
       </ScrollView>
-      <View style={styles.composer}>
+      <View style={[styles.composer, { paddingBottom: theme.spacing.lg + insets.bottom }]}>
         {sendError ? <Alert message={sendError} /> : null}
         {closed ? (
           <AppText muted>{t('support.closedNote')}</AppText>

@@ -8,6 +8,7 @@ import {
   sendOrderMessage,
   type OrderMessage,
 } from '@oyoo/api-client';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@oyoo/theme';
 import { useAuth } from '../auth/AuthProvider';
 import { AppText } from '../components/AppText';
@@ -87,6 +88,8 @@ export function OrderChatScreen({
 }) {
   const { client, session } = useAuth();
   const t = useT();
+  // Keeps the message box above the phone's navigation bar.
+  const insets = useSafeAreaInsets();
   const [chat, setChat] = useState<{
     orderNumber: string;
     status: string;
@@ -172,7 +175,7 @@ export function OrderChatScreen({
           );
         })}
       </ScrollView>
-      <View style={styles.composer}>
+      <View style={[styles.composer, { paddingBottom: theme.spacing.lg + insets.bottom }]}>
         {sendError ? <Alert message={sendError} /> : null}
         {open ? (
           <>
