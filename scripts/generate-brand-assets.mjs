@@ -47,5 +47,11 @@ for (const app of ['customer', 'rider', 'merchant']) {
 const adminPublic = join(root, 'apps', 'admin', 'public');
 mkdirSync(adminPublic, { recursive: true });
 writeFileSync(join(adminPublic, 'oyoo-mark.svg'), logo);
-render(logo, 180, join(adminPublic, 'apple-touch-icon.png'));
+// Home-screen icons for the dashboard (web app manifest), labelled ADMIN.
+const adminArt = inner(read('icon-art-admin.svg'));
+const adminLogo = read('oyoo-logo-admin.svg');
+render(svg(adminArt, { bg: BRAND, scale: 0.95 }), 180, join(adminPublic, 'apple-touch-icon.png'));
+render(adminLogo, 192, join(adminPublic, 'icon-192.png'));
+render(adminLogo, 512, join(adminPublic, 'icon-512.png'));
+render(svg(adminArt, { bg: BRAND, scale: 0.74 }), 512, join(adminPublic, 'icon-maskable-512.png'));
 render(logo, 32, join(adminPublic, 'favicon-32.png'));

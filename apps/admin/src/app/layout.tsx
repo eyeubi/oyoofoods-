@@ -1,5 +1,5 @@
-import type { Metadata } from 'next';
-import { BRAND_NAME, lightColors, radii, spacing } from '@oyoo/theme';
+import type { Metadata, Viewport } from 'next';
+import { BRAND_NAME, lightColors, palette, radii, spacing } from '@oyoo/theme';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -7,7 +7,10 @@ export const metadata: Metadata = {
   description: `${BRAND_NAME} operations dashboard`,
   icons: { icon: '/favicon-32.png', apple: '/apple-touch-icon.png' },
   robots: { index: false, follow: false },
+  appleWebApp: { capable: true, title: 'Oyoo Admin', statusBarStyle: 'default' },
 };
+
+export const viewport: Viewport = { themeColor: palette.brand };
 
 // Theme tokens from @oyoo/theme become CSS variables so no stylesheet hard-codes brand colors.
 const cssVars = [
