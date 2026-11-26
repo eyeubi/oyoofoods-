@@ -1,20 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import {
   listCategories,
   listHomeBanners,
   listStores,
   type HomeBanner,
   type StoreCategory,
+  type StoreDeal,
   type StoreSummary,
 } from '@oyoo/api-client';
-import { funPalette, theme } from '@oyoo/theme';
+import { theme } from '@oyoo/theme';
 import {
-  Alert,
-  AppText,
-  Button,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -39,7 +36,15 @@ import {
   SpotlightCard,
   TipCard,
 } from '@/components/home/HomeSections';
-import { CategoryPhotos, DealCards, LiveDealBar, ServiceTiles } from '@/components/home/HomeShop';
+import {
+  CategoryPhotos,
+  DealCards,
+  HOME_CHEF_CATEGORY,
+  LiveDealBar,
+  SHOP_CATEGORIES,
+  ServiceTiles,
+} from '@/components/home/HomeShop';
+import { DiscountRow, HomeChefRow, LocationGate } from '@/components/home/HomeMore';
 import { useCart } from '@/state/cart';
 import { useAppState } from '@/state/app';
 import { useFavorites } from '@/state/favorites';
@@ -76,21 +81,30 @@ function withExtras(stores: StoreSummary[], categories: StoreCategory[]): Row[] 
   return rows;
 }
 
+/** A shop (Oyoo Mart, grocery, health & beauty) rather than a restaurant. */
+const isShop = (s: StoreSummary) => s.categories.some((c) => SHOP_CATEGORIES.has(c));
+/** When a deal ends, for sorting; deals without an end go last. */
+const endsAt = (d: StoreDeal | undefined) => (d?.ends_at ? Date.parse(d.ends_at) : Infinity);
+
 interface HomeData {
   categories: StoreCategory[];
   banners: HomeBanner[];
   stores: StoreSummary[];
   topRated: StoreSummary[];
+  homeChefs: StoreSummary[];
 }
 
 export default function Home() {
-  const { client, status, session } = useAuth();
+  const { client, status } = useAuth();
   const { deliveryPoint, currency, locateMe } = useAppState();
   const t = useT();
   const [categories, setCategories] = useState<StoreCategory[]>([]);
   const [banners, setBanners] = useState<HomeBanner[]>([]);
   const [stores, setStores] = useState<StoreSummary[] | null>(null);
   const [topRated, setTopRated] = useState<StoreSummary[]>([]);
+  const [homeChefs, setHomeChefs] = useState<StoreSummary[]>([]);
+  // Set when the customer chooses to look around without a location (e.g. location turned off).
+  const [browseAnyway, setBrowseAnyway] = useState(false);
   const { ids: favoriteIds } = useFavorites();
   const deals = useLiveDeals();
   const { itemCount } = useCart();
@@ -106,8 +120,6 @@ export default function Home() {
 
   const lat = deliveryPoint?.latitude ?? null;
   const lng = deliveryPoint?.longitude ?? null;
-  const fullName = (session?.user.user_metadata?.full_name as string | undefined)?.trim();
-  const firstName = fullName ? fullName.split(/\s+/)[0]! : null;
 
   const homeKey = cacheKeys.home(lat, lng);
   const load = useCallback(async () => {
@@ -117,6 +129,7 @@ export default function Home() {
       setBanners(d.banners);
       setStores(d.stores);
       setTopRated(d.topRated);
+      setHomeChefs(d.homeChefs ?? []);
     };
     // First visit to this location: show the saved copy while the latest loads.
     if (shown.current?.key !== homeKey) {
@@ -127,11 +140,12 @@ export default function Home() {
         shown.current = { key: homeKey, savedAt: saved.savedAt };
       }
     }
-    const [cats, all, top, promo] = await Promise.all([
+    const [cats, all, top, promo, chefs] = await Promise.all([
       listCategories(client),
       listStores(client, { lat, lng, sort: 'recommended', limit: 50 }),
       listStores(client, { lat, lng, sort: 'rating', limit: 10 }),
       listHomeBanners(client),
+      listStores(client, { lat, lng, category: HOME_CHEF_CATEGORY, sort: 'rating', limit: 10 }),
     ]);
     if (!all.ok) {
       // Keep what is on screen for this location and say how old it is.
@@ -146,7 +160,8 @@ export default function Home() {
       categories: cats.ok ? cats.data : [],
       banners: promo.ok ? promo.data : [],
       stores: all.data,
-      topRated: top.ok ? top.data.filter((s) => s.rating_count > 0 && s.is_open) : [],
+      topRated: top.ok ? top.data.filter((s) => s.rating_count > 0 && s.is_open && !isShop(s)) : [],
+      homeChefs: chefs.ok ? chefs.data : [],
     };
     apply(fresh);
     setSavedAt(null);
@@ -159,14 +174,26 @@ export default function Home() {
   }, [load]);
   useOnReconnect(() => void load());
 
-  const rows = useMemo(() => withExtras(stores ?? [], categories), [stores, categories]);
-  // Open restaurants with a live deal, biggest first.
+  // Restaurant lists leave out the shops (Oyoo Mart, grocery, health & beauty): they have their own tiles.
+  const restaurants = useMemo(() => (stores ?? []).filter((s) => !isShop(s)), [stores]);
+  const rows = useMemo(() => withExtras(restaurants, categories), [restaurants, categories]);
+  // Open places with a live deal, biggest first.
   const dealStores = useMemo(
     () =>
       (stores ?? [])
         .filter((s) => s.is_open && deals.has(s.id))
         .sort((a, b) => deals.get(b.id)!.percent_bps - deals.get(a.id)!.percent_bps),
     [stores, deals],
+  );
+  // "Deals today": the deals that end soonest. "Discount up to 30%": every deal of 30% or less.
+  const todayDeals = useMemo(
+    () =>
+      [...dealStores].sort((a, b) => endsAt(deals.get(a.id)) - endsAt(deals.get(b.id))).slice(0, 6),
+    [dealStores, deals],
+  );
+  const discounts = useMemo(
+    () => dealStores.filter((s) => deals.get(s.id)!.percent_bps <= 3000 && !isShop(s)),
+    [dealStores, deals],
   );
 
   async function onLocate() {
@@ -184,6 +211,17 @@ export default function Home() {
   const onLocationPress = () =>
     status === 'signedIn' ? router.push('/addresses') : void onLocate();
 
+  if (!deliveryPoint && !browseAnyway) {
+    return (
+      <LocationGate
+        signedIn={status === 'signedIn'}
+        locating={locating}
+        notice={locationNotice}
+        onLocate={() => void onLocate()}
+        onBrowse={() => setBrowseAnyway(true)}
+      />
+    );
+  }
   if (error && !stores) return <ErrorState message={error} onRetry={load} />;
   if (!stores) return <LoadingState label={t('home.finding')} />;
 
@@ -215,54 +253,20 @@ export default function Home() {
             <HomeHero
               locationLabel={deliveryPoint ? placeLabel(t, deliveryPoint) : t('home.setLocation')}
               onLocationPress={onLocationPress}
-              firstName={firstName}
               signedIn={status === 'signedIn'}
+              slider={
+                <HeroCarousel banners={banners} dealStores={dealStores} deals={deals} onBrand />
+              }
             />
 
-            {/* White sheet rising over the orange header, with the four service doors. */}
+            {/* White sheet rising over the orange header, with the four main products. */}
             <View style={styles.sheet}>
               <ServiceTiles />
             </View>
-            <PopIn delay={120}>
-              <HeroCarousel banners={banners} dealStores={dealStores} deals={deals} />
-            </PopIn>
             <OrderAgainRow />
             {savedAt ? (
               <View style={styles.pad}>
                 <SavedCopyNotice savedAt={savedAt} />
-              </View>
-            ) : null}
-
-            {!deliveryPoint ? (
-              <View style={[styles.pad, styles.whereCard]}>
-                <View style={styles.whereRow}>
-                  <View style={styles.whereIcon}>
-                    <Ionicons name="map" size={22} color={funPalette.tiles[1].fg} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <AppText variant="bodyStrong" color={funPalette.tiles[1].fg}>
-                      {t('home.whereTitle')}
-                    </AppText>
-                    <AppText variant="caption" color={funPalette.tiles[1].fg}>
-                      {t('home.whereBody')}
-                    </AppText>
-                  </View>
-                </View>
-                {locationNotice ? <Alert tone="warning" message={locationNotice} /> : null}
-                <View style={styles.whereButtons}>
-                  <View style={{ flex: 1 }}>
-                    <Button title={t('home.useLocation')} onPress={onLocate} loading={locating} />
-                  </View>
-                  {status === 'signedIn' ? (
-                    <View style={{ flex: 1 }}>
-                      <Button
-                        title={t('home.addAddress')}
-                        variant="secondary"
-                        onPress={() => router.push('/addresses/new')}
-                      />
-                    </View>
-                  ) : null}
-                </View>
               </View>
             ) : null}
 
@@ -275,7 +279,7 @@ export default function Home() {
               </PopIn>
             ) : null}
 
-            {dealStores.length ? (
+            {todayDeals.length ? (
               <View style={styles.section}>
                 <View style={styles.pad}>
                   <SectionTitle
@@ -285,16 +289,21 @@ export default function Home() {
                     subtitle={t('home.dealsSub')}
                   />
                 </View>
-                <DealCards stores={dealStores} deals={deals} currency={currency} />
+                <DealCards stores={todayDeals} deals={deals} currency={currency} />
               </View>
             ) : null}
 
-            {favorites.length ? (
+            {discounts.length ? (
               <View style={styles.section}>
                 <View style={styles.pad}>
-                  <SectionTitle icon="heart" tone={5} title={t('home.favourites')} />
+                  <SectionTitle
+                    icon="flash"
+                    tone={0}
+                    title={t('home.discountTitle')}
+                    subtitle={t('home.discountSub')}
+                  />
                 </View>
-                <RankedCarousel stores={favorites} currency={currency} deals={deals} />
+                <DiscountRow stores={discounts} deals={deals} currency={currency} />
               </View>
             ) : null}
 
@@ -312,13 +321,36 @@ export default function Home() {
               </View>
             ) : null}
 
-            {stores.length ? (
+            {homeChefs.length ? (
+              <View style={styles.section}>
+                <View style={styles.pad}>
+                  <SectionTitle
+                    icon="home"
+                    tone={6}
+                    title={t('home.homeChefTitle')}
+                    subtitle={t('home.homeChefSub')}
+                  />
+                </View>
+                <HomeChefRow stores={homeChefs} />
+              </View>
+            ) : null}
+
+            {favorites.length ? (
+              <View style={styles.section}>
+                <View style={styles.pad}>
+                  <SectionTitle icon="heart" tone={5} title={t('home.favourites')} />
+                </View>
+                <RankedCarousel stores={favorites} currency={currency} deals={deals} />
+              </View>
+            ) : null}
+
+            {restaurants.length ? (
               <View style={styles.pad}>
                 <SectionTitle
                   icon="restaurant"
                   tone={3}
                   title={deliveryPoint ? t('home.nearYou') : t('home.all')}
-                  subtitle={t('home.restaurantCount', { count: stores.length })}
+                  subtitle={t('home.restaurantCount', { count: restaurants.length })}
                 />
               </View>
             ) : null}
@@ -332,7 +364,7 @@ export default function Home() {
             />
           </View>
         }
-        ListFooterComponent={stores.length ? <HomeFooter /> : undefined}
+        ListFooterComponent={restaurants.length ? <HomeFooter /> : undefined}
         renderItem={({ item, index }) => (
           // Cards pop in as they first appear; the first few one after another.
           <PopIn delay={Math.min(index, 4) * 70} style={styles.pad}>
@@ -373,21 +405,4 @@ const styles = StyleSheet.create({
   },
   pad: { paddingHorizontal: theme.spacing.lg },
   section: { gap: theme.spacing.md },
-  whereCard: {
-    marginHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.lg,
-    borderRadius: 22,
-    gap: theme.spacing.md,
-    backgroundColor: funPalette.tiles[1].bg,
-  },
-  whereRow: { flexDirection: 'row', gap: theme.spacing.md, alignItems: 'flex-start' },
-  whereIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: theme.colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  whereButtons: { flexDirection: 'row', gap: theme.spacing.sm, flexWrap: 'wrap' },
 });

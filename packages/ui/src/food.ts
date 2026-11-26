@@ -26,6 +26,10 @@ import martMilk from '../assets/food/mart-milk.png';
 import martBread from '../assets/food/mart-bread.png';
 import martEggs from '../assets/food/mart-eggs.png';
 import martTomatoes from '../assets/food/mart-tomatoes.png';
+import groCarrots from '../assets/food/grocery-carrots.png';
+import groBanana from '../assets/food/grocery-banana.png';
+import groApple from '../assets/food/grocery-apple.png';
+import groPotatoes from '../assets/food/grocery-potatoes.png';
 import bg1 from '../assets/food/bg-1.jpg';
 import bg2 from '../assets/food/bg-2.jpg';
 import bg3 from '../assets/food/bg-3.jpg';
@@ -64,6 +68,8 @@ export const FOOD_PHOTOS = {
   },
   /** Grocery items on transparent backgrounds, for the Mart tile and banner. */
   mart: [martMilk, martBread, martEggs, martTomatoes] as ImageSourcePropType[],
+  /** Fruit and veg on transparent backgrounds, for the Grocery tile. */
+  grocery: [groCarrots, groBanana, groApple, groPotatoes] as ImageSourcePropType[],
   /** Large plates for the splash and sign-in backgrounds. */
   plates: [bg1, bg2, bg3, bg4, bg5, bg6] as ImageSourcePropType[],
 };

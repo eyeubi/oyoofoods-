@@ -43,10 +43,13 @@ export function HeroCarousel({
   banners,
   dealStores,
   deals,
+  onBrand = false,
 }: {
   banners: HomeBanner[];
   dealStores: StoreSummary[];
   deals: Map<string, StoreDeal>;
+  /** Inside the orange header: deeper slide colours, a light edge and white page dots. */
+  onBrand?: boolean;
 }) {
   const t = useT();
   const openBanner = useOpenBanner();
@@ -68,7 +71,10 @@ export function HeroCarousel({
         title: t('carousel.off', { percent: Math.round(deal.percent_bps / 100) }),
         body: t('carousel.at', { store: s.name }),
         cta: t('carousel.orderNow'),
-        photo: FOOD_PHOTOS.plates[(i + 1) % FOOD_PHOTOS.plates.length]!,
+        // The restaurant's own photo when it has one.
+        photo: s.cover_url
+          ? { uri: s.cover_url }
+          : FOOD_PHOTOS.plates[(i + 1) % FOOD_PHOTOS.plates.length]!,
         onPress: () => router.push({ pathname: '/store/[id]', params: { id: s.id } }),
       });
     });
@@ -158,15 +164,20 @@ export function HeroCarousel({
             >
               <Animated.View style={{ transform: [{ scale }] }}>
                 {slide.kind === 'banner' ? (
-                  <BannerSlide banner={slide.banner} index={i} onPress={openBanner} />
+                  <BannerSlide
+                    banner={slide.banner}
+                    index={i}
+                    onBrand={onBrand}
+                    onPress={openBanner}
+                  />
                 ) : (
                   <Pressable
                     onPress={slide.onPress}
                     accessibilityRole="button"
                     accessibilityLabel={`${slide.title}. ${slide.body}`}
-                    style={styles.card}
+                    style={[styles.card, onBrand && styles.cardOnBrand]}
                   >
-                    <Gradient colors={funPalette.gradients[i % funPalette.gradients.length]!} />
+                    <Gradient colors={slideColors(i, onBrand)} />
                     <View style={styles.ring} />
                     <Animated.View
                       style={[styles.photoWrap, { transform: [{ translateX: drift }] }]}
@@ -234,7 +245,10 @@ export function HeroCarousel({
                 })
               : 1;
             return (
-              <Animated.View key={slide.key} style={[styles.dot, { width: dotWidth, opacity }]} />
+              <Animated.View
+                key={slide.key}
+                style={[styles.dot, onBrand && styles.dotOnBrand, { width: dotWidth, opacity }]}
+              />
             );
           })}
         </View>
@@ -250,13 +264,21 @@ const MART_SPOTS = [
   { right: 30, top: 96 },
 ];
 
+/** Slide colours: on the orange header only the deeper oranges, so a slide stands out. */
+function slideColors(i: number, onBrand: boolean) {
+  const g = funPalette.gradients;
+  return onBrand ? (i % 2 ? g[2] : g[4]) : g[i % g.length]!;
+}
+
 function BannerSlide({
   banner: b,
   index,
+  onBrand,
   onPress,
 }: {
   banner: HomeBanner;
   index: number;
+  onBrand: boolean;
   onPress: (b: HomeBanner) => void;
 }) {
   const t = useT();
@@ -266,12 +288,12 @@ function BannerSlide({
       disabled={b.action === 'none'}
       accessibilityRole={b.action === 'none' ? 'image' : 'button'}
       accessibilityLabel={[b.title, b.subtitle].filter(Boolean).join('. ')}
-      style={[styles.card, styles.bannerCard]}
+      style={[styles.card, styles.bannerCard, onBrand && styles.cardOnBrand]}
     >
       {b.image_url ? (
         <Image source={b.image_url} style={StyleSheet.absoluteFill} contentFit="cover" />
       ) : (
-        <Gradient colors={funPalette.gradients[index % funPalette.gradients.length]!} />
+        <Gradient colors={slideColors(index, onBrand)} />
       )}
       <View style={[styles.text, b.image_url ? styles.overlay : null]}>
         <AppText variant="h2" color={palette.white} numberOfLines={2}>
@@ -348,4 +370,6 @@ const styles = StyleSheet.create({
   },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 4 },
   dot: { height: 7, borderRadius: 4, backgroundColor: theme.colors.primary },
+  dotOnBrand: { backgroundColor: palette.white },
+  cardOnBrand: { borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)' },
 });

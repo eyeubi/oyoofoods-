@@ -6,99 +6,122 @@ import type { StoreCategory, StoreDeal, StoreSummary } from '@oyoo/api-client';
 import { formatMoney } from '@oyoo/domain';
 import { funPalette, palette, theme } from '@oyoo/theme';
 import { AppText, FOOD_PHOTOS, useT } from '@oyoo/ui';
+import Svg, { Rect } from 'react-native-svg';
 import { Gradient, PopIn } from './Decor';
 
 const isImage = (icon: string | null) => !!icon && /^https?:\/\//.test(icon);
 
-/** Slug of the grocery category the "Oyoo Mart" tile opens. */
-export const MART_CATEGORY = 'grocery';
+/** Category slugs of the main products on the home screen (opened by the four big tiles). */
+export const MART_CATEGORY = 'oyoo-mart';
+export const GROCERY_CATEGORY = 'grocery';
+export const HEALTH_CATEGORY = 'health-beauty';
+export const HOME_CHEF_CATEGORY = 'home-chef';
+/** Shops rather than restaurants: kept out of the food mood row and the restaurant lists. */
+export const SHOP_CATEGORIES = new Set([MART_CATEGORY, GROCERY_CATEGORY, HEALTH_CATEGORY]);
+
+type TileArt = 'food' | 'mart' | 'grocery' | 'health';
 
 /**
- * The four big doors at the top of the home screen: all restaurants, Oyoo Mart (shops and
- * groceries), restaurants with offers, and the best rated.
+ * The four main products of the app, side by side under the header: Food, Oyoo Mart (Oyoo's own
+ * store, in brand orange), Grocery, and Health & Beauty.
  */
 export function ServiceTiles() {
   const t = useT();
-  const tiles = [
+  const open = (category: string | null) =>
+    category ? router.push({ pathname: '/search', params: { category } }) : router.push('/search');
+  const tiles: Array<{ key: TileArt; label: string; sub: string; onPress: () => void }> = [
     {
       key: 'food',
       label: t('home.svc.food'),
       sub: t('home.svc.foodSub'),
-      bg: funPalette.tiles[0].bg,
-      image: FOOD_PHOTOS.services.food,
-      onPress: () => router.push('/search'),
+      onPress: () => open(null),
     },
     {
       key: 'mart',
       label: t('home.svc.mart'),
       sub: t('home.svc.martSub'),
-      bg: funPalette.tiles[2].bg,
-      image: null,
-      onPress: () => router.push({ pathname: '/search', params: { category: MART_CATEGORY } }),
+      onPress: () => open(MART_CATEGORY),
     },
     {
-      key: 'offers',
-      label: t('home.svc.offers'),
-      sub: t('home.svc.offersSub'),
-      bg: funPalette.tiles[1].bg,
-      image: FOOD_PHOTOS.services.offers,
-      onPress: () => router.push({ pathname: '/search', params: { deals: '1' } }),
+      key: 'grocery',
+      label: t('home.svc.grocery'),
+      sub: t('home.svc.grocerySub'),
+      onPress: () => open(GROCERY_CATEGORY),
     },
     {
-      key: 'top',
-      label: t('home.svc.top'),
-      sub: t('home.svc.topSub'),
-      bg: funPalette.tiles[3].bg,
-      image: FOOD_PHOTOS.services.fresh,
-      onPress: () => router.push({ pathname: '/search', params: { sort: 'rating' } }),
+      key: 'health',
+      label: t('home.svc.health'),
+      sub: t('home.svc.healthSub'),
+      onPress: () => open(HEALTH_CATEGORY),
     },
   ];
   return (
     <View style={styles.services}>
-      {tiles.map((tile) => (
-        <Pressable
-          key={tile.key}
-          onPress={tile.onPress}
-          accessibilityRole="button"
-          accessibilityLabel={`${tile.label}. ${tile.sub}`}
-          style={({ pressed }) => [styles.service, pressed && { transform: [{ scale: 0.96 }] }]}
-        >
-          <View style={[styles.serviceCircle, { backgroundColor: tile.bg }]}>
-            {tile.image ? (
-              <Image source={tile.image} style={styles.servicePhoto} />
-            ) : (
-              <View style={styles.martStack}>
-                <Image
-                  source={FOOD_PHOTOS.mart[1]!}
-                  style={[styles.martItem, { left: 2, top: 14 }]}
-                />
-                <Image
-                  source={FOOD_PHOTOS.mart[0]!}
-                  style={[styles.martItem, { right: 4, top: 2 }]}
-                />
-                <Image
-                  source={FOOD_PHOTOS.mart[3]!}
-                  style={[styles.martItem, { left: 14, bottom: 0 }]}
-                />
-              </View>
-            )}
-            {tile.key === 'offers' ? (
-              <View style={styles.serviceBadge}>
-                <Ionicons name="pricetag" size={12} color={palette.white} />
-              </View>
-            ) : null}
-            {tile.key === 'top' ? (
-              <View style={[styles.serviceBadge, { backgroundColor: funPalette.star }]}>
-                <Ionicons name="star" size={12} color={palette.white} />
-              </View>
-            ) : null}
-          </View>
-          <AppText variant="bodyStrong" style={styles.serviceLabel} numberOfLines={1}>
-            {tile.label}
-          </AppText>
-        </Pressable>
+      {tiles.map((tile, i) => (
+        <PopIn key={tile.key} delay={80 + i * 70} style={{ flex: 1 }}>
+          <Pressable
+            onPress={tile.onPress}
+            accessibilityRole="button"
+            accessibilityLabel={`${tile.label}. ${tile.sub}`}
+            style={({ pressed }) => [styles.tile, pressed && { transform: [{ scale: 0.95 }] }]}
+          >
+            <View style={[styles.tileCard, { backgroundColor: TILE_BG[tile.key] }]}>
+              {tile.key === 'mart' ? <Gradient colors={funPalette.gradients[0]} /> : null}
+              <View style={styles.tileGlow} />
+              <TileArtwork kind={tile.key} />
+            </View>
+            <AppText
+              variant="small"
+              center
+              numberOfLines={2}
+              style={styles.tileLabel}
+              color={tile.key === 'mart' ? theme.colors.primaryPressed : theme.colors.text}
+            >
+              {tile.label}
+            </AppText>
+          </Pressable>
+        </PopIn>
       ))}
     </View>
+  );
+}
+
+const TILE_BG: Record<TileArt, string> = {
+  food: funPalette.tiles[0].bg,
+  mart: palette.brand,
+  grocery: funPalette.tiles[2].bg,
+  health: funPalette.tiles[5].bg,
+};
+
+function TileArtwork({ kind }: { kind: TileArt }) {
+  if (kind === 'food') return <Image source={FOOD_PHOTOS.services.food} style={styles.tilePhoto} />;
+  if (kind === 'health') return <HealthBeautyArt />;
+  const items = kind === 'mart' ? FOOD_PHOTOS.mart.slice(0, 3) : FOOD_PHOTOS.grocery.slice(0, 3);
+  return (
+    <View style={styles.stack}>
+      <Image source={items[0]!} style={[styles.stackItem, { left: 0, top: 10 }]} />
+      <Image source={items[1]!} style={[styles.stackItem, { right: 0, top: 0 }]} />
+      <Image source={items[2]!} style={[styles.stackItem, { left: 12, bottom: -2 }]} />
+    </View>
+  );
+}
+
+/** A pump bottle, a cream jar and a lipstick, drawn for the Health & Beauty tile. */
+function HealthBeautyArt() {
+  return (
+    <Svg width={62} height={58} viewBox="0 0 62 58">
+      <Rect x="9" y="4" width="8" height="5" rx="1.5" fill="#B42318" />
+      <Rect x="4" y="8" width="11" height="3" rx="1.5" fill="#B42318" />
+      <Rect x="8.5" y="9" width="9" height="6" fill="#E0566B" />
+      <Rect x="4" y="15" width="18" height="38" rx="6" fill="#F47C8E" />
+      <Rect x="7" y="27" width="12" height="12" rx="3" fill="#FFFFFF" opacity={0.85} />
+      <Rect x="44" y="12" width="9" height="12" rx="2" fill="#B42318" />
+      <Rect x="43" y="22" width="11" height="31" rx="3" fill="#FFB020" />
+      <Rect x="43" y="33" width="11" height="3" fill="#FFFFFF" opacity={0.6} />
+      <Rect x="22" y="33" width="24" height="6" rx="3" fill="#FFD1D8" />
+      <Rect x="23" y="38" width="22" height="16" rx="5" fill="#FFFFFF" />
+      <Rect x="27" y="43" width="14" height="5" rx="2.5" fill="#F47C8E" />
+    </Svg>
   );
 }
 
@@ -111,45 +134,36 @@ export function CategoryPhotos({ categories }: { categories: StoreCategory[] }) 
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.catRow}
     >
-      {categories.map((c, i) => {
-        const photo =
-          FOOD_PHOTOS.categories[c.slug] ??
-          (isImage(c.icon)
-            ? { uri: c.icon! }
-            : c.slug === MART_CATEGORY
-              ? FOOD_PHOTOS.mart[1]
-              : null);
-        const tone = funPalette.tiles[i % funPalette.tiles.length]!;
-        return (
-          <Pressable
-            key={c.id}
-            onPress={() => router.push({ pathname: '/search', params: { category: c.slug } })}
-            accessibilityRole="button"
-            accessibilityLabel={t('home.categoryA11y', { name: c.name })}
-            style={({ pressed }) => [styles.cat, pressed && { transform: [{ scale: 0.93 }] }]}
-          >
-            <View style={[styles.catCircle, { backgroundColor: tone.bg }]}>
-              {photo ? (
-                <Image
-                  source={photo}
-                  style={
-                    c.slug === MART_CATEGORY && !FOOD_PHOTOS.categories[c.slug]
-                      ? styles.catMart
-                      : styles.catPhoto
-                  }
-                />
-              ) : (
-                <AppText variant="h2" color={tone.fg}>
-                  {c.name.charAt(0)}
-                </AppText>
-              )}
-            </View>
-            <AppText variant="small" center numberOfLines={1} style={styles.catLabel}>
-              {c.name}
-            </AppText>
-          </Pressable>
-        );
-      })}
+      {categories
+        // Food moods only: shops and home chefs have their own places on the home screen.
+        .filter((c) => !SHOP_CATEGORIES.has(c.slug) && c.slug !== HOME_CHEF_CATEGORY)
+        .map((c, i) => {
+          const photo =
+            FOOD_PHOTOS.categories[c.slug] ?? (isImage(c.icon) ? { uri: c.icon! } : null);
+          const tone = funPalette.tiles[i % funPalette.tiles.length]!;
+          return (
+            <Pressable
+              key={c.id}
+              onPress={() => router.push({ pathname: '/search', params: { category: c.slug } })}
+              accessibilityRole="button"
+              accessibilityLabel={t('home.categoryA11y', { name: c.name })}
+              style={({ pressed }) => [styles.cat, pressed && { transform: [{ scale: 0.93 }] }]}
+            >
+              <View style={[styles.catCircle, { backgroundColor: tone.bg }]}>
+                {photo ? (
+                  <Image source={photo} style={styles.catPhoto} />
+                ) : (
+                  <AppText variant="h2" color={tone.fg}>
+                    {c.name.charAt(0)}
+                  </AppText>
+                )}
+              </View>
+              <AppText variant="small" center numberOfLines={1} style={styles.catLabel}>
+                {c.name}
+              </AppText>
+            </Pressable>
+          );
+        })}
     </ScrollView>
   );
 }
@@ -296,32 +310,40 @@ export function LiveDealBar({
 }
 
 const styles = StyleSheet.create({
-  services: { flexDirection: 'row', justifyContent: 'space-between', gap: theme.spacing.xs },
-  service: { flex: 1, alignItems: 'center', gap: theme.spacing.xs },
-  serviceCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+  services: { flexDirection: 'row', gap: theme.spacing.sm },
+  tile: { flex: 1, alignItems: 'center', gap: 6 },
+  tileCard: {
+    alignSelf: 'stretch',
+    height: 78,
+    borderRadius: 20,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: palette.brand,
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
-  servicePhoto: { width: 60, height: 60, borderRadius: 30 },
-  martStack: { width: 64, height: 60 },
-  martItem: { position: 'absolute', width: 34, height: 34 },
-  serviceBadge: {
+  tileGlow: {
     position: 'absolute',
-    right: -2,
-    top: -2,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    right: -40,
+    top: -40,
+    backgroundColor: 'rgba(255,255,255,0.35)',
+  },
+  tilePhoto: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     borderWidth: 2,
     borderColor: palette.white,
-    backgroundColor: palette.brand,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
-  serviceLabel: { fontSize: 13 },
+  stack: { width: 64, height: 60 },
+  stackItem: { position: 'absolute', width: 36, height: 36, resizeMode: 'contain' },
+  tileLabel: { fontWeight: '700', fontSize: 12.5, lineHeight: 16 },
   catRow: { paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md },
   cat: { width: 74, alignItems: 'center', gap: theme.spacing.xs },
   catCircle: {
@@ -333,7 +355,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   catPhoto: { width: 70, height: 70 },
-  catMart: { width: 48, height: 48 },
   catLabel: { width: 74 },
   dealRow: { paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md, paddingVertical: 4 },
   deal: {

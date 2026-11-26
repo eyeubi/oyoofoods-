@@ -1,19 +1,11 @@
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { palette, theme } from '@oyoo/theme';
-import { AppText, FOOD_PHOTOS, NotificationBell, useT } from '@oyoo/ui';
+import { AppText, NotificationBell, useT } from '@oyoo/ui';
 import { useCart } from '@/state/cart';
-
-type DayPart = 'morning' | 'afternoon' | 'evening' | 'night';
-
-function dayPart(hour: number): DayPart {
-  if (hour >= 5 && hour < 12) return 'morning';
-  if (hour >= 12 && hour < 17) return 'afternoon';
-  if (hour >= 17 && hour < 23) return 'evening';
-  return 'night';
-}
 
 /** A round white icon button in the header, with an optional count badge. */
 function HeaderIcon({
@@ -48,25 +40,23 @@ function HeaderIcon({
 }
 
 /**
- * Brand-orange header of the home screen: delivery location, favourites, cart and notifications,
- * a slim search bar, and a greeting for the time of day next to a plate of food.
+ * Brand-orange header of the home screen: delivery location, favourites, cart and notifications
+ * on top, the ads slider in the middle (`slider`) and a slim search bar at the bottom.
  */
 export function HomeHero({
   locationLabel,
   onLocationPress,
-  firstName,
   signedIn,
+  slider,
 }: {
   locationLabel: string;
   onLocationPress: () => void;
-  firstName: string | null;
   signedIn: boolean;
+  slider?: ReactNode;
 }) {
   const t = useT();
   const insets = useSafeAreaInsets();
   const { itemCount } = useCart();
-  const part = dayPart(new Date().getHours());
-  const greeting = t(`home.greet.${part}`);
 
   return (
     <View style={[styles.hero, { paddingTop: insets.top + theme.spacing.sm }]}>
@@ -119,30 +109,20 @@ export function HomeHero({
         ) : null}
       </View>
 
+      {/* The slider runs edge to edge; its slides keep their own side margins. */}
+      {slider ? <View style={styles.slider}>{slider}</View> : null}
+
       <Pressable
         onPress={() => router.push('/search')}
         accessibilityRole="search"
         accessibilityLabel={t('home.searchLabel')}
         style={({ pressed }) => [styles.search, pressed && { opacity: 0.92 }]}
       >
-        <Ionicons name="search-outline" size={18} color={theme.colors.textMuted} />
+        <Ionicons name="search-outline" size={16} color={theme.colors.textMuted} />
         <AppText muted style={styles.searchText} numberOfLines={1}>
           {t('home.searchPlaceholder')}
         </AppText>
       </Pressable>
-
-      <View style={styles.promo}>
-        <View style={{ flex: 1, gap: theme.spacing.xs }}>
-          <AppText style={styles.greeting} numberOfLines={2}>
-            {firstName ? t('home.greetName', { greeting, name: firstName }) : greeting}
-          </AppText>
-          <AppText color="rgba(255,255,255,0.95)">{t(`home.hero.${part}`)}</AppText>
-        </View>
-        <View style={styles.plateWrap}>
-          <Image source={FOOD_PHOTOS.plates[4]!} style={styles.plate} />
-          <Ionicons name="sparkles" size={22} color="#FFE08A" style={styles.sparkle} />
-        </View>
-      </View>
     </View>
   );
 }
@@ -150,7 +130,7 @@ export function HomeHero({
 const styles = StyleSheet.create({
   hero: {
     paddingHorizontal: theme.spacing.lg,
-    paddingBottom: 44,
+    paddingBottom: 40,
     gap: theme.spacing.md,
     overflow: 'hidden',
     backgroundColor: palette.brand,
@@ -184,26 +164,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: { fontWeight: '800', fontSize: 11, lineHeight: 14 },
+  slider: { marginHorizontal: -theme.spacing.lg },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.sm,
-    height: 42,
+    height: 38,
     paddingHorizontal: theme.spacing.md,
-    borderRadius: 21,
+    borderRadius: 19,
     backgroundColor: palette.white,
   },
-  searchText: { flex: 1, fontSize: 15 },
-  promo: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
-  greeting: { color: palette.white, fontSize: 24, lineHeight: 30, fontWeight: '800' },
-  plateWrap: { width: 112, height: 112 },
-  plate: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-    borderWidth: 4,
-    borderColor: 'rgba(255,255,255,0.9)',
-    transform: [{ rotate: '-8deg' }],
-  },
-  sparkle: { position: 'absolute', top: -4, left: -6 },
+  searchText: { flex: 1, fontSize: 14 },
 });

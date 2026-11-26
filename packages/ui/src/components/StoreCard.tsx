@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import type { StoreSummary } from '@oyoo/api-client';
 import { formatMoney } from '@oyoo/domain';
-import { funPalette, theme } from '@oyoo/theme';
+import { funPalette, palette, theme } from '@oyoo/theme';
 import { AppText } from './AppText';
 import { Badge } from './StatusBadge';
 import { useT } from '../i18n/I18nProvider';
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   leftTags: { alignItems: 'flex-start', gap: theme.spacing.xs },
-  dealPill: { backgroundColor: '#7C3AED' },
+  dealPill: { backgroundColor: palette.brandDark },
   ratingPill: { backgroundColor: theme.colors.surface },
   etaPill: {
     position: 'absolute',
