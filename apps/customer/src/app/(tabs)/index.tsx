@@ -24,7 +24,7 @@ import {
 import { cacheKeys, readCache, writeCache } from '@/state/cache';
 import { dealPercent, useLiveDeals } from '@/state/deals';
 import { CartBar } from '@/components/CartBar';
-import { SponsoredSlider } from '@/components/home/SponsoredSlider';
+import { HeroCarousel } from '@/components/home/HeroCarousel';
 import { PopIn } from '@/components/home/Decor';
 import { HomeHero } from '@/components/home/HomeHero';
 import { OrderAgainRow } from '@/components/home/OrderAgainRow';
@@ -255,11 +255,7 @@ export default function Home() {
               onLocationPress={onLocationPress}
               signedIn={status === 'signedIn'}
               slider={
-                <SponsoredSlider
-                  banners={banners}
-                  stores={dealStores.length ? dealStores : restaurants}
-                  deals={deals}
-                />
+                <HeroCarousel banners={banners} dealStores={dealStores} deals={deals} onBrand />
               }
             />
 
@@ -399,7 +395,7 @@ const styles = StyleSheet.create({
   list: { gap: theme.spacing.lg, flexGrow: 1 },
   header: { gap: theme.spacing.xl },
   sheet: {
-    marginTop: -theme.spacing.sm,
+    marginTop: -28 - theme.spacing.xl,
     paddingHorizontal: theme.spacing.md,
     paddingTop: theme.spacing.lg,
     paddingBottom: theme.spacing.xs,
