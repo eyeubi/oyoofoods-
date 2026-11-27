@@ -441,4 +441,5 @@ export const UR: Record<CustomerKey, string> = {
   'home.homeChefBadge': 'گھر کا بنا',
   'home.signInForAddresses': 'محفوظ پتے استعمال کرنے کے لیے سائن ان کریں',
   'home.browseAll': 'لوکیشن کے بغیر دیکھیں',
+  'sponsored.tag': 'سپانسرڈ',
 };

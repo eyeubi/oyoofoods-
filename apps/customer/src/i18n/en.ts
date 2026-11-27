@@ -445,6 +445,7 @@ export const EN = {
   'home.homeChefBadge': 'Homemade',
   'home.signInForAddresses': 'Sign in to use saved addresses',
   'home.browseAll': 'Browse without a location',
+  'sponsored.tag': 'Sponsored',
 } as const;
 
 export type CustomerKey = keyof typeof EN;
