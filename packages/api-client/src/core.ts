@@ -51,7 +51,13 @@ export function toErrorMessage(
   if (/JWT expired|session.*(expired|missing)/i.test(msg))
     return 'Your session has expired. Please sign in again.';
   if (/TimeoutError|timed out|too slow/i.test(msg)) return TIMEOUT_MESSAGE;
-  if (/Failed to fetch|Network request failed|Load failed|NetworkError/i.test(msg))
+  // Browsers, React Native and expo/fetch (which passes on the Android exception) word a lost
+  // connection differently.
+  if (
+    /Failed to fetch|fetch failed|Network request failed|Load failed|NetworkError|UnknownHost|Unable to resolve host|SocketTimeout|ConnectException|SSLException|ENOTFOUND|ECONNRESET|ECONNREFUSED|connection (abort|reset|refused)/i.test(
+      msg,
+    )
+  )
     return NETWORK_MESSAGE;
   // Database errors raised by our RPCs carry user-safe messages.
   return msg || 'Something went wrong. Please try again.';

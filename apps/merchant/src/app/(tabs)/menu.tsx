@@ -154,7 +154,8 @@ export default function MenuTab() {
             <View style={{ flex: 1 }}>
               <AppText variant="bodyStrong">{item.name}</AppText>
               <AppText variant="caption" muted>
-                {formatMoney(item.price, currency)}
+                {formatMoney(item.list_price, currency)}
+                {item.deal_percent ? ` · ${t('itemDeal.percent', { percent: item.deal_percent })}` : ''}
                 {item.variants.length
                   ? ` · ${t('menu.optionsCount', { count: item.variants.length })}`
                   : ''}

@@ -3,7 +3,7 @@ import { Animated, Image, Platform, Pressable, ScrollView, StyleSheet, View } fr
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import type { StoreDeal, StoreSummary } from '@oyoo/api-client';
+import type { ItemDeal, StoreDeal, StoreSummary } from '@oyoo/api-client';
 import { formatMoney } from '@oyoo/domain';
 import { funPalette, palette, theme } from '@oyoo/theme';
 import { Alert, AppText, Button, FOOD_PHOTOS, LogoMark, useT } from '@oyoo/ui';
@@ -69,6 +69,78 @@ export function DiscountRow({
                     · {formatMoney(s.delivery_fee, currency)}
                   </AppText>
                 ) : null}
+              </View>
+            </View>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/**
+ * Single dishes on discount ("20% off Chicken Karahi"), separate from deals on a whole menu: photo,
+ * discount badge, restaurant, and the new price next to the old one.
+ */
+export function ItemDealRow({
+  items,
+  stores,
+  currency,
+}: {
+  items: ItemDeal[];
+  stores: Map<string, StoreSummary>;
+  currency: string;
+}) {
+  const t = useT();
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.row}
+    >
+      {items.map((item, i) => {
+        const store = stores.get(item.store_id);
+        const price = formatMoney(item.price, currency);
+        return (
+          <Pressable
+            key={item.product_id}
+            onPress={() =>
+              router.push({
+                pathname: '/product/[id]',
+                params: { id: item.product_id, storeId: item.store_id },
+              })
+            }
+            accessibilityRole="button"
+            accessibilityLabel={`${item.name}, ${store?.name ?? ''}. ${t('carousel.off', { percent: item.percent })}. ${price}`}
+            testID={`item-deal-${item.product_id}`}
+            style={({ pressed }) => [styles.item, pressed && styles.pressed]}
+          >
+            <View style={styles.itemPhotoWrap}>
+              <Image
+                source={item.image_url ? { uri: item.image_url } : FOOD_PHOTOS.plates[i % FOOD_PHOTOS.plates.length]!}
+                style={styles.itemPhoto}
+              />
+              <View style={styles.itemBadge}>
+                <Gradient colors={funPalette.gradients[0]} />
+                <AppText variant="small" color={palette.white} style={styles.ribbonText}>
+                  {t('carousel.off', { percent: item.percent })}
+                </AppText>
+              </View>
+            </View>
+            <View style={styles.cardBody}>
+              <AppText variant="bodyStrong" numberOfLines={1}>
+                {item.name}
+              </AppText>
+              <AppText variant="small" muted numberOfLines={1}>
+                {store?.name ?? ''}
+              </AppText>
+              <View style={styles.priceRow}>
+                <AppText variant="bodyStrong" color={theme.colors.primaryPressed}>
+                  {item.has_sizes ? t('storePage.from', { price }) : price}
+                </AppText>
+                <AppText variant="small" muted style={styles.strike}>
+                  {formatMoney(item.list_price, currency)}
+                </AppText>
               </View>
             </View>
           </Pressable>
@@ -244,6 +316,27 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   ribbonText: { fontWeight: '800', letterSpacing: 0.5 },
+  item: {
+    width: 168,
+    borderRadius: 20,
+    overflow: 'hidden',
+    backgroundColor: theme.colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: theme.colors.border,
+  },
+  itemPhotoWrap: { height: 118 },
+  itemPhoto: { width: '100%', height: '100%' },
+  itemBadge: {
+    position: 'absolute',
+    top: theme.spacing.sm,
+    left: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: 3,
+    borderRadius: theme.radii.pill,
+    overflow: 'hidden',
+  },
+  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' },
+  strike: { textDecorationLine: 'line-through' },
   chef: {
     width: 240,
     borderRadius: 20,

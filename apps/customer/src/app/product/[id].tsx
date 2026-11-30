@@ -131,6 +131,26 @@ function ProductForm({
         ) : null}
         <AppText variant="h1">{product.name}</AppText>
         {product.description ? <AppText muted>{product.description}</AppText> : null}
+        {product.deal_percent ? (
+          <View style={styles.deal}>
+            <View style={styles.dealPill}>
+              <Ionicons name="pricetag" size={13} color={theme.colors.onPrimary} />
+              <AppText variant="small" color={theme.colors.onPrimary} style={styles.dealPillText}>
+                {t('carousel.off', { percent: product.deal_percent })}
+              </AppText>
+            </View>
+            {product.variants.length ? null : (
+              <>
+                <AppText variant="bodyStrong" color={theme.colors.primaryPressed}>
+                  {formatMoney(product.price, currency)}
+                </AppText>
+                <AppText muted style={styles.strike}>
+                  {formatMoney(product.list_price, currency)}
+                </AppText>
+              </>
+            )}
+          </View>
+        ) : null}
 
         {product.variants.length ? (
           <OptionGroup title={t('product.chooseOption')} subtitle={t('product.required')}>
@@ -272,6 +292,18 @@ function OptionRow({
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: theme.colors.background },
   body: { padding: theme.spacing.lg, gap: theme.spacing.md },
+  deal: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, flexWrap: 'wrap' },
+  dealPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: 3,
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.primary,
+  },
+  dealPillText: { fontWeight: '800' },
+  strike: { textDecorationLine: 'line-through' },
   image: { height: 200, borderRadius: theme.radii.lg },
   group: { gap: theme.spacing.xs },
   option: {

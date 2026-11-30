@@ -353,4 +353,11 @@ export const UR: Record<MerchantKey, string> = {
   'product.save': 'تبدیلیاں محفوظ کریں',
   'product.addToMenu': 'مینو میں شامل کریں',
   'product.removeFromMenu': 'مینو سے ہٹائیں',
+  'itemDeal.title': 'آئٹم پر رعایت',
+  'itemDeal.hint': 'صرف اس آئٹم پر رعایت، آپ کی ریسٹورنٹ ڈیل سے الگ۔ کسٹمر اسے ہوم اسکرین پر "رعایتی کھانے" میں دیکھیں گے۔',
+  'itemDeal.none': 'کوئی رعایت نہیں',
+  'itemDeal.percent': '\u2066{percent}%\u2069 رعایت',
+  'itemDeal.keep': '\u2066{time}\u2069 تک',
+  'itemDeal.preview': 'کسٹمر \u2066{list}\u2069 کے بجائے \u2066{price}\u2069 ادا کریں گے۔',
+  'itemDeal.failed': 'آئٹم محفوظ ہو گیا، لیکن رعایت محفوظ نہیں ہوئی: \u2066{error}\u2069',
 };

@@ -93,6 +93,7 @@ function RootNavigator() {
       {/* Browsing is open to guests. */}
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="store/[id]" options={{ title: '' }} />
+      <Stack.Screen name="browse/[kind]" options={{ title: '' }} />
       <Stack.Screen
         name="product/[id]"
         options={{ presentation: 'modal', title: t('nav.addToOrder') }}

@@ -351,6 +351,13 @@ export const EN = {
   'product.save': 'Save changes',
   'product.addToMenu': 'Add to menu',
   'product.removeFromMenu': 'Remove from menu',
+  'itemDeal.title': 'Item discount',
+  'itemDeal.hint': 'Money off this item only, separate from your restaurant deal. Customers see it on the home screen under "Dishes on discount".',
+  'itemDeal.none': 'No discount',
+  'itemDeal.percent': '{percent}% off',
+  'itemDeal.keep': 'Until {time}',
+  'itemDeal.preview': 'Customers pay {price} instead of {list}.',
+  'itemDeal.failed': 'The item was saved, but the discount was not: {error}',
 } as const;
 
 export type MerchantKey = keyof typeof EN;

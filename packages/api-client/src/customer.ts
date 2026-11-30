@@ -1,7 +1,7 @@
 import type { CustomerAddress, MinorUnits, OrderStatus, PaymentMethod } from '@oyoo/types';
 import { addressSchema, firstError, type AddressInput, type CartItemInput } from '@oyoo/validation';
 import { toErrorMessage, type OyooClient, type Result } from './core';
-import type { QuoteDeal } from './deals';
+import { isItemDealLive, itemDealPrice, type QuoteDeal } from './deals';
 
 // ---------------------------------------------------------------------------
 // Platform settings
@@ -124,7 +124,10 @@ export interface MenuAddonGroup {
 export interface MenuVariant {
   id: string;
   name: string;
+  /** Price to pay: after the item's discount, if it has one. */
   price: MinorUnits;
+  /** Menu price before the item's discount (equal to price without one). */
+  list_price: MinorUnits;
   is_available: boolean;
 }
 export interface MenuProduct {
@@ -133,7 +136,14 @@ export interface MenuProduct {
   name: string;
   description: string | null;
   image_url: string | null;
+  /** Price to pay: after the item's discount, if it has one. */
   price: MinorUnits;
+  /** Menu price before the item's discount (equal to price without one). */
+  list_price: MinorUnits;
+  /** Whole percent off this item while its discount is on, else null. */
+  deal_percent: number | null;
+  /** When the item's discount ends (null: no end, or no discount). */
+  deal_ends_at: string | null;
   is_available: boolean;
   /** When a dish sold out "for today" comes back on sale by itself. */
   available_again_at: string | null;
@@ -190,7 +200,7 @@ export async function getStoreMenu(
     client
       .from('products')
       .select(
-        'id, category_id, name, description, image_url, price, is_available, available_again_at, stock_quantity, sort_order, product_variants(id, name, price, is_available, sort_order), product_addon_groups(id, name, min_select, max_select, sort_order, product_addons(id, name, price, is_available, sort_order))',
+        'id, category_id, name, description, image_url, price, deal_percent_bps, deal_ends_at, is_available, available_again_at, stock_quantity, sort_order, product_variants(id, name, price, is_available, sort_order), product_addon_groups(id, name, min_select, max_select, sort_order, product_addons(id, name, price, is_available, sort_order))',
       )
       .eq('store_id', storeId)
       .eq('is_archived', false)
@@ -201,20 +211,29 @@ export async function getStoreMenu(
   if (!storeRes.data) return { ok: false, error: 'This restaurant is not available.' };
 
   const bySort = (a: Row, b: Row) => Number(a.sort_order) - Number(b.sort_order);
-  const products: MenuProduct[] = ((productsRes.data ?? []) as Row[]).map((p) => ({
+  const now = new Date();
+  const products: MenuProduct[] = ((productsRes.data ?? []) as Row[]).map((p) => {
+    const dealBps = isItemDealLive(p.deal_percent_bps as number | null, p.deal_ends_at as string | null, now)
+      ? Number(p.deal_percent_bps)
+      : null;
+    return {
     id: p.id as string,
     category_id: (p.category_id as string | null) ?? null,
     name: p.name as string,
     description: (p.description as string | null) ?? null,
     image_url: (p.image_url as string | null) ?? null,
-    price: Number(p.price),
+    price: itemDealPrice(Number(p.price), dealBps),
+    list_price: Number(p.price),
+    deal_percent: dealBps === null ? null : Math.round(dealBps / 100),
+    deal_ends_at: dealBps === null ? null : ((p.deal_ends_at as string | null) ?? null),
     is_available: Boolean(p.is_available),
     available_again_at: (p.available_again_at as string | null) ?? null,
     stock_quantity: p.stock_quantity === null ? null : Number(p.stock_quantity),
     variants: ((p.product_variants as Row[]) ?? []).sort(bySort).map((v) => ({
       id: v.id as string,
       name: v.name as string,
-      price: Number(v.price),
+      price: itemDealPrice(Number(v.price), dealBps),
+      list_price: Number(v.price),
       is_available: Boolean(v.is_available),
     })),
     addon_groups: ((p.product_addon_groups as Row[]) ?? []).sort(bySort).map((g) => ({
@@ -229,7 +248,8 @@ export async function getStoreMenu(
         is_available: Boolean(a.is_available),
       })),
     })),
-  }));
+    };
+  });
 
   const categories = (categoriesRes.data ?? []) as Array<{ id: string; name: string }>;
   const sections: MenuSection[] = categories

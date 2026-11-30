@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { signIn, signUp, toErrorMessage, type OyooClient } from './index';
+import { itemDealPrice, signIn, signUp, toErrorMessage, type OyooClient } from './index';
 
 function fakeClient(overrides: Partial<Record<string, unknown>> = {}) {
   const auth = {
@@ -36,5 +36,17 @@ describe('api-client auth', () => {
     );
     expect(toErrorMessage(new Error('JWT expired'))).toMatch(/session has expired/);
     expect(toErrorMessage(null)).toMatch(/Something went wrong/);
+    // Item discounts round to whole rupees like the server (Rs 1,199 at 30 % → Rs 839).
+    expect(itemDealPrice(119900, 3000)).toBe(83900);
+    expect(itemDealPrice(1000, 2500)).toBe(800);
+    expect(itemDealPrice(1000, null)).toBe(1000);
+    // expo/fetch on Android when the phone briefly loses its connection.
+    expect(
+      toErrorMessage(
+        new Error(
+          'fetch failed: java.net.UnknownHostException: Unable to resolve host "x.supabase.co": No address associated with hostname',
+        ),
+      ),
+    ).toMatch(/Network error/);
   });
 });

@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { getStoreMenu, type MenuProduct, type StoreDetail } from '@oyoo/api-client';
 import { formatMoney } from '@oyoo/domain';
-import { theme } from '@oyoo/theme';
+import { palette, theme } from '@oyoo/theme';
 import { Alert, AppText, Badge, ErrorState, LoadingState, useAuth, useT } from '@oyoo/ui';
 import { CartBar } from '@/components/CartBar';
 import { StoreHeader } from '@/components/StoreHeader';
@@ -47,6 +47,11 @@ export default function StoreScreen() {
     p.variants.length
       ? Math.min(...p.variants.filter((v) => v.is_available).map((v) => v.price), p.price)
       : p.price;
+  // The menu price before the item's discount, for the struck-through price.
+  const fromListPrice = (p: MenuProduct) =>
+    p.variants.length
+      ? Math.min(...p.variants.filter((v) => v.is_available).map((v) => v.list_price), p.list_price)
+      : p.list_price;
 
   return (
     <View style={styles.fill}>
@@ -157,11 +162,25 @@ export default function StoreScreen() {
                     {item.description}
                   </AppText>
                 ) : null}
-                <AppText variant="bodyStrong" color={theme.colors.primaryPressed}>
-                  {item.variants.length
-                    ? t('storePage.from', { price: formatMoney(fromPrice(item), currency) })
-                    : formatMoney(fromPrice(item), currency)}
-                </AppText>
+                <View style={styles.priceRow}>
+                  <AppText variant="bodyStrong" color={theme.colors.primaryPressed}>
+                    {item.variants.length
+                      ? t('storePage.from', { price: formatMoney(fromPrice(item), currency) })
+                      : formatMoney(fromPrice(item), currency)}
+                  </AppText>
+                  {item.deal_percent ? (
+                    <>
+                      <AppText variant="small" muted style={styles.strike}>
+                        {formatMoney(fromListPrice(item), currency)}
+                      </AppText>
+                      <View style={styles.offPill}>
+                        <AppText variant="small" color={palette.white} style={styles.offText}>
+                          {t('carousel.off', { percent: item.deal_percent })}
+                        </AppText>
+                      </View>
+                    </>
+                  ) : null}
+                </View>
                 {!item.is_available ? (
                   <Badge
                     label={
@@ -212,5 +231,14 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.border,
   },
   productText: { flex: 1, gap: theme.spacing.xxs },
+  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  strike: { textDecorationLine: 'line-through' },
+  offPill: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: theme.radii.pill,
+    backgroundColor: palette.brand,
+  },
+  offText: { fontWeight: '800' },
   thumb: { width: 88, height: 88, borderRadius: theme.radii.md },
 });

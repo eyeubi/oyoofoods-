@@ -6,8 +6,8 @@ import type { StoreCategory, StoreDeal, StoreSummary } from '@oyoo/api-client';
 import { formatMoney } from '@oyoo/domain';
 import { funPalette, palette, theme } from '@oyoo/theme';
 import { AppText, FOOD_PHOTOS, useT } from '@oyoo/ui';
-import Svg, { Rect } from 'react-native-svg';
 import { Gradient, PopIn } from './Decor';
+import { ServiceIcon, type ServiceKind } from './ServiceIcons';
 
 const isImage = (icon: string | null) => !!icon && /^https?:\/\//.test(icon);
 
@@ -19,109 +19,81 @@ export const HOME_CHEF_CATEGORY = 'home-chef';
 /** Shops rather than restaurants: kept out of the food mood row and the restaurant lists. */
 export const SHOP_CATEGORIES = new Set([MART_CATEGORY, GROCERY_CATEGORY, HEALTH_CATEGORY]);
 
-type TileArt = 'food' | 'mart' | 'grocery' | 'health';
-
-/**
- * The four main products of the app, side by side under the header: Food, Oyoo Mart (Oyoo's own
- * store, in brand orange), Grocery, and Health & Beauty.
- */
-export function ServiceTiles() {
-  const t = useT();
-  const open = (category: string | null) =>
-    category ? router.push({ pathname: '/search', params: { category } }) : router.push('/search');
-  const tiles: Array<{ key: TileArt; label: string; sub: string; onPress: () => void }> = [
-    {
-      key: 'food',
-      label: t('home.svc.food'),
-      sub: t('home.svc.foodSub'),
-      onPress: () => open(null),
-    },
-    {
-      key: 'mart',
-      label: t('home.svc.mart'),
-      sub: t('home.svc.martSub'),
-      onPress: () => open(MART_CATEGORY),
-    },
-    {
-      key: 'grocery',
-      label: t('home.svc.grocery'),
-      sub: t('home.svc.grocerySub'),
-      onPress: () => open(GROCERY_CATEGORY),
-    },
-    {
-      key: 'health',
-      label: t('home.svc.health'),
-      sub: t('home.svc.healthSub'),
-      onPress: () => open(HEALTH_CATEGORY),
-    },
-  ];
-  return (
-    <View style={styles.services}>
-      {tiles.map((tile, i) => (
-        <PopIn key={tile.key} delay={80 + i * 70} style={{ flex: 1 }}>
-          <Pressable
-            onPress={tile.onPress}
-            accessibilityRole="button"
-            accessibilityLabel={`${tile.label}. ${tile.sub}`}
-            style={({ pressed }) => [styles.tile, pressed && { transform: [{ scale: 0.95 }] }]}
-          >
-            <View style={[styles.tileCard, { backgroundColor: TILE_BG[tile.key] }]}>
-              {tile.key === 'mart' ? <Gradient colors={funPalette.gradients[0]} /> : null}
-              <View style={styles.tileGlow} />
-              <TileArtwork kind={tile.key} />
-            </View>
-            <AppText
-              variant="small"
-              center
-              numberOfLines={2}
-              style={styles.tileLabel}
-              color={tile.key === 'mart' ? theme.colors.primaryPressed : theme.colors.text}
-            >
-              {tile.label}
-            </AppText>
-          </Pressable>
-        </PopIn>
-      ))}
-    </View>
-  );
-}
-
-const TILE_BG: Record<TileArt, string> = {
-  food: funPalette.tiles[0].bg,
-  mart: palette.brand,
-  grocery: funPalette.tiles[2].bg,
-  health: funPalette.tiles[5].bg,
+/** The category each main product lists (Food lists every restaurant, so none). */
+export const SERVICE_CATEGORY: Record<ServiceKind, string | null> = {
+  food: null,
+  mart: MART_CATEGORY,
+  grocery: GROCERY_CATEGORY,
+  health: HEALTH_CATEGORY,
 };
 
-function TileArtwork({ kind }: { kind: TileArt }) {
-  if (kind === 'food') return <Image source={FOOD_PHOTOS.services.food} style={styles.tilePhoto} />;
-  if (kind === 'health') return <HealthBeautyArt />;
-  const items = kind === 'mart' ? FOOD_PHOTOS.mart.slice(0, 3) : FOOD_PHOTOS.grocery.slice(0, 3);
-  return (
-    <View style={styles.stack}>
-      <Image source={items[0]!} style={[styles.stackItem, { left: 0, top: 10 }]} />
-      <Image source={items[1]!} style={[styles.stackItem, { right: 0, top: 0 }]} />
-      <Image source={items[2]!} style={[styles.stackItem, { left: 12, bottom: -2 }]} />
-    </View>
-  );
-}
+const TILE_TINT: Record<ServiceKind, string> = {
+  food: '#FFF1E6',
+  mart: '#FFE6D5',
+  grocery: '#EAF7E6',
+  health: '#FDEBF1',
+};
 
-/** A pump bottle, a cream jar and a lipstick, drawn for the Health & Beauty tile. */
-function HealthBeautyArt() {
+/**
+ * The four main products of the app, side by side: Food, Oyoo Mart, Grocery and Health & Beauty.
+ * The one being shown is highlighted (Food on the home screen). A tap opens that product's shops
+ * in a grid, or calls onSelect when the screen handles it itself.
+ */
+export function ServiceTiles({
+  selected,
+  onSelect,
+}: {
+  selected?: ServiceKind;
+  onSelect?: (kind: ServiceKind) => void;
+}) {
+  const t = useT();
+  const tiles: Array<{ key: ServiceKind; label: string; sub: string }> = [
+    { key: 'food', label: t('home.svc.food'), sub: t('home.svc.foodSub') },
+    { key: 'mart', label: t('home.svc.mart'), sub: t('home.svc.martSub') },
+    { key: 'grocery', label: t('home.svc.grocery'), sub: t('home.svc.grocerySub') },
+    { key: 'health', label: t('home.svc.health'), sub: t('home.svc.healthSub') },
+  ];
+  const open = (kind: ServiceKind) =>
+    onSelect ? onSelect(kind) : router.push({ pathname: '/browse/[kind]', params: { kind } });
   return (
-    <Svg width={62} height={58} viewBox="0 0 62 58">
-      <Rect x="9" y="4" width="8" height="5" rx="1.5" fill="#B42318" />
-      <Rect x="4" y="8" width="11" height="3" rx="1.5" fill="#B42318" />
-      <Rect x="8.5" y="9" width="9" height="6" fill="#E0566B" />
-      <Rect x="4" y="15" width="18" height="38" rx="6" fill="#F47C8E" />
-      <Rect x="7" y="27" width="12" height="12" rx="3" fill="#FFFFFF" opacity={0.85} />
-      <Rect x="44" y="12" width="9" height="12" rx="2" fill="#B42318" />
-      <Rect x="43" y="22" width="11" height="31" rx="3" fill="#FFB020" />
-      <Rect x="43" y="33" width="11" height="3" fill="#FFFFFF" opacity={0.6} />
-      <Rect x="22" y="33" width="24" height="6" rx="3" fill="#FFD1D8" />
-      <Rect x="23" y="38" width="22" height="16" rx="5" fill="#FFFFFF" />
-      <Rect x="27" y="43" width="14" height="5" rx="2.5" fill="#F47C8E" />
-    </Svg>
+    <View style={styles.services}>
+      {tiles.map((tile, i) => {
+        const on = tile.key === selected;
+        return (
+          <PopIn key={tile.key} delay={80 + i * 70} style={{ flex: 1 }}>
+            <Pressable
+              onPress={() => open(tile.key)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${tile.label}. ${tile.sub}`}
+              testID={`service-${tile.key}`}
+              style={({ pressed }) => [styles.tile, pressed && { transform: [{ scale: 0.95 }] }]}
+            >
+              <View
+                style={[
+                  styles.tileCard,
+                  { backgroundColor: on ? palette.white : TILE_TINT[tile.key] },
+                  on && styles.tileCardOn,
+                ]}
+              >
+                <View style={styles.tileGlow} />
+                <ServiceIcon kind={tile.key} size={50} />
+              </View>
+              <AppText
+                variant="small"
+                center
+                numberOfLines={2}
+                style={[styles.tileLabel, on && styles.tileLabelOn]}
+                color={on ? theme.colors.primaryPressed : theme.colors.text}
+              >
+                {tile.label}
+              </AppText>
+              <View style={[styles.tileDot, on && styles.tileDotOn]} />
+            </Pressable>
+          </PopIn>
+        );
+      })}
+    </View>
   );
 }
 
@@ -314,36 +286,35 @@ const styles = StyleSheet.create({
   tile: { flex: 1, alignItems: 'center', gap: 6 },
   tileCard: {
     alignSelf: 'stretch',
-    height: 78,
-    borderRadius: 20,
+    height: 76,
+    borderRadius: 22,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  tileCardOn: {
+    borderColor: palette.brand,
     shadowColor: palette.brand,
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
+    shadowOpacity: 0.28,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 6,
   },
   tileGlow: {
     position: 'absolute',
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    right: -40,
-    top: -40,
-    backgroundColor: 'rgba(255,255,255,0.35)',
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    right: -26,
+    top: -30,
+    backgroundColor: 'rgba(255,255,255,0.55)',
   },
-  tilePhoto: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    borderWidth: 2,
-    borderColor: palette.white,
-  },
-  stack: { width: 64, height: 60 },
-  stackItem: { position: 'absolute', width: 36, height: 36, resizeMode: 'contain' },
-  tileLabel: { fontWeight: '700', fontSize: 12.5, lineHeight: 16 },
+  tileLabel: { fontWeight: '600', fontSize: 12.5, lineHeight: 16 },
+  tileLabelOn: { fontWeight: '800' },
+  tileDot: { width: 18, height: 4, borderRadius: 2, backgroundColor: 'transparent', marginTop: -2 },
+  tileDotOn: { backgroundColor: palette.brand },
   catRow: { paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md },
   cat: { width: 74, alignItems: 'center', gap: theme.spacing.xs },
   catCircle: {

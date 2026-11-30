@@ -4,8 +4,10 @@ import { router } from 'expo-router';
 import {
   listCategories,
   listHomeBanners,
+  listItemDeals,
   listStores,
   type HomeBanner,
+  type ItemDeal,
   type StoreCategory,
   type StoreDeal,
   type StoreSummary,
@@ -44,7 +46,7 @@ import {
   SHOP_CATEGORIES,
   ServiceTiles,
 } from '@/components/home/HomeShop';
-import { DiscountRow, HomeChefRow, LocationGate } from '@/components/home/HomeMore';
+import { DiscountRow, HomeChefRow, ItemDealRow, LocationGate } from '@/components/home/HomeMore';
 import { useCart } from '@/state/cart';
 import { useAppState } from '@/state/app';
 import { useFavorites } from '@/state/favorites';
@@ -92,6 +94,7 @@ interface HomeData {
   stores: StoreSummary[];
   topRated: StoreSummary[];
   homeChefs: StoreSummary[];
+  itemDeals?: ItemDeal[];
 }
 
 export default function Home() {
@@ -103,6 +106,7 @@ export default function Home() {
   const [stores, setStores] = useState<StoreSummary[] | null>(null);
   const [topRated, setTopRated] = useState<StoreSummary[]>([]);
   const [homeChefs, setHomeChefs] = useState<StoreSummary[]>([]);
+  const [itemDeals, setItemDeals] = useState<ItemDeal[]>([]);
   // Set when the customer chooses to look around without a location (e.g. location turned off).
   const [browseAnyway, setBrowseAnyway] = useState(false);
   const { ids: favoriteIds } = useFavorites();
@@ -130,6 +134,7 @@ export default function Home() {
       setStores(d.stores);
       setTopRated(d.topRated);
       setHomeChefs(d.homeChefs ?? []);
+      setItemDeals(d.itemDeals ?? []);
     };
     // First visit to this location: show the saved copy while the latest loads.
     if (shown.current?.key !== homeKey) {
@@ -156,12 +161,18 @@ export default function Home() {
       }
       return;
     }
+    // Dishes on discount at the open restaurants delivering here.
+    const items = await listItemDeals(
+      client,
+      all.data.filter((s) => s.is_open && !isShop(s)).map((s) => s.id),
+    );
     const fresh: HomeData = {
       categories: cats.ok ? cats.data : [],
       banners: promo.ok ? promo.data : [],
       stores: all.data,
       topRated: top.ok ? top.data.filter((s) => s.rating_count > 0 && s.is_open && !isShop(s)) : [],
       homeChefs: chefs.ok ? chefs.data : [],
+      itemDeals: items.ok ? items.data : [],
     };
     apply(fresh);
     setSavedAt(null);
@@ -177,18 +188,21 @@ export default function Home() {
   // Restaurant lists leave out the shops (Oyoo Mart, grocery, health & beauty): they have their own tiles.
   const restaurants = useMemo(() => (stores ?? []).filter((s) => !isShop(s)), [stores]);
   const rows = useMemo(() => withExtras(restaurants, categories), [restaurants, categories]);
-  // Open places with a live deal, biggest first.
+  // Open restaurants with a live deal, biggest first. The home screen is about food, so shops
+  // (Oyoo Mart, grocery, health & beauty) are left out of the slider, deal rows and deal bar.
   const dealStores = useMemo(
     () =>
       (stores ?? [])
-        .filter((s) => s.is_open && deals.has(s.id))
+        .filter((s) => s.is_open && deals.has(s.id) && !isShop(s))
         .sort((a, b) => deals.get(b.id)!.percent_bps - deals.get(a.id)!.percent_bps),
     [stores, deals],
   );
-  // "Deals today": the deals that end soonest. "Discount up to 30%": every deal of 30% or less.
+  // "Deals today": food deals (no shops) that end soonest. "Discount up to 30%": every deal of 30% or less.
   const todayDeals = useMemo(
     () =>
-      [...dealStores].sort((a, b) => endsAt(deals.get(a.id)) - endsAt(deals.get(b.id))).slice(0, 6),
+      dealStores
+        .filter((s) => !isShop(s))
+        .sort((a, b) => endsAt(deals.get(a.id)) - endsAt(deals.get(b.id))).slice(0, 6),
     [dealStores, deals],
   );
   const discounts = useMemo(
@@ -226,6 +240,7 @@ export default function Home() {
   if (!stores) return <LoadingState label={t('home.finding')} />;
 
   const openStore = (id: string) => router.push({ pathname: '/store/[id]', params: { id } });
+  const storesById = new Map((stores ?? []).map((s) => [s.id, s]));
 
   return (
     <View style={styles.fill}>
@@ -261,7 +276,7 @@ export default function Home() {
 
             {/* White sheet rising over the orange header, with the four main products. */}
             <View style={styles.sheet}>
-              <ServiceTiles />
+              <ServiceTiles selected="food" />
             </View>
             <OrderAgainRow />
             {savedAt ? (
@@ -290,6 +305,20 @@ export default function Home() {
                   />
                 </View>
                 <DealCards stores={todayDeals} deals={deals} currency={currency} />
+              </View>
+            ) : null}
+
+            {itemDeals.length ? (
+              <View style={styles.section}>
+                <View style={styles.pad}>
+                  <SectionTitle
+                    icon="flame"
+                    tone={5}
+                    title={t('home.itemDealsTitle')}
+                    subtitle={t('home.itemDealsSub')}
+                  />
+                </View>
+                <ItemDealRow items={itemDeals} stores={storesById} currency={currency} />
               </View>
             ) : null}
 

@@ -97,3 +97,92 @@ export async function saveStoreDeal(
   if (error) return { ok: false, error: toErrorMessage(error) };
   return { ok: true, data: toDeal(data as Record<string, unknown>) };
 }
+
+// ---------------------------------------------------------------------------
+// Item deals: a discount on one item of a menu, separate from the restaurant's deal on everything.
+
+/** True while an item's discount is set and has not ended (same rule as the server). */
+export function isItemDealLive(percentBps: number | null, endsAt: string | null, now = new Date()): boolean {
+  return percentBps !== null && (endsAt === null || new Date(endsAt) > now);
+}
+
+/**
+ * The price after an item discount, rounded to whole rupees (100 paisa) the way the server does
+ * (private.item_deal_price).
+ */
+export function itemDealPrice(price: MinorUnits, percentBps: number | null): MinorUnits {
+  if (!percentBps) return price;
+  const off = price - Math.floor((price * percentBps + 5000) / 10000);
+  return Math.floor((off + 50) / 100) * 100;
+}
+
+/** An item on discount, for the home screen. */
+export interface ItemDeal {
+  product_id: string;
+  store_id: string;
+  name: string;
+  image_url: string | null;
+  /** Menu price (the lowest available size when the item has sizes). */
+  list_price: MinorUnits;
+  /** Price after the discount. */
+  price: MinorUnits;
+  /** Whole percent, e.g. 20. */
+  percent: number;
+  ends_at: string | null;
+  has_sizes: boolean;
+}
+
+/** Items on discount at the given restaurants (those delivering to the customer), biggest first. */
+export async function listItemDeals(
+  client: OyooClient,
+  storeIds: string[],
+  limit = 20,
+): Promise<Result<ItemDeal[]>> {
+  if (!storeIds.length) return { ok: true, data: [] };
+  const { data, error } = await client
+    .from('products')
+    .select('id, store_id, name, image_url, price, deal_percent_bps, deal_ends_at, product_variants(price, is_available)')
+    .in('store_id', storeIds)
+    .eq('is_archived', false)
+    .eq('is_available', true)
+    .not('deal_percent_bps', 'is', null)
+    .order('deal_percent_bps', { ascending: false })
+    .limit(limit * 2);
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  const now = new Date();
+  const items = ((data ?? []) as Array<Record<string, unknown>>)
+    .filter((p) => isItemDealLive(p.deal_percent_bps as number | null, p.deal_ends_at as string | null, now))
+    .map((p): ItemDeal => {
+      const sizes = ((p.product_variants as Array<{ price: number; is_available: boolean }>) ?? []).filter(
+        (v) => v.is_available,
+      );
+      const list = sizes.length ? Math.min(...sizes.map((v) => Number(v.price))) : Number(p.price);
+      const bps = Number(p.deal_percent_bps);
+      return {
+        product_id: p.id as string,
+        store_id: p.store_id as string,
+        name: p.name as string,
+        image_url: (p.image_url as string | null) ?? null,
+        list_price: list,
+        price: itemDealPrice(list, bps),
+        percent: Math.round(bps / 100),
+        ends_at: (p.deal_ends_at as string | null) ?? null,
+        has_sizes: sizes.length > 0,
+      };
+    });
+  return { ok: true, data: items.slice(0, limit) };
+}
+
+/** Owners and managers put a discount on one item; `percentBps` null takes it off. */
+export async function setItemDeal(
+  client: OyooClient,
+  input: { productId: string; percentBps: number | null; endsAt: string | null },
+): Promise<Result<null>> {
+  const { error } = await client.rpc('merchant_set_item_deal', {
+    p_product_id: input.productId,
+    p_percent_bps: input.percentBps,
+    p_ends_at: input.endsAt,
+  });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: null };
+}

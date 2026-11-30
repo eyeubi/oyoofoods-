@@ -6,12 +6,14 @@ import {
   archiveProduct,
   getStoreMenu,
   listMenuCategories,
+  itemDealPrice,
   saveProduct,
+  setItemDeal,
   uploadStoreImage,
   type MenuCategoryRow,
   type ProductDraft,
 } from '@oyoo/api-client';
-import { formatMoneyInput, parseMoneyInput } from '@oyoo/domain';
+import { formatMoney, formatMoneyInput, parseMoneyInput } from '@oyoo/domain';
 import { theme } from '@oyoo/theme';
 import {
   Alert,
@@ -41,6 +43,10 @@ interface AddonForm {
   price: string;
   is_available: boolean;
 }
+/** Percentages offered for an item discount, and how long it runs (days; 'none' = no end). */
+const ITEM_DEAL_PERCENTS = [10, 15, 20, 25, 30, 40, 50];
+type DealEnd = 'keep' | 'none' | 1 | 3 | 7;
+
 interface GroupForm {
   id?: string;
   name: string;
@@ -65,6 +71,11 @@ export default function ProductEditor() {
   const [stock, setStock] = useState('');
   const [variants, setVariants] = useState<VariantForm[]>([]);
   const [groups, setGroups] = useState<GroupForm[]>([]);
+  // Discount on this item only (separate from the restaurant's deal on everything).
+  const [dealPercent, setDealPercent] = useState<number | null>(null);
+  const [dealEnd, setDealEnd] = useState<DealEnd>('none');
+  const [dealEndsAt, setDealEndsAt] = useState<string | null>(null);
+  const [dealDirty, setDealDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -79,7 +90,11 @@ export default function ProductEditor() {
       if (!p) return setError(t('product.missing'));
       setName(p.name);
       setDescription(p.description ?? '');
-      setPrice(formatMoneyInput(p.price, currency));
+      // The menu price before any item discount: that is the price the restaurant edits.
+      setPrice(formatMoneyInput(p.list_price, currency));
+      setDealPercent(p.deal_percent);
+      setDealEndsAt(p.deal_ends_at);
+      setDealEnd(p.deal_ends_at ? 'keep' : 'none');
       setCategoryId(p.category_id);
       setImageUrl(p.image_url);
       setAvailable(p.is_available);
@@ -88,7 +103,7 @@ export default function ProductEditor() {
         p.variants.map((v) => ({
           id: v.id,
           name: v.name,
-          price: formatMoneyInput(v.price, currency),
+          price: formatMoneyInput(v.list_price, currency),
           is_available: v.is_available,
         })),
       );
@@ -176,9 +191,31 @@ export default function ProductEditor() {
     setSaving(true);
     setError(null);
     const r = await saveProduct(client, store.id, draft);
+    if (!r.ok) {
+      setSaving(false);
+      setError(r.error);
+      return;
+    }
+    if (dealDirty) {
+      const endsAt =
+        dealPercent === null || dealEnd === 'none'
+          ? null
+          : dealEnd === 'keep'
+            ? dealEndsAt
+            : new Date(Date.now() + dealEnd * 86_400_000).toISOString();
+      const d = await setItemDeal(client, {
+        productId: r.data,
+        percentBps: dealPercent === null ? null : dealPercent * 100,
+        endsAt,
+      });
+      if (!d.ok) {
+        setSaving(false);
+        setError(t('itemDeal.failed', { error: d.error }));
+        return;
+      }
+    }
     setSaving(false);
-    if (r.ok) router.back();
-    else setError(r.error);
+    router.back();
   }
 
   function archive() {
@@ -274,6 +311,88 @@ export default function ProductEditor() {
             />
           ))}
         </View>
+      </Card>
+
+      <Card>
+        <AppText variant="h3">{t('itemDeal.title')}</AppText>
+        <AppText variant="caption" muted>
+          {t('itemDeal.hint')}
+        </AppText>
+        <View style={styles.wrap}>
+          <Chip
+            label={t('itemDeal.none')}
+            selected={dealPercent === null}
+            onPress={() => {
+              setDealPercent(null);
+              setDealDirty(true);
+            }}
+          />
+          {ITEM_DEAL_PERCENTS.map((p) => (
+            <Chip
+              key={p}
+              label={t('itemDeal.percent', { percent: p })}
+              selected={dealPercent === p}
+              onPress={() => {
+                setDealPercent(p);
+                setDealDirty(true);
+              }}
+            />
+          ))}
+        </View>
+        {dealPercent !== null ? (
+          <>
+            <AppText variant="caption">{t('deal.duration')}</AppText>
+            <View style={styles.wrap}>
+              {dealEndsAt ? (
+                <Chip
+                  label={t('itemDeal.keep', {
+                    time: new Date(dealEndsAt).toLocaleString([], {
+                      weekday: 'short',
+                      day: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    }),
+                  })}
+                  selected={dealEnd === 'keep'}
+                  onPress={() => {
+                    setDealEnd('keep');
+                    setDealDirty(true);
+                  }}
+                />
+              ) : null}
+              <Chip
+                label={t('deal.noEnd')}
+                selected={dealEnd === 'none'}
+                onPress={() => {
+                  setDealEnd('none');
+                  setDealDirty(true);
+                }}
+              />
+              {([1, 3, 7] as const).map((d) => (
+                <Chip
+                  key={d}
+                  label={t('deal.days', { count: d })}
+                  selected={dealEnd === d}
+                  onPress={() => {
+                    setDealEnd(d);
+                    setDealDirty(true);
+                  }}
+                />
+              ))}
+            </View>
+            {parseMoneyInput(price, currency) !== null ? (
+              <AppText variant="small" color={theme.colors.primaryPressed}>
+                {t('itemDeal.preview', {
+                  price: formatMoney(
+                    itemDealPrice(parseMoneyInput(price, currency)!, dealPercent * 100),
+                    currency,
+                  ),
+                  list: formatMoney(parseMoneyInput(price, currency)!, currency),
+                })}
+              </AppText>
+            ) : null}
+          </>
+        ) : null}
       </Card>
 
       <Card>
