@@ -32,7 +32,7 @@ export const EN = {
     'Follow your order from the kitchen to your door, with a delivery code for a safe hand-off.',
   'welcome.step': 'Step {n} of {total}',
   'welcome.start': 'Start ordering',
-  'welcome.tagline': 'Your favourite food in Gilgit, delivered',
+  'welcome.tagline': 'Your favourite food, delivered across Pakistan',
   'welcome.next': 'Next',
   'welcome.skip': 'Skip',
 
@@ -131,7 +131,7 @@ export const EN = {
   'home.tip.chat.title': 'Hard-to-find address?',
   'home.tip.chat.body': 'Chat with your rider in the app once your order is on its way.',
   'home.end.title': 'That is all for now',
-  'home.end.body': 'More restaurants are joining Oyoo Food across Gilgit-Baltistan soon.',
+  'home.end.body': 'More restaurants are joining Oyoo Food across Pakistan soon.',
   'home.popup.tag': 'Deal of the day',
   'home.popup.cta': 'Order now',
   'home.popup.ok': 'Got it',
