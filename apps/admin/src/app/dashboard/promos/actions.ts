@@ -94,23 +94,3 @@ export async function setPromoActive(
   revalidatePath('/dashboard/promos');
   return done(active ? 'Promo activated.' : 'Promo paused.');
 }
-
-/** Blocks a restaurant's deals (a reason is required and sent to the owner) or allows them again. */
-export async function setDealBlocked(
-  storeId: string,
-  blocked: boolean,
-  _prev: ActionState,
-  form: FormData,
-): Promise<ActionState> {
-  const { supabase } = await requireAdmin();
-  const reason = text(form, 'reason');
-  if (blocked && !reason) return fail('Give a reason; the restaurant will see it.');
-  const { error } = await supabase.rpc('admin_set_deal_blocked', {
-    p_store_id: storeId,
-    p_blocked: blocked,
-    p_reason: reason,
-  });
-  if (error) return fail(error.message);
-  revalidatePath('/dashboard/promos');
-  return done(blocked ? 'Deal turned off; the restaurant was told why.' : 'Deals allowed again.');
-}

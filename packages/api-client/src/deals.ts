@@ -186,3 +186,128 @@ export async function setItemDeal(
   if (error) return { ok: false, error: toErrorMessage(error) };
   return { ok: true, data: null };
 }
+
+// ---------------------------------------------------------------------------
+// Combo deals: several of a restaurant's items at one price ("1 burger, 1 fries, 1 cold drink").
+// A combo is a product with is_combo set; the cart and checkout treat it like any other item.
+
+export interface ComboItem {
+  product_id: string;
+  name: string;
+  quantity: number;
+  /** Menu price of one of this item. */
+  price: MinorUnits;
+}
+
+export interface Combo {
+  id: string;
+  store_id: string;
+  name: string;
+  description: string | null;
+  image_url: string | null;
+  /** The deal price. */
+  price: MinorUnits;
+  is_available: boolean;
+  items: ComboItem[];
+  /** The items bought separately. */
+  list_price: MinorUnits;
+  /** Whole percent saved against list_price. */
+  percent: number;
+}
+
+/** Embedded select of a combo's contents (products has two links to product_combo_items). */
+export const COMBO_ITEMS_SELECT =
+  'product_combo_items!product_combo_items_combo_id_fkey(quantity, sort_order, item:products!product_combo_items_product_id_fkey(id, name, price))';
+
+/** A combo's contents, its items' total and the percent saved, from a products row with COMBO_ITEMS_SELECT. */
+export function comboParts(row: Record<string, unknown>): {
+  items: ComboItem[];
+  list_price: MinorUnits;
+  percent: number;
+} {
+  const parts = (
+    (row.product_combo_items as Array<{
+      quantity: number;
+      sort_order: number;
+      item: { id: string; name: string; price: number } | null;
+    }>) ?? []
+  )
+    .filter((c) => c.item)
+    .sort((a, b) => a.sort_order - b.sort_order);
+  const items = parts.map((c) => ({
+    product_id: c.item!.id,
+    name: c.item!.name,
+    quantity: Number(c.quantity),
+    price: Number(c.item!.price),
+  }));
+  const list = items.reduce((n, i) => n + i.price * i.quantity, 0);
+  const price = Number(row.price);
+  const percent = list > price ? Math.round(((list - price) / list) * 100) : 0;
+  return { items, list_price: list, percent };
+}
+
+function toCombo(row: Record<string, unknown>): Combo {
+  const parts = comboParts(row);
+  return {
+    id: row.id as string,
+    store_id: row.store_id as string,
+    name: row.name as string,
+    description: (row.description as string | null) ?? null,
+    image_url: (row.image_url as string | null) ?? null,
+    price: Number(row.price),
+    is_available: Boolean(row.is_available),
+    ...parts,
+  };
+}
+
+/**
+ * Combo deals, biggest saving first. Customers pass the restaurants delivering to them and get only
+ * available deals; a restaurant team or an admin passes includeUnavailable to manage them.
+ */
+export async function listCombos(
+  client: OyooClient,
+  opts: { storeIds?: string[]; includeUnavailable?: boolean; limit?: number } = {},
+): Promise<Result<Combo[]>> {
+  if (opts.storeIds && !opts.storeIds.length) return { ok: true, data: [] };
+  let q = client
+    .from('products')
+    .select(`id, store_id, name, description, image_url, price, is_available, ${COMBO_ITEMS_SELECT}`)
+    .eq('is_combo', true)
+    .eq('is_archived', false);
+  if (opts.storeIds) q = q.in('store_id', opts.storeIds);
+  if (!opts.includeUnavailable) q = q.eq('is_available', true);
+  const { data, error } = await q.limit(opts.limit ?? 100);
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  const combos = ((data ?? []) as Array<Record<string, unknown>>)
+    .map(toCombo)
+    .sort((a, b) => b.percent - a.percent);
+  return { ok: true, data: combos };
+}
+
+export interface ComboDraft {
+  id?: string;
+  name: string;
+  description: string | null;
+  image_url: string | null;
+  price: MinorUnits;
+  is_available: boolean;
+  items: Array<{ product_id: string; quantity: number }>;
+}
+
+/** Owners, managers and admins create or update a combo deal; returns its id. */
+export async function saveCombo(
+  client: OyooClient,
+  storeId: string,
+  draft: ComboDraft,
+): Promise<Result<string>> {
+  const { data, error } = await client.rpc('save_combo', { p_store_id: storeId, p_combo: draft });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: data as string };
+}
+
+/** Takes a combo deal off the menu. */
+export async function deleteCombo(client: OyooClient, comboId: string): Promise<Result<null>> {
+  const { error } = await client.rpc('delete_combo', { p_combo_id: comboId });
+  if (error) return { ok: false, error: toErrorMessage(error) };
+  return { ok: true, data: null };
+}

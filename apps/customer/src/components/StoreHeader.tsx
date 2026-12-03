@@ -1,11 +1,10 @@
 import { Image as RNImage, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import type { StoreDeal, StoreDetail } from '@oyoo/api-client';
+import type { StoreDetail } from '@oyoo/api-client';
 import { formatMoney } from '@oyoo/domain';
 import { funPalette, palette, theme } from '@oyoo/theme';
 import { AppText, FOOD_PHOTOS, useT } from '@oyoo/ui';
-import { DealBanner } from '@/components/DealBanner';
 import { Gradient } from '@/components/home/Decor';
 
 /** A small rounded fact on the restaurant header: rating, prep time, minimum order, open or closed. */
@@ -36,19 +35,17 @@ function Fact({
 
 /**
  * Top of a restaurant's menu: the cover photo (or a plate of food) under a fade, the logo, name and
- * description on a card that rises over it, quick facts, the restaurant's deal and section tabs.
+ * description on a card that rises over it, quick facts and section tabs.
  */
 export function StoreHeader({
   store,
   currency,
-  deal,
   sections,
   active,
   onJump,
 }: {
   store: StoreDetail;
   currency: string;
-  deal: StoreDeal | undefined;
   sections: string[];
   /** The section tab shown as selected. */
   active: number;
@@ -124,7 +121,6 @@ export function StoreHeader({
           ) : null}
         </View>
 
-        {deal ? <DealBanner deal={deal} currency={currency} /> : null}
       </View>
 
       {sections.length > 1 ? (

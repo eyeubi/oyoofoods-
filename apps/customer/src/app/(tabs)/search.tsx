@@ -25,7 +25,6 @@ import {
 import { CartBar } from '@/components/CartBar';
 import { useAppState } from '@/state/app';
 import { useFavorites } from '@/state/favorites';
-import { dealPercent, useLiveDeals } from '@/state/deals';
 import { placeLabel } from '@/i18n/helpers';
 
 const SORTS: Array<{ value: StoreSort; needsLocation?: boolean }> = [
@@ -40,13 +39,11 @@ export default function Search() {
     category?: string;
     sort?: StoreSort;
     open?: string;
-    deals?: string;
     favourites?: string;
   }>();
   const { isRTL } = useI18n();
   const { ids: favoriteIds } = useFavorites();
   const { client } = useAuth();
-  const deals = useLiveDeals();
   const { deliveryPoint, currency } = useAppState();
   const t = useT();
   const [query, setQuery] = useState('');
@@ -54,7 +51,6 @@ export default function Search() {
   const [category, setCategory] = useState<string | null>(params.category ?? null);
   const [sort, setSort] = useState<StoreSort>('recommended');
   const [openOnly, setOpenOnly] = useState(false);
-  const [dealsOnly, setDealsOnly] = useState(false);
   const [favouritesOnly, setFavouritesOnly] = useState(false);
   const [categories, setCategories] = useState<StoreCategory[]>([]);
   const [results, setResults] = useState<StoreSummary[] | null>(null);
@@ -71,10 +67,7 @@ export default function Search() {
   useEffect(() => {
     if (params.open === '1') setOpenOnly(true);
   }, [params.open]);
-  // The home screen's "Offers" tile and heart open search with these filters on.
-  useEffect(() => {
-    if (params.deals === '1') setDealsOnly(true);
-  }, [params.deals]);
+  // The home screen's heart opens search with favourites on.
   useEffect(() => {
     if (params.favourites === '1') setFavouritesOnly(true);
   }, [params.favourites]);
@@ -121,7 +114,6 @@ export default function Search() {
     results?.filter(
       (s) =>
         (!openOnly || s.is_open) &&
-        (!dealsOnly || deals.has(s.id)) &&
         (!favouritesOnly || favoriteIds.has(s.id)),
     ) ?? null;
 
@@ -159,11 +151,6 @@ export default function Search() {
             label={t('search.openNow')}
             selected={openOnly}
             onPress={() => setOpenOnly(!openOnly)}
-          />
-          <Chip
-            label={t('search.offers')}
-            selected={dealsOnly}
-            onPress={() => setDealsOnly(!dealsOnly)}
           />
           <Chip
             label={t('search.favourites')}
@@ -221,7 +208,6 @@ export default function Search() {
             <StoreCard
               store={item}
               currency={currency}
-              dealPercent={dealPercent(deals.get(item.id))}
               onPress={() => router.push({ pathname: '/store/[id]', params: { id: item.id } })}
             />
           )}

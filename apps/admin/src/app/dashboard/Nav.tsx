@@ -23,6 +23,7 @@ export const NAV_GROUPS: Array<{ title: string; links: NavLink[] }> = [
       { href: '/dashboard/finance', label: 'Finance', icon: 'finance' },
       { href: '/dashboard/reports', label: 'Reports', icon: 'reports' },
       { href: '/dashboard/promos', label: 'Promotions', icon: 'promos' },
+      { href: '/dashboard/deals', label: 'Deals', icon: 'deals' },
       { href: '/dashboard/banners', label: 'Home banners', icon: 'banners' },
       { href: '/dashboard/announcements', label: 'Announcements', icon: 'announcements' },
       { href: '/dashboard/areas', label: 'Delivery areas', icon: 'areas' },

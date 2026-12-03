@@ -130,6 +130,11 @@ function ProductForm({
           <Image source={product.image_url} style={styles.image} contentFit="cover" />
         ) : null}
         <AppText variant="h1">{product.name}</AppText>
+        {product.is_combo ? (
+          <AppText variant="bodyStrong">
+            {product.combo_items.map((x) => `${x.quantity}× ${x.name}`).join(' · ')}
+          </AppText>
+        ) : null}
         {product.description ? <AppText muted>{product.description}</AppText> : null}
         {product.deal_percent ? (
           <View style={styles.deal}>

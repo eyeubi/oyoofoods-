@@ -93,8 +93,8 @@ export default function MenuTab() {
     <SectionList
       style={styles.fill}
       sections={menu.sections.map((s) => ({
-        key: s.id ?? 'other',
-        title: s.name,
+        key: s.kind ?? s.id ?? 'other',
+        title: s.kind === 'combos' ? t('menu.combos') : s.name,
         data: s.products,
       }))}
       keyExtractor={(p) => p.id}
@@ -122,6 +122,12 @@ export default function MenuTab() {
                 onPress={() => router.push('/menu/product')}
               />
               <Button
+                title={t('menu.addCombo')}
+                variant="secondary"
+                fullWidth={false}
+                onPress={() => router.push('/menu/combo')}
+              />
+              <Button
                 title={t('menu.categories')}
                 variant="secondary"
                 fullWidth={false}
@@ -144,7 +150,12 @@ export default function MenuTab() {
           <Pressable
             style={styles.rowMain}
             disabled={!canEditMenu}
-            onPress={() => router.push({ pathname: '/menu/product', params: { id: item.id } })}
+            onPress={() =>
+              router.push({
+                pathname: item.is_combo ? '/menu/combo' : '/menu/product',
+                params: { id: item.id },
+              })
+            }
             accessibilityRole="button"
             accessibilityLabel={t('menu.editA11y', { name: item.name })}
           >
@@ -153,8 +164,13 @@ export default function MenuTab() {
             ) : null}
             <View style={{ flex: 1 }}>
               <AppText variant="bodyStrong">{item.name}</AppText>
+              {item.is_combo ? (
+                <AppText variant="caption" muted numberOfLines={2}>
+                  {item.combo_items.map((x) => `${x.quantity}× ${x.name}`).join(' · ')}
+                </AppText>
+              ) : null}
               <AppText variant="caption" muted>
-                {formatMoney(item.list_price, currency)}
+                {formatMoney(item.is_combo ? item.price : item.list_price, currency)}
                 {item.deal_percent ? ` · ${t('itemDeal.percent', { percent: item.deal_percent })}` : ''}
                 {item.variants.length
                   ? ` · ${t('menu.optionsCount', { count: item.variants.length })}`

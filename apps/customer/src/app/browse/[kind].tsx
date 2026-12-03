@@ -16,7 +16,6 @@ import {
   useT,
 } from '@oyoo/ui';
 import { CartBar } from '@/components/CartBar';
-import { Gradient } from '@/components/home/Decor';
 import {
   HOME_CHEF_CATEGORY,
   SERVICE_CATEGORY,
@@ -25,7 +24,6 @@ import {
 } from '@/components/home/HomeShop';
 import type { ServiceKind } from '@/components/home/ServiceIcons';
 import { useAppState } from '@/state/app';
-import { dealPercent, useLiveDeals } from '@/state/deals';
 
 const KINDS: ServiceKind[] = ['food', 'mart', 'grocery', 'health'];
 const isShop = (s: StoreSummary) => s.categories.some((c) => SHOP_CATEGORIES.has(c));
@@ -41,7 +39,6 @@ export default function BrowseScreen() {
     : 'food';
   const { client } = useAuth();
   const { deliveryPoint, currency } = useAppState();
-  const deals = useLiveDeals();
   const t = useT();
   const [stores, setStores] = useState<StoreSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -128,7 +125,6 @@ export default function BrowseScreen() {
             store={item}
             index={index}
             currency={currency}
-            percent={dealPercent(deals.get(item.id))}
             homeChef={item.categories.includes(HOME_CHEF_CATEGORY)}
           />
         )}
@@ -142,13 +138,11 @@ function GridCard({
   store,
   index,
   currency,
-  percent,
   homeChef,
 }: {
   store: StoreSummary;
   index: number;
   currency: string;
-  percent: number | null;
   homeChef: boolean;
 }) {
   const t = useT();
@@ -161,7 +155,6 @@ function GridCard({
       accessibilityRole="button"
       accessibilityLabel={[
         store.name,
-        percent ? t('carousel.off', { percent }) : null,
         store.is_open ? null : t('browse.closed'),
       ]
         .filter(Boolean)
@@ -171,14 +164,6 @@ function GridCard({
     >
       <View style={styles.photoWrap}>
         <Image source={photo} style={styles.photo} />
-        {percent ? (
-          <View style={styles.badge}>
-            <Gradient colors={funPalette.gradients[0]} />
-            <AppText variant="small" color={palette.white} style={styles.bold}>
-              {t('carousel.off', { percent })}
-            </AppText>
-          </View>
-        ) : null}
         {!store.is_open ? (
           <View style={styles.closed}>
             <AppText variant="small" color={palette.white} style={styles.bold}>

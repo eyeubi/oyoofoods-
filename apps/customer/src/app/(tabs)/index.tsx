@@ -4,12 +4,13 @@ import { router } from 'expo-router';
 import {
   listCategories,
   listHomeBanners,
+  listCombos,
   listItemDeals,
   listStores,
+  type Combo,
   type HomeBanner,
   type ItemDeal,
   type StoreCategory,
-  type StoreDeal,
   type StoreSummary,
 } from '@oyoo/api-client';
 import { theme } from '@oyoo/theme';
@@ -24,7 +25,6 @@ import {
   useT,
 } from '@oyoo/ui';
 import { cacheKeys, readCache, writeCache } from '@/state/cache';
-import { dealPercent, useLiveDeals } from '@/state/deals';
 import { CartBar } from '@/components/CartBar';
 import { HeroCarousel } from '@/components/home/HeroCarousel';
 import { PopIn } from '@/components/home/Decor';
@@ -40,14 +40,11 @@ import {
 } from '@/components/home/HomeSections';
 import {
   CategoryPhotos,
-  DealCards,
   HOME_CHEF_CATEGORY,
-  LiveDealBar,
   SHOP_CATEGORIES,
   ServiceTiles,
 } from '@/components/home/HomeShop';
-import { DiscountRow, HomeChefRow, ItemDealRow, LocationGate } from '@/components/home/HomeMore';
-import { useCart } from '@/state/cart';
+import { ComboRow, HomeChefRow, ItemDealRow, LocationGate } from '@/components/home/HomeMore';
 import { useAppState } from '@/state/app';
 import { useFavorites } from '@/state/favorites';
 import { placeLabel } from '@/i18n/helpers';
@@ -85,8 +82,6 @@ function withExtras(stores: StoreSummary[], categories: StoreCategory[]): Row[] 
 
 /** A shop (Oyoo Mart, grocery, health & beauty) rather than a restaurant. */
 const isShop = (s: StoreSummary) => s.categories.some((c) => SHOP_CATEGORIES.has(c));
-/** When a deal ends, for sorting; deals without an end go last. */
-const endsAt = (d: StoreDeal | undefined) => (d?.ends_at ? Date.parse(d.ends_at) : Infinity);
 
 interface HomeData {
   categories: StoreCategory[];
@@ -95,6 +90,7 @@ interface HomeData {
   topRated: StoreSummary[];
   homeChefs: StoreSummary[];
   itemDeals?: ItemDeal[];
+  combos?: Combo[];
 }
 
 export default function Home() {
@@ -107,11 +103,10 @@ export default function Home() {
   const [topRated, setTopRated] = useState<StoreSummary[]>([]);
   const [homeChefs, setHomeChefs] = useState<StoreSummary[]>([]);
   const [itemDeals, setItemDeals] = useState<ItemDeal[]>([]);
+  const [combos, setCombos] = useState<Combo[]>([]);
   // Set when the customer chooses to look around without a location (e.g. location turned off).
   const [browseAnyway, setBrowseAnyway] = useState(false);
   const { ids: favoriteIds } = useFavorites();
-  const deals = useLiveDeals();
-  const { itemCount } = useCart();
   // Favourites that deliver to the current location, from the list already loaded.
   const favorites = (stores ?? []).filter((s) => favoriteIds.has(s.id));
   const [error, setError] = useState<string | null>(null);
@@ -135,6 +130,7 @@ export default function Home() {
       setTopRated(d.topRated);
       setHomeChefs(d.homeChefs ?? []);
       setItemDeals(d.itemDeals ?? []);
+      setCombos(d.combos ?? []);
     };
     // First visit to this location: show the saved copy while the latest loads.
     if (shown.current?.key !== homeKey) {
@@ -161,11 +157,12 @@ export default function Home() {
       }
       return;
     }
-    // Dishes on discount at the open restaurants delivering here.
-    const items = await listItemDeals(
-      client,
-      all.data.filter((s) => s.is_open && !isShop(s)).map((s) => s.id),
-    );
+    // Combo deals and dishes on discount at the open restaurants delivering here.
+    const openFood = all.data.filter((s) => s.is_open && !isShop(s)).map((s) => s.id);
+    const [items, bundles] = await Promise.all([
+      listItemDeals(client, openFood),
+      listCombos(client, { storeIds: openFood, limit: 20 }),
+    ]);
     const fresh: HomeData = {
       categories: cats.ok ? cats.data : [],
       banners: promo.ok ? promo.data : [],
@@ -173,6 +170,7 @@ export default function Home() {
       topRated: top.ok ? top.data.filter((s) => s.rating_count > 0 && s.is_open && !isShop(s)) : [],
       homeChefs: chefs.ok ? chefs.data : [],
       itemDeals: items.ok ? items.data : [],
+      combos: bundles.ok ? [...bundles.data].sort((a, b) => b.percent - a.percent) : [],
     };
     apply(fresh);
     setSavedAt(null);
@@ -188,27 +186,6 @@ export default function Home() {
   // Restaurant lists leave out the shops (Oyoo Mart, grocery, health & beauty): they have their own tiles.
   const restaurants = useMemo(() => (stores ?? []).filter((s) => !isShop(s)), [stores]);
   const rows = useMemo(() => withExtras(restaurants, categories), [restaurants, categories]);
-  // Open restaurants with a live deal, biggest first. The home screen is about food, so shops
-  // (Oyoo Mart, grocery, health & beauty) are left out of the slider, deal rows and deal bar.
-  const dealStores = useMemo(
-    () =>
-      (stores ?? [])
-        .filter((s) => s.is_open && deals.has(s.id) && !isShop(s))
-        .sort((a, b) => deals.get(b.id)!.percent_bps - deals.get(a.id)!.percent_bps),
-    [stores, deals],
-  );
-  // "Deals today": food deals (no shops) that end soonest. "Discount up to 30%": every deal of 30% or less.
-  const todayDeals = useMemo(
-    () =>
-      dealStores
-        .filter((s) => !isShop(s))
-        .sort((a, b) => endsAt(deals.get(a.id)) - endsAt(deals.get(b.id))).slice(0, 6),
-    [dealStores, deals],
-  );
-  const discounts = useMemo(
-    () => dealStores.filter((s) => deals.get(s.id)!.percent_bps <= 3000 && !isShop(s)),
-    [dealStores, deals],
-  );
 
   async function onLocate() {
     setLocating(true);
@@ -236,11 +213,11 @@ export default function Home() {
       />
     );
   }
+  const storesById = new Map((stores ?? []).map((s) => [s.id, s]));
   if (error && !stores) return <ErrorState message={error} onRetry={load} />;
   if (!stores) return <LoadingState label={t('home.finding')} />;
 
   const openStore = (id: string) => router.push({ pathname: '/store/[id]', params: { id } });
-  const storesById = new Map((stores ?? []).map((s) => [s.id, s]));
 
   return (
     <View style={styles.fill}>
@@ -270,7 +247,7 @@ export default function Home() {
               onLocationPress={onLocationPress}
               signedIn={status === 'signedIn'}
               slider={
-                <HeroCarousel banners={banners} dealStores={dealStores} deals={deals} onBrand />
+                <HeroCarousel banners={banners} combos={combos} stores={storesById} onBrand />
               }
             />
 
@@ -294,17 +271,17 @@ export default function Home() {
               </PopIn>
             ) : null}
 
-            {todayDeals.length ? (
+            {combos.length ? (
               <View style={styles.section}>
                 <View style={styles.pad}>
                   <SectionTitle
                     icon="pricetag"
                     tone={4}
-                    title={t('home.deals')}
-                    subtitle={t('home.dealsSub')}
+                    title={t('home.combosTitle')}
+                    subtitle={t('home.combosSub')}
                   />
                 </View>
-                <DealCards stores={todayDeals} deals={deals} currency={currency} />
+                <ComboRow combos={combos} stores={storesById} currency={currency} />
               </View>
             ) : null}
 
@@ -322,20 +299,6 @@ export default function Home() {
               </View>
             ) : null}
 
-            {discounts.length ? (
-              <View style={styles.section}>
-                <View style={styles.pad}>
-                  <SectionTitle
-                    icon="flash"
-                    tone={0}
-                    title={t('home.discountTitle')}
-                    subtitle={t('home.discountSub')}
-                  />
-                </View>
-                <DiscountRow stores={discounts} deals={deals} currency={currency} />
-              </View>
-            ) : null}
-
             {topRated.length ? (
               <View style={styles.section}>
                 <View style={styles.pad}>
@@ -346,7 +309,7 @@ export default function Home() {
                     subtitle={t('home.topRatedSub')}
                   />
                 </View>
-                <RankedCarousel stores={topRated} currency={currency} deals={deals} />
+                <RankedCarousel stores={topRated} currency={currency} />
               </View>
             ) : null}
 
@@ -369,7 +332,7 @@ export default function Home() {
                 <View style={styles.pad}>
                   <SectionTitle icon="heart" tone={5} title={t('home.favourites')} />
                 </View>
-                <RankedCarousel stores={favorites} currency={currency} deals={deals} />
+                <RankedCarousel stores={favorites} currency={currency} />
               </View>
             ) : null}
 
@@ -401,7 +364,6 @@ export default function Home() {
               <StoreCard
                 store={item.store}
                 currency={currency}
-                dealPercent={dealPercent(deals.get(item.store.id))}
                 onPress={() => openStore(item.store.id)}
               />
             ) : item.kind === 'spotlight' ? (
@@ -413,7 +375,6 @@ export default function Home() {
         )}
       />
       <CartBar bottomInset={false} />
-      {itemCount === 0 ? <LiveDealBar stores={dealStores} deals={deals} /> : null}
       <PromoPopup banners={banners} />
     </View>
   );

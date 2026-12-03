@@ -11,7 +11,7 @@ import {
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import type { HomeBanner, StoreDeal, StoreSummary } from '@oyoo/api-client';
+import type { Combo, HomeBanner, StoreSummary } from '@oyoo/api-client';
 import { funPalette, palette, theme } from '@oyoo/theme';
 import { AppText, FOOD_PHOTOS, useT } from '@oyoo/ui';
 import { useOpenBanner } from '@/components/HomeBanners';
@@ -37,17 +37,18 @@ type Slide =
 
 /**
  * The slider near the top of the home screen. It mixes banners set by the Oyoo team with live
- * restaurant deals and a few highlights, moves on by itself and follows the finger when swiped.
+ * combo deals and a few highlights, moves on by itself and follows the finger when swiped.
  */
 export function HeroCarousel({
   banners,
-  dealStores,
-  deals,
+  combos,
+  stores,
   onBrand = false,
 }: {
   banners: HomeBanner[];
-  dealStores: StoreSummary[];
-  deals: Map<string, StoreDeal>;
+  /** Combo deals, best saving first. */
+  combos: Combo[];
+  stores: Map<string, StoreSummary>;
   /** Inside the orange header: deeper slide colours, a light edge and white page dots. */
   onBrand?: boolean;
 }) {
@@ -61,21 +62,20 @@ export function HeroCarousel({
 
   const slides = useMemo<Slide[]>(() => {
     const list: Slide[] = banners.map((b) => ({ kind: 'banner', key: `b-${b.id}`, banner: b }));
-    dealStores.slice(0, 3).forEach((s, i) => {
-      const deal = deals.get(s.id);
-      if (!deal) return;
+    combos.slice(0, 3).forEach((c, i) => {
+      const s = stores.get(c.store_id);
+      const cover = c.image_url ?? s?.cover_url;
       list.push({
         kind: 'promo',
-        key: `d-${s.id}`,
-        kicker: t('carousel.limited'),
-        title: t('carousel.off', { percent: Math.round(deal.percent_bps / 100) }),
-        body: t('carousel.at', { store: s.name }),
+        key: `c-${c.id}`,
+        kicker: c.percent > 0 ? t('carousel.off', { percent: c.percent }) : t('combo.tag'),
+        title: c.name,
+        body: t('carousel.at', { store: s?.name ?? '' }),
         cta: t('carousel.orderNow'),
-        // The restaurant's own photo when it has one.
-        photo: s.cover_url
-          ? { uri: s.cover_url }
-          : FOOD_PHOTOS.plates[(i + 1) % FOOD_PHOTOS.plates.length]!,
-        onPress: () => router.push({ pathname: '/store/[id]', params: { id: s.id } }),
+        // The deal's own photo, else the restaurant's.
+        photo: cover ? { uri: cover } : FOOD_PHOTOS.plates[(i + 1) % FOOD_PHOTOS.plates.length]!,
+        onPress: () =>
+          router.push({ pathname: '/product/[id]', params: { id: c.id, storeId: c.store_id } }),
       });
     });
     list.push(
@@ -109,7 +109,7 @@ export function HeroCarousel({
       },
     );
     return list;
-  }, [banners, dealStores, deals, t]);
+  }, [banners, combos, stores, t]);
 
   // Move to the next slide every few seconds, unless a finger is on the slider.
   useEffect(() => {

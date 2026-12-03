@@ -1,7 +1,7 @@
 import type { CustomerAddress, MinorUnits, OrderStatus, PaymentMethod } from '@oyoo/types';
 import { addressSchema, firstError, type AddressInput, type CartItemInput } from '@oyoo/validation';
 import { toErrorMessage, type OyooClient, type Result } from './core';
-import { isItemDealLive, itemDealPrice, type QuoteDeal } from './deals';
+import { comboParts, isItemDealLive, itemDealPrice, type QuoteDeal } from './deals';
 
 // ---------------------------------------------------------------------------
 // Platform settings
@@ -144,6 +144,10 @@ export interface MenuProduct {
   deal_percent: number | null;
   /** When the item's discount ends (null: no end, or no discount). */
   deal_ends_at: string | null;
+  /** True for a combo deal: several items at one price (see combo_items). */
+  is_combo: boolean;
+  /** What a combo deal contains; empty for ordinary items. */
+  combo_items: Array<{ product_id: string; name: string; quantity: number }>;
   is_available: boolean;
   /** When a dish sold out "for today" comes back on sale by itself. */
   available_again_at: string | null;
@@ -153,6 +157,8 @@ export interface MenuProduct {
 }
 export interface MenuSection {
   id: string | null;
+  /** 'combos' for the restaurant's combo deals, shown first; apps show their own title for it. */
+  kind?: 'combos';
   name: string;
   products: MenuProduct[];
 }
@@ -200,7 +206,7 @@ export async function getStoreMenu(
     client
       .from('products')
       .select(
-        'id, category_id, name, description, image_url, price, deal_percent_bps, deal_ends_at, is_available, available_again_at, stock_quantity, sort_order, product_variants(id, name, price, is_available, sort_order), product_addon_groups(id, name, min_select, max_select, sort_order, product_addons(id, name, price, is_available, sort_order))',
+        'id, category_id, name, description, image_url, price, deal_percent_bps, deal_ends_at, is_combo, is_available, available_again_at, product_combo_items!product_combo_items_combo_id_fkey(quantity, sort_order, item:products!product_combo_items_product_id_fkey(id, name, price)), stock_quantity, sort_order, product_variants(id, name, price, is_available, sort_order), product_addon_groups(id, name, min_select, max_select, sort_order, product_addons(id, name, price, is_available, sort_order))',
       )
       .eq('store_id', storeId)
       .eq('is_archived', false)
@@ -216,6 +222,7 @@ export async function getStoreMenu(
     const dealBps = isItemDealLive(p.deal_percent_bps as number | null, p.deal_ends_at as string | null, now)
       ? Number(p.deal_percent_bps)
       : null;
+    const combo = p.is_combo ? comboParts(p) : null;
     return {
     id: p.id as string,
     category_id: (p.category_id as string | null) ?? null,
@@ -223,9 +230,12 @@ export async function getStoreMenu(
     description: (p.description as string | null) ?? null,
     image_url: (p.image_url as string | null) ?? null,
     price: itemDealPrice(Number(p.price), dealBps),
-    list_price: Number(p.price),
-    deal_percent: dealBps === null ? null : Math.round(dealBps / 100),
+    // A combo's "was" price is its items bought separately.
+    list_price: combo ? combo.list_price : Number(p.price),
+    deal_percent: combo ? combo.percent : dealBps === null ? null : Math.round(dealBps / 100),
     deal_ends_at: dealBps === null ? null : ((p.deal_ends_at as string | null) ?? null),
+    is_combo: Boolean(combo),
+    combo_items: combo ? combo.items : [],
     is_available: Boolean(p.is_available),
     available_again_at: (p.available_again_at as string | null) ?? null,
     stock_quantity: p.stock_quantity === null ? null : Number(p.stock_quantity),
@@ -252,15 +262,19 @@ export async function getStoreMenu(
   });
 
   const categories = (categoriesRes.data ?? []) as Array<{ id: string; name: string }>;
+  const combos = products.filter((p) => p.is_combo);
+  const items = products.filter((p) => !p.is_combo);
   const sections: MenuSection[] = categories
     .map((c) => ({
       id: c.id,
       name: c.name,
-      products: products.filter((p) => p.category_id === c.id),
+      products: items.filter((p) => p.category_id === c.id),
     }))
     .filter((s) => s.products.length > 0);
+  // Combo deals come first, in a section of their own.
+  if (combos.length) sections.unshift({ id: null, kind: 'combos', name: 'Deals', products: combos });
   const known = new Set(categories.map((c) => c.id));
-  const other = products.filter((p) => !p.category_id || !known.has(p.category_id));
+  const other = items.filter((p) => !p.category_id || !known.has(p.category_id));
   if (other.length)
     sections.push({ id: null, name: sections.length ? 'More' : 'Menu', products: other });
 

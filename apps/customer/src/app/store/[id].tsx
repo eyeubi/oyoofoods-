@@ -11,7 +11,6 @@ import { CartBar } from '@/components/CartBar';
 import { StoreHeader } from '@/components/StoreHeader';
 import { StoreReviews } from '@/components/StoreReviews';
 import { useAppState } from '@/state/app';
-import { useLiveDeals } from '@/state/deals';
 import { useFavorites } from '@/state/favorites';
 import { menuCache } from '@/state/menuCache';
 
@@ -20,7 +19,6 @@ export default function StoreScreen() {
   const { client, status } = useAuth();
   const t = useT();
   const { currency } = useAppState();
-  const deals = useLiveDeals();
   const { isFavorite, toggle } = useFavorites();
   const [store, setStore] = useState<StoreDetail | null>(menuCache.get(id) ?? null);
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +41,9 @@ export default function StoreScreen() {
   if (error && !store) return <ErrorState message={error} onRetry={load} />;
   if (!store) return <LoadingState />;
 
+  // The combo deals section has its own title in the app's language.
+  const sectionName = (s: { name: string; kind?: 'combos' }) =>
+    s.kind === 'combos' ? t('storePage.deals') : s.name;
   const fromPrice = (p: MenuProduct) =>
     p.variants.length
       ? Math.min(...p.variants.filter((v) => v.is_available).map((v) => v.price), p.price)
@@ -85,8 +86,8 @@ export default function StoreScreen() {
         ref={listRef}
         onScrollToIndexFailed={() => undefined}
         sections={store.sections.map((s) => ({
-          key: s.id ?? 'other',
-          title: s.name,
+          key: s.kind ?? s.id ?? 'other',
+          title: sectionName(s),
           data: s.products,
         }))}
         keyExtractor={(p) => p.id}
@@ -97,8 +98,7 @@ export default function StoreScreen() {
             <StoreHeader
               store={store}
               currency={currency}
-              deal={deals.get(store.id)}
-              sections={store.sections.map((sec) => sec.name)}
+              sections={store.sections.map(sectionName)}
               active={activeSection}
               onJump={(index) => {
                 setActiveSection(index);
@@ -157,6 +157,11 @@ export default function StoreScreen() {
             >
               <View style={styles.productText}>
                 <AppText variant="bodyStrong">{item.name}</AppText>
+                {item.is_combo ? (
+                  <AppText variant="caption" muted numberOfLines={2}>
+                    {item.combo_items.map((x) => `${x.quantity}× ${x.name}`).join(' · ')}
+                  </AppText>
+                ) : null}
                 {item.description ? (
                   <AppText variant="caption" muted numberOfLines={2}>
                     {item.description}

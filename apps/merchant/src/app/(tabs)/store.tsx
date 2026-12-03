@@ -203,13 +203,6 @@ export default function StoreTab() {
           variant="secondary"
           onPress={() => router.push('/store/hours')}
         />
-        {canEditMenu ? (
-          <Button
-            title={t('nav.deal')}
-            variant="secondary"
-            onPress={() => router.push('/store/deal')}
-          />
-        ) : null}
       </Card>
 
       {canEditMenu ? (

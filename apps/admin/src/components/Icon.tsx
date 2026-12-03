@@ -10,6 +10,8 @@ const PATHS: Record<string, string> = {
   reports: 'M18 20V10M12 20V4M6 20v-6',
   promos: 'M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8zM7 7h.01',
   banners: 'M3 5h18v14H3zM3 15l5-5 4 4 3-3 6 6',
+  deals:
+    'M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z',
   announcements: 'M3 11l18-7v16L3 13zM11.6 16.8a3 3 0 1 1-5.8-1.6',
   areas: 'M12 21s-7-6.1-7-11a7 7 0 1 1 14 0c0 4.9-7 11-7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
   support: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',

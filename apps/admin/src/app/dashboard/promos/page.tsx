@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { ActionForm } from '@/components/ActionForm';
 import { requireAdmin } from '@/lib/auth';
 import { dateTime, money } from '@/lib/format';
-import { createPromo, setDealBlocked, setPromoActive } from './actions';
+import { createPromo, setPromoActive } from './actions';
 
 export const metadata: Metadata = { title: 'Promotions' };
 
@@ -24,37 +24,17 @@ interface Promo {
   store: { name: string } | null;
 }
 
-interface Deal {
-  store_id: string;
-  percent_bps: number;
-  min_subtotal: number;
-  max_discount: number | null;
-  ends_at: string | null;
-  is_active: boolean;
-  blocked_by_admin: boolean;
-  updated_at: string;
-  store: { name: string } | null;
-}
-
 export default async function PromosPage() {
   const { supabase } = await requireAdmin();
-  const [{ data: settings }, { data, error }, { data: stores }, { data: dealRows }] =
-    await Promise.all([
-      supabase.from('platform_settings').select('currency').single(),
-      supabase
-        .from('promo_codes')
-        .select('*, store:stores(name)')
-        .order('created_at', { ascending: false })
-        .limit(100),
-      supabase.from('stores').select('id, name').eq('status', 'approved').order('name'),
-      supabase
-        .from('store_deals')
-        .select(
-          'store_id, percent_bps, min_subtotal, max_discount, ends_at, is_active, blocked_by_admin, updated_at, store:stores(name)',
-        )
-        .order('updated_at', { ascending: false }),
-    ]);
-  const deals = (dealRows ?? []) as unknown as Deal[];
+  const [{ data: settings }, { data, error }, { data: stores }] = await Promise.all([
+    supabase.from('platform_settings').select('currency').single(),
+    supabase
+      .from('promo_codes')
+      .select('*, store:stores(name)')
+      .order('created_at', { ascending: false })
+      .limit(100),
+    supabase.from('stores').select('id, name').eq('status', 'approved').order('name'),
+  ]);
   const currency = (settings?.currency as string | undefined) ?? 'PKR';
   const promos = (data ?? []) as unknown as Promo[];
   const now = Date.now();
@@ -201,73 +181,6 @@ export default async function PromosPage() {
           </table>
         </div>
       ) : null}
-
-      <section className="card">
-        <h2>Restaurant deals</h2>
-        <p className="muted">
-          Owners and managers set these in the restaurant app: a percentage off the food, paid for
-          by the restaurant. A deal and a promo code never stack; the bigger discount applies.
-        </p>
-        {deals.length === 0 ? <p className="muted">No restaurant has set a deal yet.</p> : null}
-        {deals.length ? (
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Restaurant</th>
-                  <th>Deal</th>
-                  <th>Until</th>
-                  <th>Status</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {deals.map((d) => {
-                  const ended = d.ends_at !== null && new Date(d.ends_at).getTime() < now;
-                  const status = d.blocked_by_admin
-                    ? { text: 'blocked', tone: 'badge-bad' }
-                    : !d.is_active
-                      ? { text: 'off', tone: 'badge-warn' }
-                      : ended
-                        ? { text: 'ended', tone: 'badge-warn' }
-                        : { text: 'live', tone: 'badge-good' };
-                  return (
-                    <tr key={d.store_id}>
-                      <td>{d.store?.name ?? '—'}</td>
-                      <td>
-                        {d.percent_bps / 100}% off
-                        <div className="muted">
-                          {Number(d.min_subtotal)
-                            ? `min ${money(d.min_subtotal, currency)}`
-                            : 'no minimum'}
-                          {d.max_discount ? ` · up to ${money(d.max_discount, currency)}` : ''}
-                        </div>
-                      </td>
-                      <td>{d.ends_at ? dateTime(d.ends_at) : 'no end date'}</td>
-                      <td>
-                        <span className={`badge ${status.tone}`}>{status.text}</span>
-                      </td>
-                      <td>
-                        <ActionForm
-                          action={setDealBlocked.bind(null, d.store_id, !d.blocked_by_admin)}
-                          className="action-row"
-                        >
-                          {d.blocked_by_admin ? null : (
-                            <input name="reason" placeholder="Reason (sent to the restaurant)" />
-                          )}
-                          <button className="btn btn-secondary btn-small" type="submit">
-                            {d.blocked_by_admin ? 'Allow deals' : 'Turn off'}
-                          </button>
-                        </ActionForm>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-      </section>
     </>
   );
 }

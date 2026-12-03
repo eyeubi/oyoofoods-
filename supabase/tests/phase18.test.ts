@@ -2,8 +2,6 @@ import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   as,
-  approveRider,
-  assignRider,
   createProduct,
   createServiceArea,
   createStore,
@@ -30,7 +28,6 @@ let otherOwner: string;
 let admin: string;
 let customer: string;
 let store: string;
-let otherStore: string;
 let dish: string;
 let address: string;
 
@@ -44,7 +41,7 @@ beforeAll(async () => {
   admin = await createUser(db, { role: 'admin' });
   customer = await createUser(db);
   store = await createStore(db, owner, { name: 'Deal Kitchen' });
-  otherStore = await createStore(db, otherOwner, { name: 'Other Kitchen' });
+  await createStore(db, otherOwner, { name: 'Other Kitchen' });
   await db.query(
     `insert into public.store_members (store_id, user_id, role) values ($1, $2, 'staff')`,
     [store, staff],
@@ -118,174 +115,38 @@ const place = (promo: string | null = null) =>
       ).rows[0]!.r.order_id,
   );
 
-describe('saving a deal', () => {
-  it('lets owners save a deal and refuses staff and other restaurants', async () => {
-    await expect(saveDeal(staff)).rejects.toThrow(/owner or a manager/);
-    await expect(saveDeal(otherOwner)).rejects.toThrow(/owner or a manager/);
-    await expect(saveDeal(customer)).rejects.toThrow(/owner or a manager/);
-    await saveDeal(owner, { percent: 2000 });
-    const row = await db.query<{ percent_bps: number; is_active: boolean }>(
-      `select percent_bps, is_active from public.store_deals where store_id = $1`,
+// Deals on a whole menu were replaced by combo deals and item discounts (migration 038). These
+// tests keep them retired: they cannot be started, and an old row no longer changes any price.
+describe('deals on a whole menu are retired', () => {
+  it('cannot be started or changed any more', async () => {
+    await expect(saveDeal(owner, { percent: 2000 })).rejects.toThrow(/no longer offered/);
+    await expect(saveDeal(staff)).rejects.toThrow(/no longer offered/);
+  });
+
+  it('an old deal row does not change the price', async () => {
+    await db.query(
+      `insert into public.store_deals (store_id, percent_bps, is_active) values ($1, 2000, true)
+       on conflict (store_id) do update set percent_bps = 2000, is_active = true`,
       [store],
     );
-    expect(row.rows[0]).toEqual({ percent_bps: 2000, is_active: true });
-  });
-
-  it('checks the percentage and the end time', async () => {
-    await expect(saveDeal(owner, { percent: 400 })).rejects.toThrow(/5 to 50 percent/);
-    await expect(saveDeal(owner, { percent: 5100 })).rejects.toThrow(/5 to 50 percent/);
-    await expect(saveDeal(owner, { percent: 1250 })).rejects.toThrow(/whole percent/);
-    await expect(
-      saveDeal(owner, { ends: new Date(Date.now() - 60_000).toISOString() }),
-    ).rejects.toThrow(/end time in the future/);
-  });
-
-  it('shows only live deals of approved restaurants to customers', async () => {
-    await saveDeal(otherOwner, { store: otherStore, percent: 1000, active: false });
-    const seen = await queryAs<{ store_id: string }>(
-      db,
-      null,
-      `select store_id from public.store_deals`,
-    );
-    expect(seen.map((r) => r.store_id)).toEqual([store]);
-    // The other restaurant's team still sees its own switched-off deal.
-    const mine = await queryAs<{ store_id: string }>(
-      db,
-      otherOwner,
-      `select store_id from public.store_deals where store_id = $1`,
-      [otherStore],
-    );
-    expect(mine).toHaveLength(1);
-    await expect(
-      as(db, owner, (tx) => tx.query(`update public.store_deals set percent_bps = 5000`)),
-    ).rejects.toThrow();
-  });
-});
-
-describe('deals at checkout', () => {
-  it('takes the deal off the food and recalculates tax and total', async () => {
-    await saveDeal(owner, { percent: 2000 });
     const q = await quote(2); // 2 × 1000
     expect(q.ok).toBe(true);
-    expect(q.discount).toBe(400);
-    expect(q.tax).toBe(160); // 10 % of 1600
-    expect(q.total).toBe(2000 - 400 + q.delivery_fee + q.service_fee + 160);
-    expect(q.deal).toMatchObject({ percent_bps: 2000, applied: true, amount: 400 });
+    expect(q.discount).toBe(0);
+    expect(q.deal).toBeUndefined();
+    expect(q.total).toBe(2000 + q.delivery_fee + q.service_fee + q.tax);
   });
 
-  it('respects the minimum order and the cap', async () => {
-    await saveDeal(owner, { percent: 2000, min: 1500 });
-    const small = await quote(1);
-    expect(small.discount).toBe(0);
-    expect(small.deal).toMatchObject({ applied: false, amount: 0 });
-    await saveDeal(owner, { percent: 5000, max: 300 });
-    expect((await quote(2)).discount).toBe(300);
-  });
-
-  it('uses whichever is bigger of the deal and a promo code, never both', async () => {
-    await saveDeal(owner, { percent: 2000 }); // 200 on one dish
-    const dealWins = await quote(1, 'SMALL');
-    expect(dealWins.discount).toBe(200);
-    expect(dealWins.deal).toMatchObject({ applied: true, promo_replaced: true });
-    const promoWins = await quote(1, 'BIG');
-    expect(promoWins.discount).toBe(500);
-    expect(promoWins.deal).toMatchObject({ applied: false, amount: 200 });
-  });
-
-  it('records the deal on the order without using up the promo code', async () => {
+  it('a promo code still works on its own', async () => {
+    const q = await quote(1, 'SMALL');
+    expect(q.discount).toBe(100);
     const order = await place('SMALL');
-    const row = await db.query<{
-      discount_total: string;
-      deal_discount: string;
-      promo_code_id: string | null;
-    }>(`select discount_total, deal_discount, promo_code_id from public.orders where id = $1`, [
-      order,
-    ]);
-    expect(Number(row.rows[0]!.discount_total)).toBe(200);
-    expect(Number(row.rows[0]!.deal_discount)).toBe(200);
-    expect(row.rows[0]!.promo_code_id).toBeNull();
-    const used = await db.query<{ times_redeemed: number }>(
-      `select times_redeemed from public.promo_codes where code = 'SMALL'`,
-    );
-    expect(used.rows[0]!.times_redeemed).toBe(0);
-  });
-
-  it('charges the restaurant for the deal when the order is settled', async () => {
-    const order = await place();
-    const rider = await createUser(db, { role: 'rider' });
-    await approveRider(db, rider);
-    await assignRider(db, order, rider, 'delivered');
-    for (const status of [
-      'accepted',
-      'preparing',
-      'ready_for_pickup',
-      'picked_up',
-      'on_the_way',
-      'delivered',
-    ]) {
-      await db.query(`update public.orders set status = $2::public.order_status where id = $1`, [
-        order,
-        status,
-      ]);
-    }
-    await db.query(`select private.settle_delivered_order($1)`, [order]);
-    const o = await db.query<{ commission_bps: number }>(
-      `select commission_bps from public.orders where id = $1`,
+    const row = await queryAs<{ deal_discount: string; discount_total: string }>(
+      db,
+      admin,
+      `select deal_discount, discount_total from public.orders where id = $1`,
       [order],
     );
-    const commission = Math.round((800 * o.rows[0]!.commission_bps) / 10000);
-    const lines = await db.query<{ entry_type: string; amount: string }>(
-      `select entry_type, amount from public.financial_ledger_entries
-       where order_id = $1 and account_type = 'merchant'`,
-      [order],
-    );
-    expect(lines.rows.map((l) => [l.entry_type, Number(l.amount)])).toEqual([
-      ['order_sale', 800 - commission],
-    ]);
-  });
-});
-
-describe('admin control', () => {
-  it('blocks a deal, tells the owner why, and stops the owner switching it back on', async () => {
-    await expect(
-      as(db, admin, (tx) =>
-        tx.query(`select public.admin_set_deal_blocked($1, true, null)`, [store]),
-      ),
-    ).rejects.toThrow(/reason is required/);
-    await as(db, admin, (tx) =>
-      tx.query(`select public.admin_set_deal_blocked($1, true, 'Misleading prices')`, [store]),
-    );
-    expect((await quote(2)).deal).toBeUndefined();
-    await expect(saveDeal(owner)).rejects.toThrow(/turned off deals/);
-    const note = await db.query<{ title: string; body: string }>(
-      `select title, body from public.notifications where user_id = $1 and type = 'store.deal'`,
-      [owner],
-    );
-    expect(note.rows[0]).toEqual({
-      title: 'Your deal was turned off',
-      body: 'Oyoo Food turned off your restaurant deal. Reason: Misleading prices',
-    });
-    await expect(
-      as(db, owner, (tx) => tx.query(`select public.admin_set_deal_blocked($1, false)`, [store])),
-    ).rejects.toThrow();
-
-    await as(db, admin, (tx) =>
-      tx.query(`select public.admin_set_deal_blocked($1, false)`, [store]),
-    );
-    await saveDeal(owner, { percent: 1000 });
-    expect((await quote(2)).deal).toMatchObject({ applied: true, amount: 200 });
-  });
-
-  it('tells Urdu owners in Urdu', async () => {
-    await db.query(`update public.profiles set locale = 'ur' where id = $1`, [otherOwner]);
-    await as(db, admin, (tx) =>
-      tx.query(`select public.admin_set_deal_blocked($1, true, 'Test')`, [otherStore]),
-    );
-    const note = await db.query<{ title: string; body: string }>(
-      `select title, body from public.notifications where user_id = $1 and type = 'store.deal'`,
-      [otherOwner],
-    );
-    expect(note.rows[0]!.title).toBe('آپ کی ڈیل بند کر دی گئی');
-    expect(note.rows[0]!.body).toMatch(/^Oyoo Food نے آپ کے ریسٹورنٹ کی ڈیل بند کر دی ہے۔/);
+    expect(Number(row[0]!.deal_discount)).toBe(0);
+    expect(Number(row[0]!.discount_total)).toBe(100);
   });
 });

@@ -3,7 +3,7 @@ import { Animated, Image, Platform, Pressable, ScrollView, StyleSheet, View } fr
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import type { ItemDeal, StoreDeal, StoreSummary } from '@oyoo/api-client';
+import type { Combo, ItemDeal, StoreSummary } from '@oyoo/api-client';
 import { formatMoney } from '@oyoo/domain';
 import { funPalette, palette, theme } from '@oyoo/theme';
 import { Alert, AppText, Button, FOOD_PHOTOS, LogoMark, useT } from '@oyoo/ui';
@@ -11,19 +11,24 @@ import { Gradient } from './Decor';
 
 const native = Platform.OS !== 'web';
 const openStore = (id: string) => router.push({ pathname: '/store/[id]', params: { id } });
-const photoFor = (s: StoreSummary, i: number) =>
-  s.cover_url ? { uri: s.cover_url } : FOOD_PHOTOS.plates[i % FOOD_PHOTOS.plates.length]!;
+const photoFor = (s: StoreSummary, i: number, own?: string | null) =>
+  own
+    ? { uri: own }
+    : s.cover_url
+      ? { uri: s.cover_url }
+      : FOOD_PHOTOS.plates[i % FOOD_PHOTOS.plates.length]!;
 
 /**
- * "Discount up to 30%": restaurants with money off, as photo cards with a bold discount ribbon.
+ * Combo deals: a few of a restaurant's items at one price ("1 burger, 1 fries, 1 cold drink"), with
+ * what is inside, the deal price next to the separate price and the saving.
  */
-export function DiscountRow({
+export function ComboRow({
+  combos,
   stores,
-  deals,
   currency,
 }: {
-  stores: StoreSummary[];
-  deals: Map<string, StoreDeal>;
+  combos: Combo[];
+  stores: Map<string, StoreSummary>;
   currency: string;
 }) {
   const t = useT();
@@ -33,42 +38,55 @@ export function DiscountRow({
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.row}
     >
-      {stores.map((s, i) => {
-        const percent = Math.round((deals.get(s.id)?.percent_bps ?? 0) / 100);
+      {combos.map((c, i) => {
+        const store = stores.get(c.store_id);
+        const price = formatMoney(c.price, currency);
+        const inside = c.items.map((x) => `${x.quantity}× ${x.name}`).join(' · ');
         return (
           <Pressable
-            key={s.id}
-            onPress={() => openStore(s.id)}
+            key={c.id}
+            onPress={() =>
+              router.push({ pathname: '/product/[id]', params: { id: c.id, storeId: c.store_id } })
+            }
             accessibilityRole="button"
-            accessibilityLabel={`${s.name}. ${t('carousel.off', { percent })}`}
-            style={({ pressed }) => [styles.discount, pressed && styles.pressed]}
+            accessibilityLabel={`${c.name}, ${store?.name ?? ''}. ${inside}. ${price}`}
+            testID={`combo-${c.id}`}
+            style={({ pressed }) => [styles.combo, pressed && styles.pressed]}
           >
-            <View style={styles.discountPhotoWrap}>
-              <Image source={photoFor(s, i + 2)} style={styles.discountPhoto} />
-              <View style={styles.ribbon}>
-                <Gradient colors={funPalette.gradients[4]} />
+            <View style={styles.comboPhotoWrap}>
+              <Image source={photoFor(store ?? { cover_url: c.image_url } as StoreSummary, i, c.image_url)} style={styles.discountPhoto} />
+              <View style={styles.comboTag}>
+                <Ionicons name="fast-food" size={12} color={palette.white} />
                 <AppText variant="small" color={palette.white} style={styles.ribbonText}>
-                  {t('carousel.off', { percent })}
+                  {t('combo.tag')}
                 </AppText>
               </View>
+              {c.percent > 0 ? (
+                <View style={styles.ribbon}>
+                  <Gradient colors={funPalette.gradients[4]} />
+                  <AppText variant="small" color={palette.white} style={styles.ribbonText}>
+                    {t('carousel.off', { percent: c.percent })}
+                  </AppText>
+                </View>
+              ) : null}
             </View>
             <View style={styles.cardBody}>
               <AppText variant="bodyStrong" numberOfLines={1}>
-                {s.name}
+                {c.name}
               </AppText>
-              <View style={styles.metaRow}>
-                <Ionicons name="star" size={12} color={funPalette.star} />
-                <AppText variant="small" muted>
-                  {s.rating_count ? s.rating_avg.toFixed(1) : t('home.new')}
+              <AppText variant="small" muted numberOfLines={2} style={styles.inside}>
+                {inside}
+              </AppText>
+              <AppText variant="small" muted numberOfLines={1}>
+                {store?.name ?? ''}
+              </AppText>
+              <View style={styles.priceRow}>
+                <AppText variant="bodyStrong" color={theme.colors.primaryPressed}>
+                  {price}
                 </AppText>
-                <AppText variant="small" muted>
-                  · {t('home.minutes', { minutes: s.eta_minutes })}
+                <AppText variant="small" muted style={styles.strike}>
+                  {formatMoney(c.list_price, currency)}
                 </AppText>
-                {s.delivery_fee !== null ? (
-                  <AppText variant="small" muted numberOfLines={1} style={{ flexShrink: 1 }}>
-                    · {formatMoney(s.delivery_fee, currency)}
-                  </AppText>
-                ) : null}
               </View>
             </View>
           </Pressable>
@@ -295,6 +313,28 @@ const styles = StyleSheet.create({
   pressed: { transform: [{ scale: 0.97 }] },
   cardBody: { padding: theme.spacing.md, gap: 2 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  combo: {
+    width: 230,
+    borderRadius: 20,
+    overflow: 'hidden',
+    backgroundColor: theme.colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: theme.colors.border,
+  },
+  comboPhotoWrap: { height: 124 },
+  comboTag: {
+    position: 'absolute',
+    top: theme.spacing.sm,
+    left: theme.spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: 3,
+    borderRadius: theme.radii.pill,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+  },
+  inside: { lineHeight: 17 },
   discount: {
     width: 220,
     borderRadius: 20,

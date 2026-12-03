@@ -3,10 +3,9 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import type { StoreCategory, StoreDeal, StoreSort, StoreSummary } from '@oyoo/api-client';
+import type { StoreCategory, StoreSort, StoreSummary } from '@oyoo/api-client';
 import { funPalette, theme } from '@oyoo/theme';
 import { AppText, StoreCard, useI18n, useT } from '@oyoo/ui';
-import { dealPercent } from '@/state/deals';
 import { Gradient, Mountains, PopIn } from './Decor';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -155,12 +154,10 @@ export function CategoryGrid({ categories }: { categories: StoreCategory[] }) {
 export function RankedCarousel({
   stores,
   currency,
-  deals,
   ranked = true,
 }: {
   stores: StoreSummary[];
   currency: string;
-  deals?: Map<string, StoreDeal>;
   ranked?: boolean;
 }) {
   return (
@@ -175,7 +172,6 @@ export function RankedCarousel({
             store={s}
             currency={currency}
             compact
-            dealPercent={dealPercent(deals?.get(s.id))}
             onPress={() => router.push({ pathname: '/store/[id]', params: { id: s.id } })}
           />
           {ranked ? (
